@@ -1337,7 +1337,8 @@ public sealed class GameTableRules
             Reference(work.outputPieceId, path + ".outputPieceId", _tables.TryGetPiece(work.outputPieceId, out _), "산출 화물");
             Check(!string.Equals(work.inputPieceId, work.outputPieceId, StringComparison.Ordinal), path + ".outputPieceId",
                 "입력과 산출은 서로 다른 품목이어야 합니다.");
-            Check(work.workHours > 0, path + ".workHours", "작업 시간은 0보다 큰 게임 시간이어야 합니다.");
+            // 작업장 즉시 처리(D7) 때문에 0시간(대기 없음, 수수료만)을 허용한다.
+            Check(work.workHours >= 0, path + ".workHours", "작업 시간은 0 이상의 게임 시간이어야 합니다.");
             CheckTurnHours(work.workHours, path + ".workHours");
             Check(work.outputCount > 0, path + ".outputCount", "산출 개수는 0보다 커야 합니다.");
             Check(work.cost >= 0, path + ".cost", "작업 비용은 0 이상이어야 합니다.");

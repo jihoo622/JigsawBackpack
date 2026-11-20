@@ -2271,9 +2271,7 @@
     },
     {
       "id": "city.erna",
-      "workshopIds": [
-        "workshop.ernaModification"
-      ],
+      "workshopIds": [],
       "wagonProductIds": [
         "flatbed",
         "standard"

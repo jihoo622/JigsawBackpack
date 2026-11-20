@@ -1545,7 +1545,7 @@ public static partial class Presentation
     // 확인 버튼 라벨에 표 행동 비용을 붙인다. 비용을 모르면 기본 라벨을 쓴다.
     // 맡기기 전 확인 버튼: 수수료 합 · 작업 시간.
     public static string StationButcheryConfirmCost(long _cost, long _hours) =>
-        BasicData.Format("presentation.StationButcheryConfirmCost", _cost, TurnSpan(_hours));
+        BasicData.Format("presentation.StationButcheryConfirmCost", _cost, WorkshopHoursSpan(_hours));
     public static string PuzzleButcheryInsufficientFunds(long _cost) =>
         BasicData.Format("rules.butchery.insufficientFunds", _cost);
     public static string PuzzleButcheryTitle => BasicData.Text("presentation.PuzzleButcheryTitle");
@@ -1563,7 +1563,7 @@ public static partial class Presentation
     public static string StationRefiningConfirm => BasicData.Text("presentation.StationRefiningConfirm");
     // 확인 버튼 라벨에 표 행동 비용을 붙인다. 비용을 모르면 기본 라벨을 쓴다.
     public static string StationRefiningConfirmCost(long _cost, long _hours) =>
-        BasicData.Format("presentation.StationRefiningConfirmCost", _cost, TurnSpan(_hours));
+        BasicData.Format("presentation.StationRefiningConfirmCost", _cost, WorkshopHoursSpan(_hours));
     public static string PuzzleRefiningInsufficientFunds(long _cost) =>
         BasicData.Format("rules.refining.insufficientFunds", _cost);
     public static string PuzzleRefiningTitle => BasicData.Text("presentation.PuzzleRefiningTitle");
@@ -1581,7 +1581,10 @@ public static partial class Presentation
     public static string StationModificationConfirm => BasicData.Text("presentation.StationModificationConfirm");
     // 확인 버튼 라벨에 선택 모드의 비용을 붙인다. 모드를 고르지 않았으면 기본 라벨을 쓴다.
     public static string StationModificationConfirmCost(long _cost, long _hours) =>
-        BasicData.Format("presentation.StationModificationConfirmCost", _cost, TurnSpan(_hours));
+        BasicData.Format("presentation.StationModificationConfirmCost", _cost, WorkshopHoursSpan(_hours));
+    // 작업장 즉시 처리(D7)로 0시간이면 "즉시", 작업 시간이 남아 있으면 기존처럼 "N턴" 표기.
+    static string WorkshopHoursSpan(long _hours) =>
+        _hours <= 0 ? BasicData.Text("presentation.StationWorkshopInstant") : TurnSpan(_hours);
     public static string PuzzleModificationInsufficientFunds(long _cost) =>
         BasicData.Format("rules.modification.insufficientFunds", _cost);
     public static string PuzzleModificationTitle => BasicData.Text("presentation.PuzzleModificationTitle");

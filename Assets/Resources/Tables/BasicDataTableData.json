@@ -3854,6 +3854,12 @@
           "source": "Assets/Scripts/Runtime/Core/Presentation.cs:StationWorkWaitNow"
         },
         {
+          "id": "StationWorkshopInstant",
+          "value": "즉시",
+          "arguments": 0,
+          "source": "Assets/Scripts/Runtime/Core/Presentation.cs:WorkshopHoursSpan"
+        },
+        {
           "id": "StationButcheryConfirm",
           "value": "도축하기",
           "arguments": 0,

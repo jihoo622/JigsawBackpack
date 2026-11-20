@@ -2518,7 +2518,8 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         return true;
     }
 
-    // 작업 확정은 작업 시간(턴)만큼 시간을 흘린다. 흐른 뒤 결과를 수령할 수 있다.
+    // 작업 확정은 수수료만 차감하고 즉시 완료한다(작업 시간이 0이면 대기 없이 곧바로 회수 가능).
+    // 작업 시간이 남아 있으면 그 시간만큼 흘린 뒤 결과를 수령할 수 있다.
     internal bool TryConfirmButchery(out string _reason)
     {
         long hours = TryQuoteButchery(out _, out long quoted) ? quoted : 0;
@@ -2526,7 +2527,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         bool confirmed = WorkshopFitsDeadline(hours, out _reason) && ConfirmButchery(out _reason, out failure);
         RecordAction(PuzzleActionKind.WorkbenchConfirm, confirmed ? null : failure ?? "deadline",
             _actionId: ButcheryAction()?.id);
-        if (confirmed)
+        if (confirmed && hours > 0)
         {
             WaitForWorkbench(ButcheryAction()?.id, hours);
         }
@@ -2589,8 +2590,13 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         state.OutputCount = outputs.Count;
         state.ReadyAtHours = readyAtHours;
         state.Phase = PuzzleButcheryPhase.Working;
-        NotifyButchery(state);
         GameEvents.RaiseFundsChanged(this, previousFunds);
+        // 즉시 처리(0시간)면 대기 없이 산출물을 곧바로 배치해 회수 대기 상태로 바꾼다. 시간이 남으면 대기 상태로 남는다.
+        RefreshButcheryReady(state);
+        if (state.Phase == PuzzleButcheryPhase.Working)
+        {
+            NotifyButchery(state);
+        }
         return true;
     }
 
@@ -2905,7 +2911,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         }
         RecordAction(PuzzleActionKind.WorkbenchConfirm, confirmed ? null : ModificationFailureCode(_failure),
             _actionId: state?.Workshop.id, _modeId: modeId);
-        if (confirmed)
+        if (confirmed && hours > 0)
         {
             WaitForWorkbench(state.Workshop.id, hours);
         }
@@ -2973,8 +2979,13 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         long previousFunds = Funds;
         Funds -= cost;
         _convertedCount = swaps.Count;
-        NotifyModification(state);
         GameEvents.RaiseFundsChanged(this, previousFunds);
+        // 즉시 처리(0시간)면 대기 없이 정의 교체를 곧바로 적용해 회수 대기 상태로 바꾼다. 시간이 남으면 대기 상태로 남는다.
+        RefreshModificationReady(state);
+        if (state.Phase == PuzzleModificationPhase.Working)
+        {
+            NotifyModification(state);
+        }
         return true;
     }
 
@@ -3357,7 +3368,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         bool confirmed = WorkshopFitsDeadline(hours, out _reason) && ConfirmRefining(out _reason, out failure);
         RecordAction(PuzzleActionKind.WorkbenchConfirm, confirmed ? null : failure ?? "deadline",
             _actionId: RefiningAction()?.id);
-        if (confirmed)
+        if (confirmed && hours > 0)
         {
             WaitForWorkbench(RefiningAction()?.id, hours);
         }
@@ -3432,8 +3443,13 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         state.OutputCount = outputs.Count;
         state.ReadyAtHours = readyAtHours;
         state.Phase = PuzzleRefiningPhase.Working;
-        NotifyRefining(state);
         GameEvents.RaiseFundsChanged(this, previousFunds);
+        // 즉시 처리(0시간)면 대기 없이 산출물을 곧바로 배치해 회수 대기 상태로 바꾼다. 시간이 남으면 대기 상태로 남는다.
+        RefreshRefiningReady(state);
+        if (state.Phase == PuzzleRefiningPhase.Working)
+        {
+            NotifyRefining(state);
+        }
         return true;
     }
 
