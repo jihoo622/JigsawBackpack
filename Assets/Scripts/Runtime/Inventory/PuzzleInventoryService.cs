@@ -428,18 +428,20 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
     public long TargetFunds => tables.PuzzleTrade.targetFunds;
     /// <summary>이 세션의 게임 시계. Initialize 이후 조회 가능하며 씬 재시작 시 초기화된다.</summary>
     public PuzzleTimeManager Time { get; private set; }
-    public bool IsMarketOpen => Time != null && !Time.IsNight && RunStatus == PuzzleRunStatus.InProgress;
+    // 낮밤은 연출 전용이다. 밤에도 시장은 언제든 열린다(계획 6장).
+    public bool IsMarketOpen => Time != null && RunStatus == PuzzleRunStatus.InProgress;
+    // 아침까지 기다리는 행동. 낮밤은 연출 전용이라 시장을 열기 위한 수단이 아니다(경쟁 분석·옛 UI 호환용).
     public bool CanWaitForDaylight => Time != null && Time.IsNight && RunStatus == PuzzleRunStatus.InProgress &&
         Time.CanArriveBeforeDeadline(Time.HoursUntilDaylight);
     // 마지막으로 들어간 역 시설. 시설 진입은 시간을 쓰지 않는다. 다른 역 행동을 고르거나(LeaveFacility) 역을 떠나면 사라진다.
     internal StationFacility EnteredFacility { get; private set; }
     // 시장 입장은 다른 시설 입장과 따로 기억한다. 마을 창을 여러 개 띄워도(술집·역사를 연 뒤에도) 시장 거래가 이어진다.
     bool marketEntered;
-    // 시장 입장이 유효한지. 밤 여부는 들어갈 때만 확인하므로 들어간 뒤 밤이 되어도 이번 입장 동안은 거래할 수 있다.
+    // 시장 입장이 유효한지. 역을 떠나거나 다른 역 행동을 고르기 전까지 유지된다.
     public bool MarketEntered => marketEntered;
     public bool CanTradeInMarket => MarketEntered && RunStatus == PuzzleRunStatus.InProgress;
 
-    // 시장에 들어간다. 밤이면 들어가지 못한다.
+    // 시장에 들어간다. 밤에도 열린다. 재입고는 역에 도착할 때만 일어난다.
     internal bool TryEnterMarket()
     {
         if (MarketEntered)
@@ -465,7 +467,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
     }
 
     // 다른 역 행동(휴식·작업장 화면 등)을 골랐다.
-    // 시장에서만 나온다(다른 시설 입장은 그대로). 개편 UI는 밤이 되면 시장 창을 닫고 이것으로 입장을 푼다.
+    // 시장에서만 나온다(다른 시설 입장은 그대로).
     internal void LeaveMarket()
     {
         marketEntered = false;
@@ -552,7 +554,6 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
     internal long ElapsedTime => Time.ElapsedHours;
     internal PuzzleRegionData RegionData => tables.Region(CityData.regionId);
     internal long MarketCapacity { get; private set; }
-    long marketStockCount;
     internal IReadOnlyCollection<PuzzleItemDefinition> ItemDefinitions { get; private set; }
 
     // 경제 분석이 같은 시장 재고를 재현할 때 Initialize 전에 호출한다.
@@ -593,12 +594,10 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         }
         var cityMarkets = new Dictionary<string, PuzzleInventory>(StringComparer.Ordinal);
         long marketCapacity = 0;
-        marketStockCount = 0;
         foreach (var city in validatedTables.Cities)
         {
             var market = CreateMarket(city.id, ref lastInstanceId);
             cityMarkets.Add(city.id, market);
-            marketStockCount += market.Placements.Count;
             marketCapacity = Math.Max(marketCapacity, (long)market.Width * market.Height);
         }
 
@@ -962,7 +961,6 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         internal Dictionary<(int First, int Second), long> combinationProgress;
         internal Dictionary<int, long> feedingProgress;
         internal int lastInstanceId;
-        internal long marketRestocks;
         internal decimal? cargoValueBeforeSettlement;
         internal decimal? cargoValueBeforeFreshnessLoss;
         // 확정할 진행만 채운다(미리보기는 null). 확정 때 wagon_fit_settled로 기록한다.
@@ -1005,8 +1003,6 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
             var waste = definitions[animals.wastePieceId];
             var expiredFood = definitions[ExpiredFoodPieceId];
             long animalEventsThrough = Time.HasDeadline ? Math.Min(arrival, Time.DeadlineHours) : arrival;
-            // 경계를 여러 번 지나도 결과는 새 재고 한 벌이므로 한 번만 채운다.
-            plan.marketRestocks = Math.Min(1, Time.RestocksThrough(animalEventsThrough));
             long breedingHours = (long)animals.breedingHours;
             long wasteHours = (long)animals.wasteIntervalHours;
             long holdHours = (long)animals.completionHoldHours;
@@ -1128,10 +1124,6 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
             {
                 plan.cargoValueBeforeFreshnessLoss =
                     selectedWagon.Placements.Sum(_item => _item.FreshnessAdjustedValue) - freshnessDelta;
-            }
-            if (marketStockCount > 0 && plan.marketRestocks > (int.MaxValue - plan.lastInstanceId) / marketStockCount)
-            {
-                return PuzzleTravelFailure.TimeOverflow;
             }
             _plan = plan;
             return PuzzleTravelFailure.None;
@@ -1822,13 +1814,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         feedingProgress = _plan.feedingProgress;
         PruneAnimalStates();
         lastInstanceId = _plan.lastInstanceId;
-        for (long opening = 0; opening < _plan.marketRestocks; opening++)
-        {
-            foreach (var city in tables.Cities)
-            {
-                markets[city.id] = CreateMarket(city.id, ref lastInstanceId);
-            }
-        }
+        // 재입고는 시간 경계가 아니라 역 입장(TravelLeg)에서만 일어난다. 대기로는 재입고하지 않는다.
         Time.Advance(_hours);
         if (_plan.fitSettlements != null && _plan.fitSettlements.Count > 0)
         {
@@ -1906,6 +1892,10 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         CityMoveCount++;
         IsPassingThrough = _passThrough;
         CommitTimeAdvance(hours, plan);
+        // 역 입장 시 재입고: 도착한 역의 시장을 새로 추첨한다. 되돌아와도 새 재고이고,
+        // 팔아서 시장에 놓은 화물은 이 방문 동안만 남는다. 이동으로 흐른 시간이 plan으로
+        // 확정된 뒤(새로 발급하는 인스턴스 ID가 유지되는 시점)에 다시 만든다.
+        markets[evaluation.ToCityId] = CreateMarket(evaluation.ToCityId, ref lastInstanceId);
         if (previewChanged)
         {
             GameEvents.RaiseTravelPreviewChanged(this);

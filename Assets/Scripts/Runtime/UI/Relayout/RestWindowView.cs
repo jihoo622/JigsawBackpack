@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// S6: 여관 부동 창. 1~4턴 휴식 시간 조정·실행, 아침까지 대기, 결산 미리보기.
+// S6: 대기 부동 창. 대기 1턴(게임 6시간) 진행만 제공한다. 옛 1~4턴 휴식 선택과 아침까지 대기 버튼은 제거했다.
 [DisallowMultipleComponent]
 public sealed class RestWindowView : MonoBehaviour
 {
@@ -19,7 +19,6 @@ public sealed class RestWindowView : MonoBehaviour
     [SerializeField] TextMeshProUGUI settlementPreviewText;
     [SerializeField] TextMeshProUGUI statusText;
 
-    int restTurns = 1;
     PuzzleInventoryService session;
 
     public FloatingWindow FloatingWindow => floatingWindow;
@@ -28,10 +27,12 @@ public sealed class RestWindowView : MonoBehaviour
     void OnEnable()
     {
         session = SceneServices.For<PuzzleInventoryService>(gameObject.scene);
-        if (earlierButton) earlierButton.onClick.AddListener(OnEarlier);
-        if (laterButton) laterButton.onClick.AddListener(OnLater);
-        if (restButton) restButton.onClick.AddListener(OnRest);
-        if (waitMorningButton) waitMorningButton.onClick.AddListener(OnWaitMorning);
+        if (restButton) restButton.onClick.AddListener(OnWait);
+        // 턴 선택(+/-)과 아침까지 대기 버튼은 대기 1턴 단일 행동으로 대체되므로 감춘다.
+        if (earlierButton) earlierButton.gameObject.SetActive(false);
+        if (laterButton) laterButton.gameObject.SetActive(false);
+        if (waitMorningButton) waitMorningButton.gameObject.SetActive(false);
+        if (waitMorningLabel) waitMorningLabel.gameObject.SetActive(false);
         GameEvents.TimeAdvanced += OnTimeAdvanced;
         GameEvents.CityArrived += OnCityArrived;
         GameEvents.FundsChanged += OnFundsChanged;
@@ -43,10 +44,7 @@ public sealed class RestWindowView : MonoBehaviour
 
     void OnDisable()
     {
-        if (earlierButton) earlierButton.onClick.RemoveListener(OnEarlier);
-        if (laterButton) laterButton.onClick.RemoveListener(OnLater);
-        if (restButton) restButton.onClick.RemoveListener(OnRest);
-        if (waitMorningButton) waitMorningButton.onClick.RemoveListener(OnWaitMorning);
+        if (restButton) restButton.onClick.RemoveListener(OnWait);
         GameEvents.TimeAdvanced -= OnTimeAdvanced;
         GameEvents.CityArrived -= OnCityArrived;
         GameEvents.FundsChanged -= OnFundsChanged;
@@ -60,10 +58,6 @@ public sealed class RestWindowView : MonoBehaviour
         if (_open)
         {
             session ??= SceneServices.For<PuzzleInventoryService>(gameObject.scene);
-            if (TableManager.Instance != null && TableManager.Instance.IsValid)
-            {
-                restTurns = Mathf.Clamp(TableManager.Instance.RequireValid().PuzzleTime.restTurns, 1, PuzzleInventoryService.MaxRestTurns);
-            }
         }
         if (floatingWindow)
         {
@@ -91,20 +85,14 @@ public sealed class RestWindowView : MonoBehaviour
             titleText.text = Presentation.RestWindowTitle(session.CityData?.displayName ?? string.Empty);
         }
         bool inProgress = session.RunStatus == PuzzleRunStatus.InProgress && !PuzzleMapPresenter.IsAnyTravelAnimating;
-        bool canRest = inProgress && session.CanRest(restTurns);
+        bool canWait = inProgress && session.CanWait;
         if (turnLabel)
         {
-            turnLabel.text = Presentation.StationRestUntil(session.TurnSlotAfter(restTurns), restTurns);
+            turnLabel.text = Presentation.StationRestUntil(session.TurnSlotAfter(PuzzleInventoryService.WaitTurns),
+                PuzzleInventoryService.WaitTurns);
         }
-        if (earlierButton) earlierButton.interactable = inProgress;
-        if (laterButton) laterButton.interactable = inProgress;
-        if (restButton) restButton.interactable = canRest;
+        if (restButton) restButton.interactable = canWait;
         if (restButtonLabel) restButtonLabel.text = Presentation.StationRest;
-
-        int turnsUntilDay = (int)session.Time.TurnsUntilDaylight;
-        bool canWaitMorning = inProgress && session.Time.IsNight && turnsUntilDay > 0 && session.CanRest(turnsUntilDay);
-        if (waitMorningButton) waitMorningButton.interactable = canWaitMorning;
-        if (waitMorningLabel) waitMorningLabel.text = "아침까지 대기";
 
         if (settlementPreviewText)
         {
@@ -117,32 +105,9 @@ public sealed class RestWindowView : MonoBehaviour
         }
     }
 
-    void OnEarlier() => ShiftTurns(-1);
-    void OnLater() => ShiftTurns(1);
-
-    void ShiftTurns(int _delta)
+    void OnWait()
     {
-        int max = PuzzleInventoryService.MaxRestTurns;
-        restTurns = ((restTurns - 1 + _delta) % max + max) % max + 1;
-        Refresh();
-    }
-
-    void OnRest()
-    {
-        if (!PuzzleMapPresenter.IsAnyTravelAnimating && session != null && session.Rest(restTurns))
-        {
-            Refresh();
-        }
-    }
-
-    void OnWaitMorning()
-    {
-        if (PuzzleMapPresenter.IsAnyTravelAnimating || session == null || session.Time == null || !session.Time.IsNight)
-        {
-            return;
-        }
-        int turns = (int)session.Time.TurnsUntilDaylight;
-        if (turns > 0 && session.Rest(turns))
+        if (!PuzzleMapPresenter.IsAnyTravelAnimating && session != null && session.Wait())
         {
             Refresh();
         }

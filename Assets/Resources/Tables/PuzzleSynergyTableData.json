@@ -135,7 +135,7 @@
     "grainTag": "Grain",
     "wastePieceId": "piece.poo",
     "wasteDescription": "{0}마다 객차 빈 칸에 {1} {2}개 생성",
-    "wasteIntervalHours": 48,
+    "wasteIntervalHours": 24,
     "wasteCountPerAnimal": 1,
     "breedingHours": 24,
     "completionHoldHours": 6,

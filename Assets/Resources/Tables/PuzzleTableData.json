@@ -167,7 +167,7 @@
         "Supply",
         "Grain"
       ],
-      "shelfLifeHours": 168,
+      "shelfLifeHours": 60,
       "visualKey": "cargo.grainSack",
       "slotCount": 1,
       "cells": [
@@ -541,7 +541,7 @@
         "Food",
         "Fish"
       ],
-      "shelfLifeHours": 168,
+      "shelfLifeHours": 36,
       "visualKey": "cargo.fish",
       "slotCount": 2,
       "cells": [
@@ -647,7 +647,7 @@
         "Food",
         "Fruit"
       ],
-      "shelfLifeHours": 168,
+      "shelfLifeHours": 36,
       "visualKey": "cargo.fruitCrate",
       "slotCount": 1,
       "cells": [
@@ -777,7 +777,7 @@
         "Food",
         "Meat"
       ],
-      "shelfLifeHours": 168,
+      "shelfLifeHours": 36,
       "visualKey": "cargo.meatPackage",
       "slotCount": 1,
       "cells": [
@@ -822,7 +822,7 @@
         "Food",
         "Meat"
       ],
-      "shelfLifeHours": 168,
+      "shelfLifeHours": 36,
       "visualKey": "cargo.beef",
       "slotCount": 2,
       "durability": 100,
@@ -875,7 +875,7 @@
         "Food",
         "Meat"
       ],
-      "shelfLifeHours": 336,
+      "shelfLifeHours": 96,
       "visualKey": "cargo.beef",
       "slotCount": 2,
       "durability": 100,
@@ -928,7 +928,7 @@
         "Food",
         "Fish"
       ],
-      "shelfLifeHours": 336,
+      "shelfLifeHours": 96,
       "visualKey": "cargo.fish",
       "slotCount": 2,
       "cells": [
@@ -991,7 +991,7 @@
         "Food",
         "Meat"
       ],
-      "shelfLifeHours": 336,
+      "shelfLifeHours": 96,
       "visualKey": "cargo.meatPackage",
       "slotCount": 1,
       "cells": [
@@ -1151,7 +1151,7 @@
         "Food",
         "Fruit"
       ],
-      "shelfLifeHours": 168,
+      "shelfLifeHours": 36,
       "visualKey": "cargo.apple",
       "slotCount": 1,
       "durability": 100,

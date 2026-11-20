@@ -1031,7 +1031,7 @@
         },
         {
           "id": "marketWindowRestock",
-          "value": "매 턴(6h) 재입고"
+          "value": "역에 들어갈 때 재입고"
         },
         {
           "id": "marketItemPrice",
@@ -1096,7 +1096,7 @@
         },
         {
           "id": "restWindowHint",
-          "value": "휴식할 턴 수(1~4턴)를 선택하거나 아침까지 대기할 수 있습니다."
+          "value": "대기는 1턴(6시간)을 진행합니다. 대기로는 시장을 재입고하지 않습니다."
         },
         {
           "id": "stationHallWindowTitle",
@@ -2304,7 +2304,7 @@
         },
         {
           "id": "rest",
-          "value": "휴식"
+          "value": "1턴 대기"
         },
         {
           "id": "restHint",

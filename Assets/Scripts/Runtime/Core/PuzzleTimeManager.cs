@@ -3,7 +3,7 @@ using System;
 // 세션의 유일한 게임 시계. 시간은 턴 단위로만 흐른다. 1턴은 게임 6시간이고 하루는 4턴(새벽·오전·오후·저녁)이다.
 // 시뮬레이션은 경과 시간을 정수 게임 시간으로 보관하며 항상 턴 길이의 배수다.
 // 경과 0시간은 시간 테이블의 startHour(06:00, 오전)이며 하루의 낮은 그 시각부터 daylightHours 동안이다.
-// 낮이 시작되는 시각마다 날짜가 바뀌고 시장을 재입고한다.
+// 시장은 역에 들어갈 때마다 새로 추첨한다(계획 6장). 밤낮은 연출 전용이고 규칙에는 턴 수만 영향을 준다.
 public sealed class PuzzleTimeManager
 {
     public const int HOURS_PER_DAY = 24;
@@ -61,13 +61,6 @@ public sealed class PuzzleTimeManager
     public static long TurnsOf(long _hours)
     {
         return _hours <= 0 ? 0 : (_hours + HOURS_PER_TURN - 1) / HOURS_PER_TURN;
-    }
-
-    // 현재 이후 _elapsedHours까지 재입고 주기(restockTurns) 경계를 지난 횟수.
-    internal long RestocksThrough(long _elapsedHours)
-    {
-        long interval = HoursOf(rules.restockTurns);
-        return Math.Max(0, _elapsedHours / interval - ElapsedHours / interval);
     }
 
     public bool IsNightAt(long _elapsedHours)
