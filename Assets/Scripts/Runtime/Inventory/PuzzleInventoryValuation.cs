@@ -10,19 +10,31 @@ internal enum PuzzleSynergyScope
     Both
 }
 
+// 화물 하나의 평가. FinalValue − BaseValue는 다음 정산 1회에 실제 가치에 더해질 몫이다(HUD 정산 예상·렌즈가 같은 값을 쓴다).
+// 로그라이크 피벗(Docs/로그라이크 덱빌딩 피벗 계획.md 8장): 이웃 화물 시너지 대신 화차 적합 가치 상승으로 계산한다.
 internal readonly struct PuzzleValue
 {
     readonly IReadOnlyList<PuzzleSynergyBonus> synergyBonuses;
 
     public long BaseValue { get; }
     public decimal FinalValue { get; }
+    // 이 화차에서 정산 1회에 더하는 비율(기본 가치 대비 %, 만재 배율 반영). 적합하지 않으면 0이다.
+    internal decimal FitPercent { get; }
+    // 적합 가치 상승이 멈추는 실제 가치. 적합하지 않으면 0이다.
+    internal decimal FitCapValue { get; }
+    internal bool FullLoad { get; }
+    // 옛 인접 시너지 출처. 화물끼리의 시너지를 없애 항상 비어 있다(화살표·목록 UI 호환용, VS 정리 단계에서 제거).
     internal IReadOnlyList<PuzzleSynergyBonus> SynergyBonuses => synergyBonuses ?? Array.Empty<PuzzleSynergyBonus>();
 
-    internal PuzzleValue(long _baseValue, decimal _finalValue, IReadOnlyList<PuzzleSynergyBonus> _synergyBonuses = null)
+    internal PuzzleValue(long _baseValue, decimal _finalValue, decimal _fitPercent = 0m, decimal _fitCapValue = 0m,
+        bool _fullLoad = false)
     {
         BaseValue = _baseValue;
         FinalValue = _finalValue;
-        synergyBonuses = _synergyBonuses;
+        FitPercent = _fitPercent;
+        FitCapValue = _fitCapValue;
+        FullLoad = _fullLoad;
+        synergyBonuses = null;
     }
 }
 
@@ -35,17 +47,6 @@ internal readonly struct PuzzleSynergyBonus
     internal decimal Amount { get; }
     // 같은 이웃과 닿은 면 수. 면 하나의 효과는 1이고 이웃별로 묶으면 합친 면 수다.
     internal int Faces { get; }
-
-    internal PuzzleSynergyBonus(PuzzlePlacement _neighbor, (Vector2Int Target, Vector2Int Neighbor)? _contact,
-        decimal _percent, decimal _amount)
-    {
-        NeighborName = _neighbor.Definition.DisplayName;
-        NeighborId = _neighbor.InstanceId;
-        Contact = _contact;
-        Percent = _percent;
-        Amount = _amount;
-        Faces = 1;
-    }
 
     PuzzleSynergyBonus(string _neighborName, int _neighborId, decimal _percent, decimal _amount, int _faces)
     {
@@ -67,28 +68,36 @@ internal readonly struct PuzzleSynergyBonus
     }
 }
 
+// 분석 기록(wagon_fit_settled)용. 시간 진행 한 번에서 화물 하나가 화차 적합 정산으로 받은 가치.
+// 한 진행에서 정산 경계를 여러 번 지나면 Delta·Activations를 더한다. 비율·만재·상한 도달은 마지막 정산 기준이다.
+public sealed class PuzzleFitSettlement
+{
+    public readonly int InstanceId;
+    public string ItemId { get; internal set; }
+    public string Board { get; internal set; }
+    public string WagonProductId { get; internal set; }
+    public long BaseValue { get; internal set; }
+    public decimal Delta { get; internal set; }
+    public long Activations { get; internal set; }
+    // 정산 1회 상승률(기본 가치 대비 %, 만재 배율 반영).
+    public decimal Percent { get; internal set; }
+    public bool FullLoad { get; internal set; }
+    // 이번 진행 끝에 실제 가치가 상한에 닿았는지.
+    public bool Capped { get; internal set; }
+    public decimal ActualValue { get; internal set; }
+
+    internal PuzzleFitSettlement(int _instanceId)
+    {
+        InstanceId = _instanceId;
+    }
+}
+
 internal sealed class PuzzleInventoryValuation
 {
     internal const int BASE_PERCENT = 100;
-    // 시너지 대상에서 항상 제외하는 면역 태그.
+    // 적합 가치 상승에서 항상 빼는 폐기물 태그.
     static string WasteTag => TableManager.Instance.PuzzleSynergy.animals.wasteTag;
-    // 반대편 슬롯에서 같은 경계를 다시 조회하지 않도록 오른쪽과 위만 확인한다. 경계(면)마다 한 번씩 평가한다.
-    static readonly Vector2Int[] FORWARD_OFFSETS = { Vector2Int.right, Vector2Int.up };
-
-    readonly struct NeighborEffect
-    {
-        internal readonly PuzzlePlacement neighbor;
-        internal readonly (Vector2Int Target, Vector2Int Neighbor)? contact;
-        // 이 이웃이 주는 모든 규칙의 (배율 − 100) 합. 음수면 역시너지다.
-        internal readonly decimal percent;
-
-        internal NeighborEffect(PuzzlePlacement _neighbor, (Vector2Int Target, Vector2Int Neighbor)? _contact, decimal _percent)
-        {
-            neighbor = _neighbor;
-            contact = _contact;
-            percent = _percent;
-        }
-    }
+    static int FullLoadPercent => TableManager.Instance.PuzzleTrade.wagonFullLoadValuePercent;
 
     readonly Dictionary<int, PuzzleValue> items = new();
 
@@ -99,30 +108,14 @@ internal sealed class PuzzleInventoryValuation
         return items[_instanceId];
     }
 
-    // _comboBonusPercent는 규칙별 숙련 보강치(%p). 세션 상태를 평가에 두지 않기 위해 계산 시점에 조회한다.
-    internal void Recalculate(PuzzleInventory _board, IReadOnlyList<PuzzleSynergyRuleData> _rules,
-        Func<PuzzleSynergyRuleData, decimal> _comboBonusPercent = null)
+    internal void Recalculate(PuzzleInventory _board)
     {
-        var effects = new Dictionary<int, List<NeighborEffect>>();
-        var adjacentRules = _rules.Where(_rule => _rule.spatialRange == nameof(PuzzleSynergyRange.Adjacent)).ToArray();
-        if (adjacentRules.Length > 0)
-        {
-            CollectAdjacentEffects(_board, adjacentRules, effects, _comboBonusPercent);
-        }
-
-        var boardRules = _rules.Where(_rule => _rule.spatialRange == nameof(PuzzleSynergyRange.Board)).ToArray();
-        if (boardRules.Length > 0)
-        {
-            var placements = _board.Placements.ToArray();
-            for (int i = 0; i < placements.Length; i++)
-            {
-                for (int j = i + 1; j < placements.Length; j++)
-                {
-                    CollectEffects(placements[i], placements[j], null, boardRules, effects, _comboBonusPercent);
-                    CollectEffects(placements[j], placements[i], null, boardRules, effects, _comboBonusPercent);
-                }
-            }
-        }
+        var fit = _board.Fit;
+        bool hasValueFit = fit != null && fit.valuePercentPerTurn > 0;
+        bool fullLoad = hasValueFit && _board.IsFullyLoaded;
+        decimal percent = hasValueFit
+            ? fit.valuePercentPerTurn * (fullLoad ? FullLoadPercent : BASE_PERCENT) / (decimal)BASE_PERCENT
+            : 0m;
 
         items.Clear();
         long baseTotal = 0;
@@ -130,8 +123,8 @@ internal sealed class PuzzleInventoryValuation
         foreach (var placement in _board.Placements)
         {
             int baseValue = placement.Definition.BaseValue;
-            var value = effects.TryGetValue(placement.InstanceId, out var itemEffects)
-                ? CalculateValue(baseValue, itemEffects)
+            var value = hasValueFit && Fits(fit, placement.Definition)
+                ? FitValue(placement, baseValue, percent, fit.valueCapPercent, fullLoad)
                 : new PuzzleValue(baseValue, baseValue);
             items.Add(placement.InstanceId, value);
             baseTotal += baseValue;
@@ -140,86 +133,27 @@ internal sealed class PuzzleInventoryValuation
         Total = new PuzzleValue(baseTotal, finalTotal);
     }
 
-    static void CollectAdjacentEffects(PuzzleInventory _board, IReadOnlyList<PuzzleSynergyRuleData> _rules,
-        Dictionary<int, List<NeighborEffect>> _effects, Func<PuzzleSynergyRuleData, decimal> _comboBonusPercent)
+    // 화물이 이 화차에 적합한지. 폐기물과 기본 가치 0 이하 화물은 가치형 상승을 받지 않는다.
+    internal static bool Fits(PuzzleWagonFitData _fit, PuzzleItemDefinition _definition)
     {
-        foreach (var placement in _board.Placements)
+        if (_fit == null || _definition.BaseValue <= 0 || _definition.Tags.Contains(WasteTag))
         {
-            foreach (var cell in placement.Pose.Cells)
-            {
-                foreach (var offset in FORWARD_OFFSETS)
-                {
-                    if (!_board.TryGetCell(cell.Position + offset, out var neighbor, out _) ||
-                        placement.InstanceId == neighbor.InstanceId)
-                    {
-                        continue;
-                    }
-
-                    // 같은 이웃과 여러 면이 닿으면 면 수만큼 효과를 받는다.
-                    var neighborPosition = cell.Position + offset;
-                    CollectEffects(placement, neighbor, (cell.Position, neighborPosition), _rules, _effects, _comboBonusPercent);
-                    CollectEffects(neighbor, placement, (neighborPosition, cell.Position), _rules, _effects, _comboBonusPercent);
-                }
-            }
+            return false;
         }
+        return _fit.allCargo || (_fit.tags ?? Array.Empty<string>()).Any(_tag => _definition.Tags.Contains(_tag));
     }
 
-    static PuzzleValue CalculateValue(int _baseValue, List<NeighborEffect> _effects)
+    // 정산 1회 상승분 = 기본 가치 × 비율. 실제 가치가 상한 이상이면 0, 상한까지 남은 몫보다 크면 남은 몫만큼이다.
+    static PuzzleValue FitValue(PuzzlePlacement _placement, int _baseValue, decimal _percent, int _capPercent, bool _fullLoad)
     {
-        _effects.Sort((_left, _right) =>
-        {
-            int order = _left.neighbor.InstanceId.CompareTo(_right.neighbor.InstanceId);
-            return order != 0 ? order : _right.contact.HasValue.CompareTo(_left.contact.HasValue);
-        });
-        // 합연산: 100% + 모든 효과의 합. 시너지와 역시너지를 같은 식으로 더하며 음수 배율도 허용한다.
-        var details = new List<PuzzleSynergyBonus>();
-        decimal totalPercent = 0;
-        foreach (var effect in _effects)
-        {
-            totalPercent += effect.percent;
-            details.Add(new PuzzleSynergyBonus(effect.neighbor, effect.contact, effect.percent,
-                _baseValue * (effect.percent / BASE_PERCENT)));
-        }
-        decimal finalValue = _baseValue * ((BASE_PERCENT + totalPercent) / BASE_PERCENT);
-        return new PuzzleValue(_baseValue, finalValue, details.AsReadOnly());
+        decimal capValue = _baseValue * (BASE_PERCENT + _capPercent) / (decimal)BASE_PERCENT;
+        decimal gain = NextGain(_placement.ActualValue, _baseValue, _percent, capValue);
+        return new PuzzleValue(_baseValue, _baseValue + gain, _percent, capValue, _fullLoad);
     }
 
-    static void CollectEffects(PuzzlePlacement _target, PuzzlePlacement _neighbor,
-        (Vector2Int Target, Vector2Int Neighbor)? _contact, IReadOnlyList<PuzzleSynergyRuleData> _rules,
-        Dictionary<int, List<NeighborEffect>> _effects, Func<PuzzleSynergyRuleData, decimal> _comboBonusPercent)
+    internal static decimal NextGain(decimal _actualValue, int _baseValue, decimal _percent, decimal _capValue)
     {
-        // Poo 태그 아이템은 어떤 태그 시너지의 대상도 되지 않는다(음수 가치 고정).
-        if (_target.Definition.Tags.Contains(WasteTag))
-        {
-            return;
-        }
-
-        decimal percent = 0;
-        foreach (var rule in _rules)
-        {
-            if (!PuzzlePieceEffects.IsTarget(_target.Definition, rule, WasteTag) ||
-                !PuzzlePieceEffects.IsSource(_neighbor.Definition, rule))
-            {
-                continue;
-            }
-
-            percent += rule.multiplierPercent - BASE_PERCENT;
-            decimal comboBonus = _comboBonusPercent?.Invoke(rule) ?? 0m;
-            if (comboBonus != 0m)
-            {
-                percent += comboBonus;
-            }
-        }
-
-        if (percent != 0)
-        {
-            if (!_effects.TryGetValue(_target.InstanceId, out var itemEffects))
-            {
-                itemEffects = new List<NeighborEffect>();
-                _effects.Add(_target.InstanceId, itemEffects);
-            }
-
-            itemEffects.Add(new NeighborEffect(_neighbor, _contact, percent));
-        }
+        decimal step = _baseValue * _percent / BASE_PERCENT;
+        return Math.Max(0m, Math.Min(step, _capValue - _actualValue));
     }
 }

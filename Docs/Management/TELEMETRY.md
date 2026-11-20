@@ -10,6 +10,8 @@
 
 **콘솔·게임 분석·적용 테이블을 모두 LogKit으로 전송한다.** 기존 수신 API/주소/키를 사용한다. 게임 원본 계약은 schemaVersion 9다. 6에서 작업대·화차 행동, 작업대 보드 관측, `transformed`, `workbench_ready`·`route_stop_changed`·`station_screen`을 더했고, 7에서 게임 시간을 턴(`elapsedTurns` 등)으로 바꾸고 역 시설 진입 행동(`enter_market`·`enter_tavern`·`enter_wagon_facility`)을 더했으며, 8에서 정수 게임 시간(`elapsedHours` 등)과 실시간 시계(1시간마다 `advance_time`), 출발 `depart`를 더했고, 9에서 턴제(1턴 = 6시간)로 바꿔 `depart`와 시간당 `advance_time`을 없애고 경로 계획을 `totalTurns`로 바꿨다. 분석 가공·집계·대시보드는 별도 저장소 `logkit-analytics-trainventory`(`/trainventory`)가 수행하며 schemaVersion 3~6을 읽는다. 수신 서버 CSV는 DataJson을 4000자에서 잘라 `rules_chunk`는 서버 미러에서 복원되지 않는다. [PLAY_LOG](PLAY_LOG.md)
 
+2026-11-21: 화차 적합 정산 보조 기록 `wagon_fit_settled`를 더했다(가치가 오른 화물마다 한 줄, 화차 상품·상승률·만재·상한 도달 포함, [PLAY_LOG](PLAY_LOG.md) 참고). 로그라이크 피벗으로 화물끼리의 인접 시너지를 없애고 화차 적합 가치 상승으로 바꿨다. 상한·만재 판정을 분석 서버가 다시 구현하지 않도록 게임이 계산한 몫을 그대로 남긴다. 4000자 제한을 넘지 않도록 화물 하나당 한 줄로 나눈다. 새 사건 이름만 늘고 기존 행 구조는 그대로라 schemaVersion은 바꾸지 않는다. 이전 빌드 로그에는 이 사건이 없다.
+
 2026-11-20: 의뢰 취소를 더했다. `quest_updated`의 state에 `Cancelled`(failure는 `None`, payout 0)가, 행동에 `cancel_quest`가 새로 나온다. 행 구조는 그대로라 schemaVersion은 9를 유지한다. 분석 저장소는 이 두 값을 알 수 없는 값으로 버리지 않도록 확인이 필요하다.
 
 ## 전송 계약

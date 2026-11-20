@@ -6,9 +6,9 @@ using UnityEngine;
 public sealed class PuzzleInventory
 {
     readonly IReadOnlyDictionary<string, PuzzleItemDefinition> definitions;
-    readonly IReadOnlyList<PuzzleSynergyRuleData> synergyRules;
-    // 규칙별 숙련 보강치(%p) 조회 훅. 세션 상태는 저장하지 않고 계산 시점에 세션이 준 조회자를 빌려 쓴다.
+    // 옛 숙련 콤보 보강 훅. 가치 평가가 화차 적합으로 바뀌어 읽지 않는다(VS 정리 단계에서 제거).
     internal Func<PuzzleSynergyRuleData, decimal> SynergyComboBonusPercent { get; set; }
+    PuzzleWagonProductData wagonProduct;
     PuzzleInventoryValuation valuation = new();
     readonly SortedDictionary<int, PuzzlePlacement> placements = new();
     readonly Dictionary<Vector2Int, (int InstanceId, PuzzleCell Cell)> occupancy = new();
@@ -25,13 +25,38 @@ public sealed class PuzzleInventory
     internal IReadOnlyList<PuzzleBoardZone> Zones => zones;
     // 진행 중인 화차 가공 묶음. 없으면 null이다. 시간 진행 사본과 함께 옮긴다.
     internal PuzzleWagonProcessState ProcessState { get; set; }
-    internal int WagonNumber { get; set; }
-    public PuzzleWagonProductData WagonProduct { get; internal set; }
+    // 기차 객차 번호(1부터). 시장·작업대 보드는 0이다. 시작 화차 적합 판정에 쓰므로 바뀌면 다시 평가한다.
+    internal int WagonNumber
+    {
+        get => wagonNumber;
+        set
+        {
+            wagonNumber = value;
+            RecalculateValue();
+        }
+    }
+    int wagonNumber;
+    // 이 보드의 화차 적합. 상품 화차는 상품의 fit, 상품이 없는 기차 화차(시작 화차)는 startingWagonFit, 시장·작업대는 null이다.
+    internal PuzzleWagonFitData Fit => wagonProduct != null
+        ? wagonProduct.fit
+        : (wagonNumber > 0 ? TableManager.Instance.PuzzleTrade.startingWagonFit : null);
+    // 화차 상품. 적합 가치 상승이 이 상품의 fit을 읽으므로 바뀌면 다시 평가한다. 시작 화차·시장·작업대는 null이다.
+    public PuzzleWagonProductData WagonProduct
+    {
+        get => wagonProduct;
+        internal set
+        {
+            wagonProduct = value;
+            RecalculateValue();
+        }
+    }
+    // 사용 가능한 칸이 모두 찼는지(만재). 적합 가치 상승 배율에 쓴다.
+    internal bool IsFullyLoaded => UsableCellCount > 0 && occupancy.Count >= UsableCellCount;
     internal long WagonSalePrice { get; set; }
     public IReadOnlyCollection<PuzzlePlacement> Placements => placements.Values;
     internal IReadOnlyCollection<PuzzleWagonModification> WagonModifications => wagonModifications.Values;
     internal PuzzleValue Value => valuation.Total;
-    // Σ(FinalValue − BaseValue): 정산 1회로 이 보드에 더해지는 가치. HUD 정산 예상(TrainSynergyDelta)과 같은 기준이다.
+    // Σ(FinalValue − BaseValue): 정산 1회로 이 보드에 더해지는 적합 가치. HUD 정산 예상(TrainSynergyDelta)과 같은 기준이다.
     internal decimal SettlementGain => valuation.Total.FinalValue - valuation.Total.BaseValue;
     internal bool HasUnreadEventNotice { get; set; }
 
@@ -50,8 +75,8 @@ public sealed class PuzzleInventory
         {
             AddZone(new PuzzleBoardZone(zone));
         }
+        // _synergyRules: 옛 인접 시너지 규칙. 가치 평가가 화차 적합으로 바뀌어 읽지 않는다(VS 정리 단계에서 매개변수 제거).
         definitions = _definitions;
-        synergyRules = _synergyRules;
         foreach (var placement in _startingPlacements)
         {
             var definition = definitions[placement.pieceId];
@@ -202,12 +227,11 @@ public sealed class PuzzleInventory
         {
             AddZone(zone);
         }
-        WagonNumber = _source.WagonNumber;
-        WagonProduct = _source.WagonProduct;
+        wagonNumber = _source.wagonNumber;
+        wagonProduct = _source.wagonProduct;
         WagonSalePrice = _source.WagonSalePrice;
         ProcessState = _source.ProcessState;
         definitions = _source.definitions;
-        synergyRules = _source.synergyRules;
         SynergyComboBonusPercent = _source.SynergyComboBonusPercent;
         wagonModifications = new Dictionary<string, PuzzleWagonModification>(_source.wagonModifications, StringComparer.Ordinal);
     }
@@ -263,11 +287,12 @@ public sealed class PuzzleInventory
 
     internal void RecalculateValue()
     {
-        valuation.Recalculate(this, synergyRules, SynergyComboBonusPercent);
+        valuation.Recalculate(this);
     }
 
-    // 정산 계획의 작업 사본에 현재 배치의 시너지를 적용한다.
-    internal bool ApplySynergyActivations(long _count)
+    // 정산 계획의 작업 사본에 화차 적합 가치 상승을 _count회 적용한다. 정산마다 상한까지 남은 몫을 다시 따진다.
+    // _record가 있으면 화물마다 실제로 더한 몫을 모은다(분석 기록 wagon_fit_settled). 보드 ID는 telemetry와 같은 train:N이다.
+    internal bool ApplySynergyActivations(long _count, Dictionary<int, PuzzleFitSettlement> _record = null)
     {
         if (_count == 0)
         {
@@ -277,13 +302,47 @@ public sealed class PuzzleInventory
         foreach (var placement in placements.Values)
         {
             var value = valuation.ValueOf(placement.InstanceId);
+            if (value.FitPercent <= 0m)
+            {
+                continue;
+            }
             decimal before = placement.ActualValue;
-            placement.ApplySynergySettlement((value.FinalValue - value.BaseValue) * _count);
-            changed |= before != placement.ActualValue;
+            for (long i = 0; i < _count; i++)
+            {
+                decimal gain = PuzzleInventoryValuation.NextGain(placement.ActualValue, placement.Definition.BaseValue,
+                    value.FitPercent, value.FitCapValue);
+                if (gain <= 0m)
+                {
+                    break;
+                }
+                placement.ApplySynergySettlement(gain);
+            }
+            decimal delta = placement.ActualValue - before;
+            changed |= delta != 0m;
+            if (_record != null && delta != 0m)
+            {
+                if (!_record.TryGetValue(placement.InstanceId, out var entry))
+                {
+                    entry = new PuzzleFitSettlement(placement.InstanceId);
+                    _record.Add(placement.InstanceId, entry);
+                }
+                entry.ItemId = placement.Definition.Id;
+                entry.Board = "train:" + (WagonNumber - 1);
+                entry.WagonProductId = WagonProduct?.id ?? string.Empty;
+                entry.BaseValue = value.BaseValue;
+                entry.Delta += delta;
+                entry.Activations += _count;
+                entry.Percent = value.FitPercent;
+                entry.FullLoad = value.FullLoad;
+                entry.Capped = placement.ActualValue >= value.FitCapValue;
+                entry.ActualValue = placement.ActualValue;
+            }
         }
         if (changed)
         {
             HasUnreadEventNotice = true;
+            // 상한에 가까워지면 다음 정산 몫이 줄어든다. 정산 예상이 바로 맞도록 다시 평가한다.
+            RecalculateValue();
         }
         return changed;
     }

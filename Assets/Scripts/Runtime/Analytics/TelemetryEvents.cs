@@ -16,6 +16,7 @@ public static class TelemetryEvents
     public const string RUMOR_LEARNED = "rumor_learned";
     public const string QUEST_UPDATED = "quest_updated";
     public const string PROFICIENCY_GAINED = "proficiency_gained";
+    public const string WAGON_FIT_SETTLED = "wagon_fit_settled";
     public const string ENTITY_LINK_CLICKED = "entity_link_clicked";
     public const string RULES_CHUNK = "rules_chunk";
     public const string ROUTE_PLANNED = "route_planned";

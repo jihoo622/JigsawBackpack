@@ -68,6 +68,12 @@ public sealed class NotebookWindowView : MonoBehaviour
                     tabButtons[i].onClick.AddListener(() => SelectTab((NotebookWindowTab)idx));
                 }
             }
+            // 화물끼리의 시너지를 없애 상성표 탭을 숨긴다(로그라이크 피벗 1단계). 탭 내용·프리팹 정리는 VS 정리 단계에서 한다.
+            int synergyIndex = (int)NotebookWindowTab.Synergy;
+            if (synergyIndex < tabButtons.Length && tabButtons[synergyIndex])
+            {
+                tabButtons[synergyIndex].gameObject.SetActive(false);
+            }
         }
     }
 
@@ -226,6 +232,8 @@ public sealed class NotebookWindowView : MonoBehaviour
 
     public void SelectTab(NotebookWindowTab _tab)
     {
+        // 상성표 탭은 숨겼다. 다른 경로(단축키·링크)로 열려 해도 지도로 보낸다.
+        if (_tab == NotebookWindowTab.Synergy) _tab = NotebookWindowTab.Map;
         if (_tab != NotebookWindowTab.Map) SetMapExpanded(false);
         currentTab = _tab;
         bool isMap = _tab == NotebookWindowTab.Map;

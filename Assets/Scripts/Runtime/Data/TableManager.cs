@@ -159,7 +159,8 @@ public sealed class TableManager
         var synergyRules = rules.Index(PuzzleSynergy.rules, e => e.id, "PuzzleSynergyTableData.rules");
         animalBreeding = rules.Index(PuzzleSynergy.animals?.breeding, _row => _row.parentPieceId,
             "PuzzleSynergyTableData.animals.breeding");
-        combinations = rules.Index(PuzzleCombination.rules, _row => _row.id, "PuzzleCombinationTableData.rules");
+        combinations = rules.Index(PuzzleCombination.enabled ? PuzzleCombination.rules : Array.Empty<PuzzleCombinationRuleData>(),
+            _row => _row.id, "PuzzleCombinationTableData.rules");
         combinationsByPiece = IndexCombinationsByPiece(combinations);
         combinationResults = new HashSet<string>(combinations.Values.Select(_rule => _rule.resultPieceId)
             .Where(_id => !string.IsNullOrEmpty(_id)), StringComparer.Ordinal);

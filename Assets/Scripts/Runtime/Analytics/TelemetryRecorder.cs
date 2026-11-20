@@ -43,6 +43,7 @@ public sealed class TelemetryRecorder : MonoBehaviour
         GameEvents.TavernRumorRecorded += OnRumorRecorded;
         GameEvents.QuestChanged += OnQuestChanged;
         GameEvents.ProficiencyChanged += OnProficiencyChanged;
+        GameEvents.WagonFitSettled += OnWagonFitSettled;
         GameEvents.EntityLinkClicked += OnEntityLinkClicked;
         GameEvents.EntityLinkContextRequested += OnEntityLinkContextRequested;
         GameEvents.RoutePlanned += OnRoutePlanned;
@@ -66,6 +67,7 @@ public sealed class TelemetryRecorder : MonoBehaviour
         GameEvents.TavernRumorRecorded -= OnRumorRecorded;
         GameEvents.QuestChanged -= OnQuestChanged;
         GameEvents.ProficiencyChanged -= OnProficiencyChanged;
+        GameEvents.WagonFitSettled -= OnWagonFitSettled;
         GameEvents.EntityLinkClicked -= OnEntityLinkClicked;
         GameEvents.EntityLinkContextRequested -= OnEntityLinkContextRequested;
         GameEvents.RoutePlanned -= OnRoutePlanned;
@@ -164,6 +166,18 @@ public sealed class TelemetryRecorder : MonoBehaviour
                 questId = _info.questId,
                 elapsedHours = _info.elapsedHours
             });
+        }
+    }
+
+    void OnWagonFitSettled(GameEvents.WagonFitSettledInfo _info)
+    {
+        if (!ReferenceEquals(activeRun, _info.session) || !TelemetryLog.IsOpen)
+        {
+            return;
+        }
+        foreach (var item in _info.items)
+        {
+            TelemetryLog.Write(TelemetryEvents.WAGON_FIT_SETTLED, TelemetryPayload.WagonFitSettled(item, _info.elapsedHours));
         }
     }
 

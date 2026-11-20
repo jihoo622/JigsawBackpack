@@ -2161,6 +2161,16 @@ public static partial class Presentation
             TurnSpan(_hours), _resultName));
     }
 
+    // 화차 적합 가치 상승 한 줄. 상승률은 만재 배율을 반영한 값이고, 쌓인 몫·최대는 기본 가치 대비 금액이다.
+    internal static string PuzzleWagonFitEffect(string _wagonName, PuzzleValue _value, decimal _actualValue)
+    {
+        string fullLoad = _value.FullLoad ? BasicData.Text("presentation.tooltip.wagonFitFullLoad") : string.Empty;
+        return PuzzleTooltipEffectDescription(BasicData.Format("presentation.tooltip.wagonFitEffect", _wagonName,
+            _value.FitPercent.ToString("#,0.##", System.Globalization.CultureInfo.InvariantCulture), fullLoad,
+            Math.Max(0m, _actualValue - _value.BaseValue).ToString("#,0.#", System.Globalization.CultureInfo.InvariantCulture),
+            (_value.FitCapValue - _value.BaseValue).ToString("#,0.#", System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
     internal static string PuzzleFreshnessDot => BasicData.Text("presentation.freshness.dot");
 
     internal static Color PuzzleFreshnessOutline => BasicData.Color("presentation.freshness.outline");
@@ -2309,6 +2319,18 @@ public static partial class Presentation
             // 배설은 달력 경계 기반으로 흐르므로 진행도를 붙이지 않는다.
             general.Add(new PuzzleEffectDisplay(PuzzleAnimalWasteEffect(animals.wasteDescription,
                 animals.wasteIntervalHours, waste.displayName, animals.wasteCountPerAnimal)));
+        }
+
+        // 화차 적합 가치 상승. 객차에 실린 화물이 그 화차의 가치형 적합 태그에 맞을 때만 보인다.
+        if (isTrain && _placement?.Owner != null && _placement.Owner.HasPlacement(_placement.InstanceId))
+        {
+            var wagon = _placement.Owner;
+            var fit = wagon.Fit;
+            if (fit != null && fit.valuePercentPerTurn > 0 && PuzzleInventoryValuation.Fits(fit, _item))
+            {
+                general.Add(new PuzzleEffectDisplay(PuzzleWagonFitEffect(WagonName(wagon),
+                    wagon.ValueOf(_placement.InstanceId), _placement.ActualValue)));
+            }
         }
 
         // 인접 조합은 입력으로 등록된 품목 양쪽에 같은 규칙 설명을 보인다. 진행도는 객차에서 실제로
@@ -2963,13 +2985,18 @@ public static partial class Presentation
 
     internal static string TrainWindowTitle(PuzzleInventory _wagon)
     {
-        string wagonName = !string.IsNullOrEmpty(_wagon.WagonProduct?.displayName)
+        return BasicData.Format("presentation.inventory.trainWindowTitle",
+            _wagon.WagonNumber, WagonName(_wagon), _wagon.OccupiedCells, _wagon.UsableCellCount);
+    }
+
+    // 객차 이름. 상품 이름, 보드 이름, 기본 이름 순으로 쓴다.
+    internal static string WagonName(PuzzleInventory _wagon)
+    {
+        return !string.IsNullOrEmpty(_wagon.WagonProduct?.displayName)
             ? _wagon.WagonProduct.displayName
             : (!string.IsNullOrEmpty(_wagon.DisplayName)
                 ? _wagon.DisplayName
                 : BasicData.Text("presentation.inventory.trainWindowDefaultName"));
-        return BasicData.Format("presentation.inventory.trainWindowTitle",
-            _wagon.WagonNumber, wagonName, _wagon.OccupiedCells, _wagon.UsableCellCount);
     }
 
     internal static string PlatformSignTitle(string _cityName) =>

@@ -1409,9 +1409,6 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left
     };
 
-    PuzzleInventory lastSynergyPreviewDestination;
-    Vector2Int lastSynergyPreviewCell = new Vector2Int(int.MinValue, int.MinValue);
-    int lastSynergyPreviewRotation = -1;
     readonly List<(PuzzlePlacement neighbor, decimal deltaPercent)> cachedSynergyDeltas = new();
 
     void CalculateAdjacentSynergyDeltas(
@@ -1651,21 +1648,9 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
                 targetView.HideDragBeam();
             }
 
-            if (preview.CanDrop && candidate != null)
-            {
-                if (destination != lastSynergyPreviewDestination || targetCell != lastSynergyPreviewCell || drag.ClockwiseTurns != lastSynergyPreviewRotation)
-                {
-                    lastSynergyPreviewDestination = destination;
-                    lastSynergyPreviewCell = targetCell;
-                    lastSynergyPreviewRotation = drag.ClockwiseTurns;
-                    CalculateAdjacentSynergyDeltas(destination, candidate, drag, cachedSynergyDeltas);
-                }
-                targetView.ShowAdjacentSynergyPreview(cachedSynergyDeltas);
-            }
-            else
-            {
-                targetView.HideAdjacentSynergyPreview();
-            }
+            // 화물끼리의 인접 시너지를 없애 드래그 중 인접 가치 미리보기도 끈다(로그라이크 피벗 1단계).
+            // 적합 화차 강조로 바꾸는 일은 화차 유물 단계에서 한다.
+            targetView.HideAdjacentSynergyPreview();
             if (targetView != sourceView && sourceView)
             {
                 sourceView.HideAdjacentSynergyPreview();
@@ -2405,9 +2390,6 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
     {
         bool hadHoveredWagon = hoveredWagonIndex.HasValue;
         hoveredWagonIndex = null;
-        lastSynergyPreviewDestination = null;
-        lastSynergyPreviewCell = new Vector2Int(int.MinValue, int.MinValue);
-        lastSynergyPreviewRotation = -1;
         lastDragQuoteView = null;
         lastDragQuoteInstanceId = -1;
         cachedDragQuoteText = null;

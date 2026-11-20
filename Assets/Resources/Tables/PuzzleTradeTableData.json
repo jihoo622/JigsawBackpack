@@ -1,11 +1,17 @@
 {
   "status": "sample",
-  "note": "시작 자금·화차 상품(기본 상품은 PuzzleTableData.cities[].wagonProductIds, 특수 상품은 saleRegionId·randomSale로 회차별 추첨, 일반 특수 진열 수는 generalSpecialWagonsPerCity, 보드 모양이 다름)·목표 잔액·영업 기간 및 이동 연출 설정. 점수는 결산 잔액이다. 증차 상한은 maxWagonCount + 평판(1당 1칸)이고 maxWagonCountCap(객차 바 슬롯 수)을 넘지 않는다. 화차 판매가는 가치(상품 price, 시작 화차 startingWagonValue) × wagonSalePercent / 100(내림)이다. deadlineHours(336, 14일 = 56턴)가 지나면 이동·휴식·작업은 막히고 거래만 할 수 있으며, 결산하면 잔액이 targetFunds 이상일 때 승리한다. 상환·상환 도시는 없다. 도시별 거래 설정은 PuzzleTableData.cities가 원본이다. 화차 효과는 description(설명), board.zones(전용 구역: 구역 칸에는 받는 태그 화물만), freightExemptTags(운임 적재 칸 제외 태그), processId(TrainventoryWagonProcessTableData 가공)로 정한다.",
+  "note": "시작 자금·화차 상품(기본 상품은 PuzzleTableData.cities[].wagonProductIds, 특수 상품은 saleRegionId·randomSale로 회차별 추첨, 일반 특수 진열 수는 generalSpecialWagonsPerCity, 보드 모양이 다름)·목표 잔액·영업 기간 및 이동 연출 설정. 점수는 결산 잔액이다. 증차 상한은 maxWagonCount + 평판(1당 1칸)이고 maxWagonCountCap(객차 바 슬롯 수)을 넘지 않는다. 화차 판매가는 가치(상품 price, 시작 화차 startingWagonValue) × wagonSalePercent / 100(내림)이다. deadlineHours(336, 14일 = 56턴)가 지나면 이동·휴식·작업은 막히고 거래만 할 수 있으며, 결산하면 잔액이 targetFunds 이상일 때 승리한다. 상환·상환 도시는 없다. 도시별 거래 설정은 PuzzleTableData.cities가 원본이다. 화차 효과는 description(설명), board.zones(전용 구역: 구역 칸에는 받는 태그 화물만), freightExemptTags(운임 적재 칸 제외 태그), processId(TrainventoryWagonProcessTableData 가공)로 정한다. 화차 적합(fit): 화물이 fit.tags 중 하나를 가지면(allCargo면 모든 화물) 적합하며, 가치형(valuePercentPerTurn>0)은 정산(1턴)마다 적합 화물의 실제 가치를 기본 가치 × valuePercentPerTurn%만큼 올리고 기본 가치 × (100 + valueCapPercent)%에서 멈춘다. 사용 가능한 칸이 모두 찬 화차(만재)는 상승률에 wagonFullLoadValuePercent%를 곱한다. 폐기물과 기본 가치 0 이하 화물은 제외한다. valuePercentPerTurn이 0인 fit.tags는 표시용이다. 시작 화차(상품이 없는 기차 화차)의 적합은 startingWagonFit이다.",
   "startingFunds": 200,
   "maxWagonCount": 4,
   "maxWagonCountCap": 8,
   "wagonRefrigerationCost": 120,
   "startingWagonValue": 80,
+  "startingWagonFit": {
+    "tags": [],
+    "allCargo": true,
+    "valuePercentPerTurn": 2,
+    "valueCapPercent": 20
+  },
   "wagonSalePercent": 40,
   "defaultWagonProductId": "standard",
   "generalSpecialWagonsPerCity": 1,
@@ -47,7 +53,16 @@
         ],
         "startingPlacements": []
       },
-      "description": "광석·금속 전용\n넓은 적재 공간"
+      "description": "광석·금속 전용\n넓은 적재 공간\n적합(광석·금속): 턴마다 가치 +5%(최대 +50%)",
+      "fit": {
+        "tags": [
+          "Ore",
+          "Metal"
+        ],
+        "allCargo": false,
+        "valuePercentPerTurn": 5,
+        "valueCapPercent": 50
+      }
     },
     {
       "id": "flatbed",
@@ -64,7 +79,16 @@
       "freightExemptTags": [
         "Wood",
         "Machinery"
-      ]
+      ],
+      "fit": {
+        "tags": [
+          "Wood",
+          "Machinery"
+        ],
+        "allCargo": false,
+        "valuePercentPerTurn": 0,
+        "valueCapPercent": 0
+      }
     },
     {
       "id": "standard",
@@ -76,7 +100,13 @@
         "blockedCells": [],
         "startingPlacements": []
       },
-      "description": "특수 기능 없음"
+      "description": "특수 기능 없음\n적합(모든 화물): 턴마다 가치 +2%(최대 +20%)",
+      "fit": {
+        "tags": [],
+        "allCargo": true,
+        "valuePercentPerTurn": 2,
+        "valueCapPercent": 20
+      }
     },
     {
       "id": "coldbox",
@@ -90,7 +120,15 @@
         "blockedCells": [],
         "startingPlacements": []
       },
-      "description": "냉장: 같은 객차 신선 화물의 유통기한 소모 감소"
+      "description": "냉장: 같은 객차 신선 화물의 유통기한 소모 감소",
+      "fit": {
+        "tags": [
+          "Food"
+        ],
+        "allCargo": false,
+        "valuePercentPerTurn": 0,
+        "valueCapPercent": 0
+      }
     },
     {
       "id": "livestock",
@@ -116,7 +154,15 @@
         ],
         "startingPlacements": []
       },
-      "description": "아래쪽 1행 4칸: 똥 전용\n배설된 똥은 전용칸에 우선 배치"
+      "description": "아래쪽 1행 4칸: 똥 전용\n배설된 똥은 전용칸에 우선 배치",
+      "fit": {
+        "tags": [
+          "Animal"
+        ],
+        "allCargo": false,
+        "valuePercentPerTurn": 0,
+        "valueCapPercent": 0
+      }
     },
     {
       "id": "granary",
@@ -142,7 +188,15 @@
         ],
         "startingPlacements": []
       },
-      "description": "화물 전용"
+      "description": "화물 전용\n적합(화물): 턴마다 가치 +5%(최대 +50%)",
+      "fit": {
+        "tags": [
+          "Cargo"
+        ],
+        "allCargo": false,
+        "valuePercentPerTurn": 5,
+        "valueCapPercent": 50
+      }
     },
     {
       "id": "refrigerated",
@@ -156,7 +210,15 @@
         "blockedCells": [],
         "startingPlacements": []
       },
-      "description": "냉장: 같은 객차 신선 화물의 유통기한 소모 감소"
+      "description": "냉장: 같은 객차 신선 화물의 유통기한 소모 감소",
+      "fit": {
+        "tags": [
+          "Food"
+        ],
+        "allCargo": false,
+        "valuePercentPerTurn": 0,
+        "valueCapPercent": 0
+      }
     },
     {
       "id": "boxcar",
@@ -168,7 +230,13 @@
         "blockedCells": [],
         "startingPlacements": []
       },
-      "description": "최대 적재 칸 수\n특수 기능 없음"
+      "description": "최대 적재 칸 수\n특수 기능 없음\n적합(모든 화물): 턴마다 가치 +2%(최대 +20%)",
+      "fit": {
+        "tags": [],
+        "allCargo": true,
+        "valuePercentPerTurn": 2,
+        "valueCapPercent": 20
+      }
     },
     {
       "id": "garden",
@@ -206,6 +274,15 @@
           }
         ],
         "startingPlacements": []
+      },
+      "fit": {
+        "tags": [
+          "Grain",
+          "Waste"
+        ],
+        "allCargo": false,
+        "valuePercentPerTurn": 0,
+        "valueCapPercent": 0
       }
     },
     {
@@ -267,6 +344,16 @@
           }
         ],
         "startingPlacements": []
+      },
+      "fit": {
+        "tags": [
+          "Wood",
+          "Ore",
+          "Metal"
+        ],
+        "allCargo": false,
+        "valuePercentPerTurn": 0,
+        "valueCapPercent": 0
       }
     },
     {
@@ -294,6 +381,14 @@
           }
         ],
         "startingPlacements": []
+      },
+      "fit": {
+        "tags": [
+          "Ore"
+        ],
+        "allCargo": false,
+        "valuePercentPerTurn": 0,
+        "valueCapPercent": 0
       }
     },
     {
@@ -345,6 +440,7 @@
       }
     }
   ],
+  "wagonFullLoadValuePercent": 200,
   "targetFunds": 1500,
   "deadlineHours": 336,
   "travelEffectSeconds": 1.25,

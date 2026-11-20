@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine.SceneManagement;
 using UnityEngine;
 
@@ -222,6 +223,30 @@ public static class GameEvents
     internal static void RaiseProficiencyChanged(ProficiencyInfo _info)
     {
         Emit(ProficiencyChanged, _info);
+    }
+
+    // 확정한 시간 진행에서 화차 적합 정산(턴 경계)으로 화물 가치가 올랐다. 가치가 오른 화물마다 한 건이며, 그 시간 행동의
+    // puzzle_action보다 먼저 발행한다. elapsedHours는 진행이 끝난 시각이다.
+    public readonly struct WagonFitSettledInfo
+    {
+        public readonly PuzzleInventoryService session;
+        public readonly IReadOnlyList<PuzzleFitSettlement> items;
+        public readonly long elapsedHours;
+
+        internal WagonFitSettledInfo(PuzzleInventoryService _session, IReadOnlyList<PuzzleFitSettlement> _items,
+            long _elapsedHours)
+        {
+            session = _session;
+            items = _items;
+            elapsedHours = _elapsedHours;
+        }
+    }
+    public static event Action<WagonFitSettledInfo> WagonFitSettled;
+
+    internal static void RaiseWagonFitSettled(PuzzleInventoryService _session, IReadOnlyList<PuzzleFitSettlement> _items,
+        long _elapsedHours)
+    {
+        Emit(WagonFitSettled, new WagonFitSettledInfo(_session, _items, _elapsedHours));
     }
 
     public static void RaiseTavernRumorRecorded(PuzzleInventoryService _session, string _sourceCityId,
@@ -818,6 +843,7 @@ public static class GameEvents
         TavernRumorRecorded = null;
         QuestChanged = null;
         ProficiencyChanged = null;
+        WagonFitSettled = null;
         sequence = 0;
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneUnloaded -= OnSceneUnloaded;

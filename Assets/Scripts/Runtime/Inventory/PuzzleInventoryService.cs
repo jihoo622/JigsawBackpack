@@ -921,7 +921,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         PuzzleTravelFailure failure;
         try
         {
-            failure = PrepareTimeAdvance(_hours, out plan);
+            failure = PrepareTimeAdvance(_hours, out plan, _recordFit: true);
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -965,6 +965,8 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         internal long marketRestocks;
         internal decimal? cargoValueBeforeSettlement;
         internal decimal? cargoValueBeforeFreshnessLoss;
+        // 확정할 진행만 채운다(미리보기는 null). 확정 때 wagon_fit_settled로 기록한다.
+        internal Dictionary<int, PuzzleFitSettlement> fitSettlements;
 
         internal TimeAdvancePlan(PuzzleInventory[] _wagons,
             Dictionary<(int First, int Second), BreedingState> _breedingProgress,
@@ -981,7 +983,8 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         }
     }
 
-    PuzzleTravelFailure PrepareTimeAdvance(long _hours, out TimeAdvancePlan _plan)
+    // _recordFit: 확정할 진행이면 정산마다 화물별 화차 적합 상승을 모은다(분석 기록용, 미리보기는 끈다).
+    PuzzleTravelFailure PrepareTimeAdvance(long _hours, out TimeAdvancePlan _plan, bool _recordFit = false)
     {
         _plan = null;
         try
@@ -994,6 +997,10 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
                 new Dictionary<int, WasteState>(wasteProgress),
                 new Dictionary<(int First, int Second), long>(combinationProgress),
                 new Dictionary<int, long>(feedingProgress), lastInstanceId);
+            if (_recordFit)
+            {
+                plan.fitSettlements = new Dictionary<int, PuzzleFitSettlement>();
+            }
             var animals = tables.PuzzleSynergy.animals;
             var waste = definitions[animals.wastePieceId];
             var expiredFood = definitions[ExpiredFoodPieceId];
@@ -1039,7 +1046,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
                 long activations = boundary / synergyInterval - cursor / synergyInterval;
                 foreach (var wagon in wagons)
                 {
-                    if (wagon.ApplySynergyActivations(activations) && wagon == selectedWagon)
+                    if (wagon.ApplySynergyActivations(activations, plan.fitSettlements) && wagon == selectedWagon)
                     {
                         settledSelectedWagon = true;
                     }
@@ -1823,6 +1830,10 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
             }
         }
         Time.Advance(_hours);
+        if (_plan.fitSettlements != null && _plan.fitSettlements.Count > 0)
+        {
+            GameEvents.RaiseWagonFitSettled(this, _plan.fitSettlements.Values.ToArray(), Time.ElapsedHours);
+        }
         if (Time.IsOverdue)
         {
             RunStatus = PuzzleRunStatus.Lost;
@@ -1872,7 +1883,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
             return evaluation;
         }
         long hours = evaluation.TravelHours;
-        if (PrepareTimeAdvance(hours, out var plan) != PuzzleTravelFailure.None)
+        if (PrepareTimeAdvance(hours, out var plan, _recordFit: true) != PuzzleTravelFailure.None)
         {
             var overflow = new PuzzleTravelResult(PuzzleTravelFailure.TimeOverflow);
             RecordAction(PuzzleActionKind.Travel, overflow.Failure.ToString(), _targetCityId: _cityId);

@@ -65,6 +65,8 @@ public sealed class PuzzleSynergyTableData
 public sealed class PuzzleCombinationTableData
 {
     public string status, note;
+    // false면 조합 규칙을 읽지 않는다(로그라이크 피벗: 화물끼리의 상호작용 제거. 염장은 화차 가공으로 옮길 예정).
+    public bool enabled = true;
     public PuzzleCombinationRuleData[] rules = Array.Empty<PuzzleCombinationRuleData>();
 }
 
@@ -117,6 +119,8 @@ public sealed class PuzzleTradeTableData
     public int wagonRefrigerationCost = -1;
     // 시작 화차의 가치. 판매가는 다른 화차와 같이 가치 × wagonSalePercent / 100이다.
     public long startingWagonValue = -1;
+    // 시작 화차(상품이 없는 기차 화차)의 적합. 일반 화차와 같은 가치형 적합을 준다.
+    public PuzzleWagonFitData startingWagonFit;
     // 화차 판매가 비율(%). 상품은 price, 시작 화차는 startingWagonValue에 곱하고 내림한다.
     public int wagonSalePercent = -1;
     // 모든 마을에 기본 진열하는 일반 화차 상품 ID.
@@ -124,6 +128,8 @@ public sealed class PuzzleTradeTableData
     // 마을마다 회차 시작에 추첨하는 일반 특수 화차 수(중복 없이 진열).
     public int generalSpecialWagonsPerCity = 1;
     public PuzzleWagonProductData[] wagonProducts = Array.Empty<PuzzleWagonProductData>();
+    // 만재(사용 가능한 칸이 모두 찬 화차)일 때 적합 가치 상승에 곱하는 비율(%). 100이면 보너스가 없다.
+    public int wagonFullLoadValuePercent = -1;
     // 목표 잔액(점수 기준). 영업 기간이 끝나 결산할 때 잔액이 이 값 이상이면 승리한다.
     public long targetFunds = -1;
     // 영업 기간(게임 시간). 0이면 무기한이다.
@@ -150,6 +156,21 @@ public sealed class PuzzleWagonProductData
     public string processId;
     // 이 화차의 화물칸 보드(크기·막힌 칸). 화차마다 모양이 달라 적재 공간이 다르다. 시작 배치는 쓰지 않는다.
     public PuzzleBoardData board;
+    // 적합 태그와 가치형 적합 효과. 비어 있으면 적합 효과가 없다.
+    public PuzzleWagonFitData fit;
+}
+
+// 화차 적합. 화물이 tags 중 하나라도 가지면(allCargo면 모든 화물) 이 화차에 적합하다.
+// 가치형: 정산(1턴)마다 적합 화물의 실제 가치를 기본 가치 × valuePercentPerTurn%만큼 올리고,
+// 실제 가치가 기본 가치 × (100 + valueCapPercent)%에 닿으면 더 올리지 않는다. 폐기물과 기본 가치 0 이하 화물은 제외한다.
+// valuePercentPerTurn이 0이면 적합 태그는 표시용이고 효과는 다른 필드(냉장·운임 면제·가공 등)가 맡는다.
+[Serializable]
+public sealed class PuzzleWagonFitData
+{
+    public string[] tags = Array.Empty<string>();
+    public bool allCargo;
+    public int valuePercentPerTurn;
+    public int valueCapPercent;
 }
 
 [Serializable]

@@ -327,6 +327,21 @@ public sealed class GameTableRules
             "시작 화차 가치는 0 이상이어야 합니다.");
         Check(_tables.PuzzleTrade.wagonSalePercent >= 0 && _tables.PuzzleTrade.wagonSalePercent <= 100,
             PATH + ".wagonSalePercent", "화차 판매가 비율은 0~100%여야 합니다.");
+        Check(_tables.PuzzleTrade.wagonFullLoadValuePercent >= 100, PATH + ".wagonFullLoadValuePercent",
+            "만재 적합 상승 비율은 100% 이상이어야 합니다.");
+        var startingFit = _tables.PuzzleTrade.startingWagonFit;
+        Check(startingFit != null, PATH + ".startingWagonFit", "시작 화차 적합이 필요합니다.");
+        if (startingFit != null)
+        {
+            foreach (string tag in startingFit.tags ?? Array.Empty<string>())
+            {
+                Check(IsKnownTag(_tables, tag), PATH + ".startingWagonFit.tags", "'" + tag + "'은 등록된 화물 태그가 아닙니다.");
+            }
+            Check(startingFit.valuePercentPerTurn >= 0 && startingFit.valueCapPercent >= 0, PATH + ".startingWagonFit",
+                "적합 가치 상승률과 상한은 0 이상이어야 합니다.");
+            Check(startingFit.valuePercentPerTurn == 0 || startingFit.allCargo || (startingFit.tags?.Length ?? 0) > 0,
+                PATH + ".startingWagonFit", "가치형 적합 효과에는 적합 태그나 allCargo가 필요합니다.");
+        }
         Check(_tables.PuzzleTrade.maxWagonCount >= 1, PATH + ".maxWagonCount",
             "최대 객차 수는 1 이상이어야 합니다.");
         Check(_tables.PuzzleTrade.maxWagonCountCap >= _tables.PuzzleTrade.maxWagonCount, PATH + ".maxWagonCountCap",
@@ -477,6 +492,17 @@ public sealed class GameTableRules
             foreach (string tag in product.freightExemptTags ?? Array.Empty<string>())
             {
                 Check(IsKnownTag(_tables, tag), path + ".freightExemptTags", "'" + tag + "'은 등록된 화물 태그가 아닙니다.");
+            }
+            if (product.fit != null)
+            {
+                foreach (string tag in product.fit.tags ?? Array.Empty<string>())
+                {
+                    Check(IsKnownTag(_tables, tag), path + ".fit.tags", "'" + tag + "'은 등록된 화물 태그가 아닙니다.");
+                }
+                Check(product.fit.valuePercentPerTurn >= 0 && product.fit.valueCapPercent >= 0, path + ".fit",
+                    "적합 가치 상승률과 상한은 0 이상이어야 합니다.");
+                Check(product.fit.valuePercentPerTurn == 0 || product.fit.allCargo || (product.fit.tags?.Length ?? 0) > 0,
+                    path + ".fit", "가치형 적합 효과에는 적합 태그나 allCargo가 필요합니다.");
             }
             if (!string.IsNullOrEmpty(product.processId))
             {

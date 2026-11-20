@@ -129,6 +129,17 @@ public struct PuzzleProficiencyPayload
     public int previousLevel, level, instanceId, questId;
 }
 
+// 시너지 정산으로 화물 하나가 받은 가치. delta는 실제로 actualValue에 더해진 값, sources[].amount는 이웃별 몫이며 합이 delta다.
+// 금액·배율은 invariant decimal 문자열이다. 수신 서버 CSV의 4000자 제한 때문에 화물마다 한 줄로 나눠 쓴다.
+[Serializable]
+public struct PuzzleWagonFitSettledPayload
+{
+    public int instanceId;
+    public string itemId, board, wagonProductId, delta, percent, actualValue;
+    public long baseValue, activations, elapsedHours;
+    public bool fullLoad, capped;
+}
+
 [Serializable]
 public struct PuzzleRumorPayload
 {
@@ -137,8 +148,34 @@ public struct PuzzleRumorPayload
 }
 
 // 원본 관측값의 차이만 직렬화한다. 수익률·점유율·시너지 횟수 등 집계는 외부에서 계산한다.
+// 예외로 화차 적합 정산 몫은 상한·만재 판정을 외부가 다시 계산하기 어려워 wagon_fit_settled로 따로 남긴다.
 public static partial class TelemetryPayload
 {
+    public static PuzzleWagonFitSettledPayload WagonFitSettled(PuzzleFitSettlement _item, long _elapsedHours)
+    {
+        return new PuzzleWagonFitSettledPayload
+        {
+            instanceId = _item.InstanceId,
+            itemId = _item.ItemId ?? string.Empty,
+            board = _item.Board ?? string.Empty,
+            wagonProductId = _item.WagonProductId ?? string.Empty,
+            delta = DecimalText(_item.Delta),
+            percent = DecimalText(_item.Percent),
+            actualValue = DecimalText(_item.ActualValue),
+            baseValue = _item.BaseValue,
+            activations = _item.Activations,
+            elapsedHours = _elapsedHours,
+            fullLoad = _item.FullLoad,
+            capped = _item.Capped
+        };
+    }
+
+    // 분석용 금액·배율 문자열. 소수 넷째 자리에서 반올림해 줄 길이를 줄인다(실제 가치 actualValue는 반올림하지 않는다).
+    static string DecimalText(decimal _value)
+    {
+        return decimal.Round(_value, 4).ToString("G29", CultureInfo.InvariantCulture);
+    }
+
     public sealed class PuzzleState
     {
         Dictionary<int, PuzzleItemObservation> previous = new Dictionary<int, PuzzleItemObservation>();

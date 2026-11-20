@@ -3320,6 +3320,16 @@
           "id": "activeEffectValue",
           "value": "<color=#{0}>{1:+0.##;-0.##;0} $</color>",
           "arguments": 2
+        },
+        {
+          "id": "wagonFitEffect",
+          "value": "{0} 적합: 턴마다 가치 +{1}%{2} (누적 +{3} / 최대 +{4} $)",
+          "arguments": 5
+        },
+        {
+          "id": "wagonFitFullLoad",
+          "value": " (만재)",
+          "arguments": 0
         }
       ]
     },
