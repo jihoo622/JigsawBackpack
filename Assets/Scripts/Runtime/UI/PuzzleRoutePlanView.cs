@@ -159,6 +159,13 @@ public sealed class PuzzleRoutePlanView : MonoBehaviour
         bool _isAutoTraveling,
         string _overflowText)
     {
+        // 경로 계획을 껐다(로그라이크 피벗 2단계·계획 10장): 카드를 표시하지 않는다(Presenter도 함께 끈다).
+        if (!PuzzleInventoryService.RoutePlanningEnabled)
+        {
+            Hide();
+            return;
+        }
+
         (panelRoot ? panelRoot : gameObject).SetActive(true);
 
         if (titleLabel)

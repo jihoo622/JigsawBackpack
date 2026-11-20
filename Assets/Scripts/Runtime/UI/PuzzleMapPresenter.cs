@@ -280,6 +280,12 @@ public sealed class PuzzleMapPresenter : MonoBehaviour
         {
             return;
         }
+        // 경로 계획·자동 이동을 없앴다(로그라이크 피벗 2단계·계획 10장): 멀티홉 계획 진입을 막는다.
+        // 이웃 역 클릭 이동(OnNodeClicked)은 그대로 둔다.
+        if (!PuzzleInventoryService.RoutePlanningEnabled)
+        {
+            return;
+        }
         if (phase != TravelPhase.None)
         {
             return;
@@ -521,7 +527,8 @@ public sealed class PuzzleMapPresenter : MonoBehaviour
             string name = TableManager.Instance.CityPrice(_cityId).displayName;
             string summary = isCurrent ? $"{name} · 현재 위치"
                 : isConnected ? $"{name} · 운임 {eval.Cost:N0}$ · {Presentation.TurnSpan(eval.TravelHours)}"
-                : $"{name} · 눌러서 경로 계획";
+                // 경로 계획을 껐다(로그라이크 피벗 2단계): 이웃하지 않은 역은 이동 불가 안내만 보인다.
+                : $"{name} · {Presentation.PuzzleTravelStatus(new PuzzleTravelResult(PuzzleTravelFailure.MissingRoute))}";
             view.ShowInformation(summary);
             view.HideTravelPreview();
         }
@@ -575,16 +582,7 @@ public sealed class PuzzleMapPresenter : MonoBehaviour
         var eval = session.EvaluateTravel(_cityId);
         if (!eval.IsSuccess)
         {
-            if (eval.Failure == PuzzleTravelFailure.MissingRoute)
-            {
-                var planFailure = session.PlanRoute(_cityId);
-                if (planFailure != PuzzleRoutePlanFailure.None)
-                {
-                    view.ShowInformation(Presentation.RoutePlanFailureStatus(planFailure));
-                }
-                return;
-            }
-
+            // 경로 계획을 껐다(로그라이크 피벗 2단계·계획 10장): 이어지지 않은 역은 계획으로 잇지 않고 노선 없음 상태를 알려 준다.
             view.ShowInformation(Presentation.PuzzleTravelStatus(eval));
             return;
         }
@@ -739,6 +737,11 @@ public sealed class PuzzleMapPresenter : MonoBehaviour
 
     void StartAutoTravel()
     {
+        // 자동 이동을 없앴다(로그라이크 피벗 2단계·계획 10장): 경로 계획 카드의 자동 이동 진입을 막는다.
+        if (!PuzzleInventoryService.RoutePlanningEnabled)
+        {
+            return;
+        }
         if (phase != TravelPhase.None || !view.IsOpen || session == null ||
             session.RunStatus != PuzzleRunStatus.InProgress || session.RoutePlan == null ||
             session.RoutePlan.Cities == null || session.RoutePlan.Cities.Count < 2)

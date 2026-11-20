@@ -58,6 +58,11 @@ public sealed class PuzzleRoutePlanPresenter : MonoBehaviour
 
     void OnAutoTravelClicked()
     {
+        // 자동 이동 진입 차단(로그라이크 피벗 2단계): 카드가 숨겨져 있어도 이벤트가 오면 흘린다.
+        if (!PuzzleInventoryService.RoutePlanningEnabled)
+        {
+            return;
+        }
         AutoTravelRequested?.Invoke();
     }
 
@@ -118,6 +123,13 @@ public sealed class PuzzleRoutePlanPresenter : MonoBehaviour
     {
         if (!view)
         {
+            return;
+        }
+
+        // 경로 계획·자동 이동을 없앴다(로그라이크 피벗 2단계·계획 10장): 계획을 만들지 않으므로 카드를 항상 감춘다.
+        if (!PuzzleInventoryService.RoutePlanningEnabled)
+        {
+            view.Hide();
             return;
         }
 

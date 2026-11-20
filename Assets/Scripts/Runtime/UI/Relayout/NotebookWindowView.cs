@@ -69,10 +69,15 @@ public sealed class NotebookWindowView : MonoBehaviour
                 }
             }
             // 화물끼리의 시너지를 없애 상성표 탭을 숨긴다(로그라이크 피벗 1단계). 탭 내용·프리팹 정리는 VS 정리 단계에서 한다.
-            int synergyIndex = (int)NotebookWindowTab.Synergy;
-            if (synergyIndex < tabButtons.Length && tabButtons[synergyIndex])
+            // 술집 의뢰를 없애 의뢰 탭도 같은 방식으로 숨긴다(로그라이크 피벗 2단계·계획 10장).
+            int[] hiddenTabs = { (int)NotebookWindowTab.Quests, (int)NotebookWindowTab.Synergy };
+            for (int h = 0; h < hiddenTabs.Length; h++)
             {
-                tabButtons[synergyIndex].gameObject.SetActive(false);
+                int tab = hiddenTabs[h];
+                if (tab < tabButtons.Length && tabButtons[tab])
+                {
+                    tabButtons[tab].gameObject.SetActive(false);
+                }
             }
         }
     }
@@ -232,8 +237,8 @@ public sealed class NotebookWindowView : MonoBehaviour
 
     public void SelectTab(NotebookWindowTab _tab)
     {
-        // 상성표 탭은 숨겼다. 다른 경로(단축키·링크)로 열려 해도 지도로 보낸다.
-        if (_tab == NotebookWindowTab.Synergy) _tab = NotebookWindowTab.Map;
+        // 상성표·의뢰 탭은 숨겼다. 다른 경로(단축키·링크·OpenTab)로 열려 해도 지도로 보낸다.
+        if (_tab == NotebookWindowTab.Synergy || _tab == NotebookWindowTab.Quests) _tab = NotebookWindowTab.Map;
         if (_tab != NotebookWindowTab.Map) SetMapExpanded(false);
         currentTab = _tab;
         bool isMap = _tab == NotebookWindowTab.Map;
@@ -294,6 +299,13 @@ public sealed class NotebookWindowView : MonoBehaviour
 
     internal void PlanRouteFromMap(GameEvents.RoutePlanRequestInfo _info)
     {
+        // 경로 계획·자동 이동을 없앴다(로그라이크 피벗 2단계·계획 10장): 지도만 열고 계획 요청은 흘린다.
+        // 이웃 역 클릭 이동은 지도 화면에서 그대로 받는다(PuzzleMapPresenter).
+        if (!PuzzleInventoryService.RoutePlanningEnabled)
+        {
+            OpenTab(NotebookWindowTab.Map);
+            return;
+        }
         OpenTab(NotebookWindowTab.Map);
         SetMapExpanded(true);
         if (embeddedMapPresenter)

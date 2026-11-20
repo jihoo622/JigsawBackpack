@@ -210,10 +210,8 @@ public sealed class RelayoutRootController : MonoBehaviour
                 return;
 
             case TownBuildingButton.BuildingKind.Tavern when tavernWindow:
-                if (session.TryEnterTavern())
-                {
-                    tavernWindow.SetOpen(true);
-                }
+                // 술집 의뢰·소문을 없앴다(로그라이크 피벗 2단계·계획 10장): 창을 열지 않는다.
+                // case를 남겨 두지 않으면 옛 역 패널(TryOpenFromRelayout)로 빠진다. 마을 버튼 숨김은 TownSceneView.
                 return;
 
             case TownBuildingButton.BuildingKind.Rest when restWindow:
@@ -310,6 +308,11 @@ public sealed class RelayoutRootController : MonoBehaviour
     void OnRoutePlanRequested(GameEvents.RoutePlanRequestInfo _info)
     {
         if (!RelayoutSettings.Enabled || !notebookWindow || _info.sceneHandle != gameObject.scene.handle)
+        {
+            return;
+        }
+        // 경로 계획·자동 이동을 없앴다(로그라이크 피벗 2단계·계획 10장): 검색 등 밖에서 온 계획 요청을 받지 않는다.
+        if (!PuzzleInventoryService.RoutePlanningEnabled)
         {
             return;
         }

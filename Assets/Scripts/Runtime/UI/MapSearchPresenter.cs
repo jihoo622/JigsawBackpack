@@ -18,6 +18,13 @@ public sealed class MapSearchPresenter : MonoBehaviour
         {
             view = GetComponent<MapSearchView>();
         }
+
+        // 지도 검색을 없앴다(로그라이크 피벗 2단계·계획 10장): 시작 상태를 코드로 명시해 검색 칸을 감춘다
+        // (다른 패널이 Awake에서 startOpen을 적용하는 것과 같은 방식). 프리팹 삭제는 VS 정리 단계(11장).
+        if (!MapSearchView.SearchEnabled)
+        {
+            gameObject.SetActive(false);
+        }
     }
 
     void OnEnable()
@@ -25,6 +32,12 @@ public sealed class MapSearchPresenter : MonoBehaviour
         if (view == null)
         {
             view = GetComponent<MapSearchView>();
+        }
+
+        // 검색이 꺼져 있으면 입력 이벤트도 받지 않는다(위에서 감췄다).
+        if (!MapSearchView.SearchEnabled)
+        {
+            return;
         }
 
         if (view != null)
@@ -72,6 +85,12 @@ public sealed class MapSearchPresenter : MonoBehaviour
 
     void OnQueryChanged(string _query)
     {
+        // 검색 진입 차단(로그라이크 피벗 2단계): UI를 숨겼지만 입력이 와도 결과를 만들지 않는다.
+        if (!MapSearchView.SearchEnabled)
+        {
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(_query))
         {
             currentMatches = null;
@@ -127,6 +146,11 @@ public sealed class MapSearchPresenter : MonoBehaviour
 
     void OnRouteClicked(int _index)
     {
+        // 경로 계획·자동 이동을 없앴다(로그라이크 피벗 2단계·계획 10장): 검색 결과의 경로 버튼 진입을 막는다.
+        if (!MapSearchView.SearchEnabled || !PuzzleInventoryService.RoutePlanningEnabled)
+        {
+            return;
+        }
         if (currentMatches == null || _index < 0 || _index >= currentMatches.Count)
         {
             return;

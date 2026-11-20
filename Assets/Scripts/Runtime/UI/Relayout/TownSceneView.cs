@@ -107,7 +107,7 @@ public sealed class TownSceneView : MonoBehaviour
         }
 
         if (kb.digit1Key.wasPressedThisFrame) OnBuildingClicked(TownBuildingButton.BuildingKind.Market);
-        else if (kb.digit2Key.wasPressedThisFrame) OnBuildingClicked(TownBuildingButton.BuildingKind.Tavern);
+        // 술집을 없앴다(로그라이크 피벗 2단계·계획 10장): 2번 키의 술집 진입을 막는다. 나머지 건물의 숫자키는 그대로 둔다.
         else if (kb.digit3Key.wasPressedThisFrame) OnBuildingClicked(TownBuildingButton.BuildingKind.Rest);
         else if (kb.digit4Key.wasPressedThisFrame) OnBuildingClicked(TownBuildingButton.BuildingKind.StationHall);
         else if (kb.digit5Key.wasPressedThisFrame) OnBuildingClicked(TownBuildingButton.BuildingKind.Workshop);
@@ -164,6 +164,14 @@ public sealed class TownSceneView : MonoBehaviour
             {
                 continue;
             }
+            if (b.Kind == TownBuildingButton.BuildingKind.Tavern)
+            {
+                // 술집을 없앴다(로그라이크 피벗 2단계·계획 10장): 건물 버튼·칠판을 숨기고 상태 갱신도 하지 않는다.
+                // 의뢰 오퍼 생성도 함께 껐다. 프리팹·코드 삭제는 VS 정리 단계(11장)에서 한다.
+                b.gameObject.SetActive(false);
+                continue;
+            }
+
             if (b.Kind == TownBuildingButton.BuildingKind.Workshop)
             {
                 b.SetWorkshopAvailable(hasWorkshop);
@@ -305,6 +313,11 @@ public sealed class TownSceneView : MonoBehaviour
 
     void OnBuildingClicked(TownBuildingButton.BuildingKind _kind)
     {
+        // 술집은 어떤 경로(숫자키·코드)로 클릭이 와도 열지 않는다(로그라이크 피벗 2단계).
+        if (_kind == TownBuildingButton.BuildingKind.Tavern)
+        {
+            return;
+        }
         var inv = inventoryPresenter ? inventoryPresenter : SceneServices.Find<PuzzleInventoryPresenter>(gameObject.scene);
         if (!inv || inv.AreShortcutsBlocked())
         {

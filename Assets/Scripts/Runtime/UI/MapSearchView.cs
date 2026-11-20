@@ -10,6 +10,10 @@ public sealed class MapSearchView : MonoBehaviour
 {
     public const int SLOT_COUNT = 6;
 
+    // 로그라이크 피벗 2단계(Docs/로그라이크 덱빌딩 피벗 계획.md 10장·12장): 지도 검색을 없앴다(작은 지도, 거리가 모두 1).
+    // 검색 칸을 숨기고 Presenter의 검색·경로 요청 진입을 막는다. 프리팹·코드 삭제는 VS 정리 단계(11장).
+    internal static bool SearchEnabled => false;
+
     [Serializable]
     public struct SearchResultSlot
     {
