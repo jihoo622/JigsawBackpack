@@ -1,11 +1,26 @@
 {
   "status": "provisional",
-  "note": "빚 상환 일정(로그라이크 피벗 7단계·계획 3장·11장). 런은 defaultScheduleId 일정 행으로 시작한다. 시작할 때 startingPrincipal을 빚지고(시작 자금은 PuzzleTradeTableData.startingFunds), billingIntervalTurns마다 청구 회차가 열린다. 청구액 = 이자 + 최소 원금이다. 이자 = 남은 원금 × interestRatePercent / 100을 소수 첫째 자리에서 반올림한다(AwayFromZero: 2,050×5% = 102.5 → 103, 1,250×5% = 62.5 → 63). 최소 원금 = minimumPrincipals[currentBillIndex]에서 조기 상환 누적 충당금(PrepaidPrincipalCredit)을 회차 순서대로 차감한 값이며, 남은 원금을 넘지 않는다. 마지막 회차는 남은 원금을 전부 청구해 완납으로 끝나게 한다. 조기 상환(RepayPrincipalEarly)은 언제든 가능하고 남은 원금과 이자를 바로 줄인다. 청구가 미납(IsBillDue)된 동안은 출발·대기가 막히고, 그 역 시장에서 화물·화차를 팔아 자금을 마련한다. 끝내 납부하지 못하면 파산(패배), 원금이 0이 되면 즉시 승리한다. 14일 결산(PuzzleTradeTableData.targetFunds·deadlineHours)은 빚 상환으로 대체되어 사용하지 않는다. 플레이 검증 전 수치다.",
+  "note": "빚 상환 일정(로그라이크 피벗 7단계·계획 3장·11장). 런은 defaultScheduleId 일정 행으로 시작한다. 시작할 때 startingPrincipal을 빚지고(시작 자금은 PuzzleTradeTableData.startingFunds), billingIntervalTurns마다 청구 회차가 열린다. 청구액 = 이자 + 최소 원금이다. 이자 = 남은 원금 × interestRatePercent / 100을 소수 첫째 자리에서 반올림한다(AwayFromZero). 최소 원금 = minimumPrincipals[currentBillIndex]에서 조기 상환 누적 충당금(PrepaidPrincipalCredit)을 회차 순서대로 차감한 값이며, 남은 원금을 넘지 않는다. 마지막 회차는 남은 원금을 전부 청구해 완납으로 끝나게 한다. 조기 상환(RepayPrincipalEarly)은 언제든 가능하고 남은 원금과 이자를 바로 줄인다. 청구가 미납(IsBillDue)된 동안은 출발·대기가 막히고, 그 역 시장에서 화물·화차를 팔아 자금을 마련한다. 끝내 납부하지 못하면 파산(패배), 원금이 0이 되면 즉시 승리한다. 14일 결산(PuzzleTradeTableData.targetFunds·deadlineHours)은 빚 상환으로 대체되어 사용하지 않는다.",
   "defaultScheduleId": "vs",
   "schedules": [
     {
       "id": "vs",
       "displayName": "표준 빚 일정",
+      "startingPrincipal": 1200,
+      "interestRatePercent": 4,
+      "billingIntervalTurns": 5,
+      "minimumPrincipals": [
+        80,
+        120,
+        180,
+        220,
+        280,
+        320
+      ]
+    },
+    {
+      "id": "hard",
+      "displayName": "가혹한 빚 일정",
       "startingPrincipal": 2500,
       "interestRatePercent": 5,
       "billingIntervalTurns": 5,
