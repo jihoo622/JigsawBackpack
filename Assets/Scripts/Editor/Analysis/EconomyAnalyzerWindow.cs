@@ -29,6 +29,7 @@ public sealed class EconomyAnalyzerWindow : EditorWindow
     bool tagConflictsOnly, tagStockedOnly;
     EconomySimulationReport report;
     readonly EconomySimulationSettings settings = new EconomySimulationSettings();
+    bool simShowRounds = true;
 
     [MenuItem(MENU)]
     static void Open()
@@ -301,7 +302,7 @@ public sealed class EconomyAnalyzerWindow : EditorWindow
             settings.repayEarly = EditorGUILayout.ToggleLeft("상환 가능하면 바로 귀환", settings.repayEarly);
         }
         settings.freezeFreshness = EditorGUILayout.ToggleLeft("실험: 신선도 고정(이번 실행만 유통기한 없음, 테이블 파일은 그대로)", settings.freezeFreshness);
-        settings.disableSynergy = EditorGUILayout.ToggleLeft("실험: 시너지 끄기(이번 실행만 배율 100%·배설·번식 없음)", settings.disableSynergy);
+        settings.disableFit = EditorGUILayout.ToggleLeft("실험: 화차 적합 가치 상승 끄기(이번 실행만 valuePercentPerTurn 0)", settings.disableFit);
         using (new EditorGUILayout.HorizontalScope())
         {
             if (GUILayout.Button("실행", GUILayout.Width(80)))
@@ -316,7 +317,7 @@ public sealed class EconomyAnalyzerWindow : EditorWindow
                 }
             }
         }
-        EditorGUILayout.HelpBox("Loop: 고정 재고 기준 시간당 수익이 가장 큰 인접 왕복을 골라 그곳으로 가서 오간다(기본). Planner: 2구간 앞까지의 경로 중 (보유 화물 차익 + 살 화물 차익 − 운임) ÷ 시간이 가장 큰 경로의 첫 구간으로 간다. Greedy: 같은 기준으로 바로 옆 도시만 본다. Random: 무작위 거래·이동(하한 기준). 모두 기한 안에 상환 도시로 돌아가며 배치 최적화·도축·개조는 쓰지 않는다.", MessageType.None);
+        EditorGUILayout.HelpBox("Greedy(기본): 이웃 역만 보며, 팔 화물은 지금 역이 최고가일 때만 팔고 그렇지 않으면 이동으로 판다. 목적지는 차익 기대−운임이 큰 곳. Random: 무작위 이동(하한). 둘 다 빚 일정(5턴×6회)을 실제 서비스 규칙으로 소화하고, 시작·청구 3택 1을 고르며, 도축·정제·배치는 쓰지 않는다.", MessageType.None);
         if (report == null)
         {
             return;
@@ -324,7 +325,7 @@ public sealed class EconomyAnalyzerWindow : EditorWindow
 
         DrawSummary();
         DrawChart();
-        DrawDays();
+        DrawTurns();
         DrawFlows();
     }
 
@@ -344,16 +345,31 @@ public sealed class EconomyAnalyzerWindow : EditorWindow
     {
         int total = report.Runs.Count;
         EditorGUILayout.Space();
-        EditorGUILayout.LabelField($"결과 ({report.Settings.policy}, {total}판, 시드 {report.Settings.seed}{(report.Settings.freezeFreshness ? ", 신선도 고정" : "")}{(report.Settings.disableSynergy ? ", 시너지 끔" : "")})", EditorStyles.boldLabel);
-        EditorGUILayout.LabelField("승리", Rate(report.Count(EconomyRunOutcome.Won), total));
-        EditorGUILayout.LabelField("기한 초과", Rate(report.Count(EconomyRunOutcome.Lost), total));
-        EditorGUILayout.LabelField("상환 도시에서 자금 부족", Rate(report.Count(EconomyRunOutcome.ShortOfFunds), total));
-        EditorGUILayout.LabelField("이동 불가", Rate(report.Count(EconomyRunOutcome.Stuck) + report.Count(EconomyRunOutcome.StepLimit), total));
-        EditorGUILayout.LabelField("상환 시점 p10/p50/p90",
-            float.IsNaN(report.ClearHoursP50) ? "-" : $"{report.ClearHoursP10:0}h / {report.ClearHoursP50:0}h / {report.ClearHoursP90:0}h");
+        EditorGUILayout.LabelField($"결과 ({report.Settings.policy}, {total}판, 시드 {report.Settings.seed}{(report.Settings.freezeFreshness ? ", 신선도 고정" : "")}{(report.Settings.disableFit ? ", 적합 상승 끔" : "")})", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField("완납 승리", Rate(report.Count(EconomyRunOutcome.Won), total));
+        EditorGUILayout.LabelField("파산", Rate(report.Count(EconomyRunOutcome.Bankrupt), total));
+        EditorGUILayout.LabelField("막다른/행동 상한", Rate(report.Count(EconomyRunOutcome.Stuck) + report.Count(EconomyRunOutcome.StepLimit), total));
+        bool roundsExpanded = EditorGUILayout.ToggleLeft("회차별 통과율펼치기", simShowRounds, GUILayout.Width(120));
+        if (simShowRounds != roundsExpanded)
+        {
+            simShowRounds = roundsExpanded;
+        }
+        if (simShowRounds)
+        {
+            for (int round = 1; round <= report.RoundPassed.Length; round++)
+            {
+                EditorGUILayout.LabelField($"  {round}회차 통과", Rate(report.Passed(round), total));
+            }
+        }
+        EditorGUILayout.LabelField("평균 생존 턴 / 완납 턴", $"{report.AverageSurvivalTurns:0.0} / {(double.IsNaN(report.AverageWinTurns) ? "-" : report.AverageWinTurns.ToString("0.0"))}");
+        EditorGUILayout.LabelField("예상 플레이 시간(턴 45초+청구 30초+60초)",
+            $"{report.AveragePlayTimeSeconds / 60:0.0}분" + (double.IsNaN(report.AverageWinPlayTimeSeconds) ? "" : $" (완납판 {report.AverageWinPlayTimeSeconds / 60:0.0}분)"));
+        EditorGUILayout.LabelField("뎁스 4 이상 방문", $"방문 기준 {(double.IsNaN(report.Depth4VisitShare) ? "-" : report.Depth4VisitShare.ToString("P1"))} / 런 기준 {(double.IsNaN(report.RunsWithDepth4Share) ? "-" : report.RunsWithDepth4Share.ToString("P1"))}");
+        EditorGUILayout.LabelField("판당 적합 정산 누적 가치 평균", $"{report.AverageFitSettledValue:0}");
         EditorGUILayout.LabelField("판당 평균 매입 / 매출 / 처분", $"{report.Average(_run => _run.Bought):0} / {report.Average(_run => _run.Sold):0} / {report.Average(_run => _run.Disposed):0}");
-        EditorGUILayout.LabelField("판당 평균 운임 / 증차 / 상환", $"{report.Average(_run => _run.TravelCost):0} / {report.Average(_run => _run.WagonCost):0} / {report.Average(_run => _run.Repaid):0}");
-        EditorGUILayout.LabelField("판당 평균 이동 / 최종 객차", $"{report.Average(_run => _run.Travels):0.0} / {report.Average(_run => _run.Wagons):0.0}");
+        EditorGUILayout.LabelField("판당 평균 청구납부 / 조기상환 / 운임", $"{report.Average(_run => _run.BillPaidTotal):0} / {report.Average(_run => _run.RepaidEarly):0} / {report.Average(_run => _run.TravelCost):0}");
+        EditorGUILayout.LabelField("판당 평균 증차 / 화차판매", $"{report.Average(_run => _run.WagonCost):0} / {report.Average(_run => _run.WagonSaleFunds):0}");
+        EditorGUILayout.LabelField("판당 평균 이동 / 평균 납부 회차 / 최종 객차", $"{report.Average(_run => _run.Travels):0.0} / {report.Average(_run => _run.BillsPaid):0.0} / {report.Average(_run => _run.Wagons):0.0}");
     }
 
     void DrawChart()
@@ -361,7 +377,7 @@ public sealed class EconomyAnalyzerWindow : EditorWindow
         EditorGUILayout.Space();
         using (new EditorGUILayout.HorizontalScope())
         {
-            EditorGUILayout.LabelField("일자별 " + (chartAssets ? "자산(자금+화물 가치)" : "자금") + " p10 / p50 / p90", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("턴별 " + (chartAssets ? "자산(자금+화물 가치)" : "자금") + " p10 / p50 / p90", EditorStyles.boldLabel);
             chartAssets = EditorGUILayout.ToggleLeft("자산으로 보기", chartAssets, GUILayout.Width(110));
         }
         var rect = GUILayoutUtility.GetRect(10, CHART_HEIGHT, GUILayout.ExpandWidth(true));
@@ -369,38 +385,34 @@ public sealed class EconomyAnalyzerWindow : EditorWindow
         {
             return;
         }
-        var days = report.Days.Where(_day => _day.Active > 0).ToArray();
+        var turns = report.Turns.Where(_turn => _turn.Active > 0).ToArray();
         EditorGUI.DrawRect(rect, new Color(0.13f, 0.13f, 0.13f));
-        if (days.Length < 2)
+        if (turns.Length < 2)
         {
             return;
         }
 
-        long clearCost = TableManager.Instance.PuzzleTrade.targetFunds;
-        long max = Math.Max(clearCost, days.Max(_day => chartAssets ? _day.AssetsP90 : _day.FundsP90));
-        long min = Math.Min(0, days.Min(_day => chartAssets ? _day.AssetsP10 : _day.FundsP10));
+        long max = Math.Max(1, turns.Max(_turn => chartAssets ? _turn.AssetsP90 : _turn.FundsP90));
+        long min = Math.Min(0, turns.Min(_turn => chartAssets ? _turn.AssetsP10 : _turn.FundsP10));
         var plot = new Rect(rect.x + 44, rect.y + 8, rect.width - 52, rect.height - 26);
-        int lastDay = report.Days.Length - 1;
-        Vector3 Point(int _day, long _value)
+        int lastTurn = report.Turns.Length - 1;
+        Vector3 Point(int _turn, long _value)
         {
-            float x = plot.x + plot.width * _day / Mathf.Max(1, lastDay);
+            float x = plot.x + plot.width * _turn / Mathf.Max(1, lastTurn);
             float y = plot.yMax - plot.height * (_value - min) / Mathf.Max(1f, max - min);
             return new Vector3(x, y);
         }
 
-        Handles.color = new Color(0.9f, 0.4f, 0.3f, 0.8f);
-        Handles.DrawDottedLine(Point(0, clearCost), Point(lastDay, clearCost), 3f);
-        GUI.Label(new Rect(rect.x + 2, Point(0, clearCost).y - 8, 44, 16), clearCost.ToString(), EditorStyles.miniLabel);
         GUI.Label(new Rect(rect.x + 2, plot.y - 4, 44, 16), max.ToString(), EditorStyles.miniLabel);
         GUI.Label(new Rect(rect.x + 2, plot.yMax - 10, 44, 16), min.ToString(), EditorStyles.miniLabel);
-        for (int day = 0; day <= lastDay; day++)
+        for (int turn = 0; turn <= lastTurn; turn += 5)
         {
-            GUI.Label(new Rect(Point(day, min).x - 8, plot.yMax + 2, 24, 16), day.ToString(), EditorStyles.miniLabel);
+            GUI.Label(new Rect(Point(turn, min).x - 8, plot.yMax + 2, 24, 16), turn.ToString(), EditorStyles.miniLabel);
         }
 
-        DrawSeries(days.Select(_day => Point(_day.Day, chartAssets ? _day.AssetsP10 : _day.FundsP10)), new Color(0.5f, 0.6f, 0.9f, 0.6f), 1.5f);
-        DrawSeries(days.Select(_day => Point(_day.Day, chartAssets ? _day.AssetsP90 : _day.FundsP90)), new Color(0.5f, 0.6f, 0.9f, 0.6f), 1.5f);
-        DrawSeries(days.Select(_day => Point(_day.Day, chartAssets ? _day.AssetsP50 : _day.FundsP50)), new Color(0.4f, 0.8f, 1f), 3f);
+        DrawSeries(turns.Select(_turn => Point(_turn.Turn, chartAssets ? _turn.AssetsP10 : _turn.FundsP10)), new Color(0.5f, 0.6f, 0.9f, 0.6f), 1.5f);
+        DrawSeries(turns.Select(_turn => Point(_turn.Turn, chartAssets ? _turn.AssetsP90 : _turn.FundsP90)), new Color(0.5f, 0.6f, 0.9f, 0.6f), 1.5f);
+        DrawSeries(turns.Select(_turn => Point(_turn.Turn, chartAssets ? _turn.AssetsP50 : _turn.FundsP50)), new Color(0.4f, 0.8f, 1f), 3f);
     }
 
     static void DrawSeries(IEnumerable<Vector3> _points, Color _color, float _width)
@@ -409,15 +421,15 @@ public sealed class EconomyAnalyzerWindow : EditorWindow
         Handles.DrawAAPolyLine(_width, _points.ToArray());
     }
 
-    void DrawDays()
+    void DrawTurns()
     {
         EditorGUILayout.Space();
-        EditorGUILayout.LabelField("일자별 (24시간 × 일 시점, 조기 상환한 판은 상환 후 제외)", EditorStyles.boldLabel);
-        Row(true, ("일", 30), ("진행 판", 50), ("자금 p10", 70), ("자금 p50", 70), ("자금 p90", 70), ("자산 p50", 70));
-        foreach (var day in report.Days)
+        EditorGUILayout.LabelField("턴별 (그 턴를 끝낸 시점, 완납한 판은 완납 후 제외)", EditorStyles.boldLabel);
+        Row(true, ("턴", 30), ("진행 판", 50), ("자금 p10", 70), ("자금 p50", 70), ("자금 p90", 70), ("자산 p50", 70));
+        foreach (var turn in report.Turns)
         {
-            Row(false, (day.Day.ToString(), 30), (day.Active.ToString(), 50), (day.FundsP10.ToString(), 70), (day.FundsP50.ToString(), 70),
-                (day.FundsP90.ToString(), 70), (day.AssetsP50.ToString(), 70));
+            Row(false, (turn.Turn.ToString(), 30), (turn.Active.ToString(), 50), (turn.FundsP10.ToString(), 70), (turn.FundsP50.ToString(), 70),
+                (turn.FundsP90.ToString(), 70), (turn.AssetsP50.ToString(), 70));
         }
     }
 
@@ -436,7 +448,7 @@ public sealed class EconomyAnalyzerWindow : EditorWindow
         }
 
         EditorGUILayout.Space();
-        EditorGUILayout.LabelField("도시 방문 (판당 평균)", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField("역 방문 (판당 평균)", EditorStyles.boldLabel);
         foreach (var pair in report.CityVisits.OrderByDescending(_pair => _pair.Value).ThenBy(_pair => _pair.Key, StringComparer.Ordinal))
         {
             EditorGUILayout.LabelField(EconomyProbe.CityName(pair.Key), (pair.Value / (float)total).ToString("0.0"));
@@ -445,26 +457,30 @@ public sealed class EconomyAnalyzerWindow : EditorWindow
 
     void ExportSimulation()
     {
-        var runs = new StringBuilder("run,stockSeed,outcome,endHours,finalFunds,wagons,travels,bought,sold,disposed,travelCost,wagonCost,repaid,path\n");
-        var days = new StringBuilder("run,day,funds,assets\n");
-        var events = new StringBuilder("run,hours,city,kind,itemId,amount,fundsAfter\n");
+        var runs = new StringBuilder("run,runSeed,outcome,turnsEnded,wonAtTurn,billsPaid,bankruptRound,endFunds,remainingPrincipal,bought,sold,disposed,travelCost,wagonCost,wagonSaleFunds,billPaidTotal,repaidEarly,fitSettledValue,playSeconds,path\n");
+        var turnsCsv = new StringBuilder("run,turn,funds,assets\n");
+        var eventsCsv = new StringBuilder("run,turn,city,itemId,amount,fundsAfter\n");
         foreach (var run in report.Runs)
         {
             foreach (var entry in run.Events)
             {
-                events.AppendLine(string.Join(",", run.Index, entry.Hours, entry.CityId, entry.Kind, entry.ItemId, entry.Amount, entry.FundsAfter));
+                eventsCsv.AppendLine(string.Join(",", run.Index, entry.Turn, entry.CityId, entry.ItemId, entry.Amount, entry.FundsAfter));
             }
-            runs.AppendLine(string.Join(",", run.Index, run.StockSeed, run.Outcome, run.EndHours.ToString("0.##"), run.FinalFunds, run.Wagons,
-                run.Travels, run.Bought, run.Sold, run.Disposed, run.TravelCost, run.WagonCost, run.Repaid, string.Join(">", run.Path)));
-            for (int day = 0; day < run.ValidDays; day++)
+            var series = run.SnapshotSeries();
+            foreach (var snapshot in series)
             {
-                days.AppendLine(string.Join(",", run.Index, day, run.DayFunds[day], run.DayAssets[day]));
+                turnsCsv.AppendLine(string.Join(",", run.Index, snapshot.Turn, snapshot.Funds, snapshot.Assets));
             }
+            runs.AppendLine(string.Join(",", run.Index, run.RunSeed, run.Outcome, run.TurnsEnded, run.WonAtTurn, run.BillsPaid,
+                run.BankruptRound, run.EndFunds, run.RemainingPrincipalAtEnd, run.Bought, run.Sold, run.Disposed,
+                run.TravelCost, run.WagonCost, run.WagonSaleFunds, run.BillPaidTotal, run.RepaidEarly,
+                run.FitSettledValue.ToString("0.#"), run.ExpectedPlayTimeSeconds.ToString("0.#"),
+                string.Join(">", run.Path)));
         }
-        var summary = new StringBuilder("day,active,fundsP10,fundsP50,fundsP90,assetsP10,assetsP50,assetsP90\n");
-        foreach (var day in report.Days)
+        var summary = new StringBuilder("turn,active,fundsP10,fundsP50,fundsP90,assetsP10,assetsP50,assetsP90\n");
+        foreach (var turn in report.Turns)
         {
-            summary.AppendLine(string.Join(",", day.Day, day.Active, day.FundsP10, day.FundsP50, day.FundsP90, day.AssetsP10, day.AssetsP50, day.AssetsP90));
+            summary.AppendLine(string.Join(",", turn.Turn, turn.Active, turn.FundsP10, turn.FundsP50, turn.FundsP90, turn.AssetsP10, turn.AssetsP50, turn.AssetsP90));
         }
         var items = new StringBuilder("itemId,purchases,spent,sales,earned\n");
         foreach (var pair in report.ItemFlows)
@@ -472,8 +488,8 @@ public sealed class EconomyAnalyzerWindow : EditorWindow
             items.AppendLine(string.Join(",", pair.Key, pair.Value.Purchases, pair.Value.Spent, pair.Value.Sales, pair.Value.Earned));
         }
         var settingsJson = JsonUtility.ToJson(report.Settings, true);
-        Reveal(WriteExport("simulation", ("runs.csv", runs.ToString()), ("days.csv", days.ToString()), ("events.csv", events.ToString()),
-            ("days_summary.csv", summary.ToString()), ("items.csv", items.ToString()), ("settings.json", settingsJson)));
+        Reveal(WriteExport("simulation", ("runs.csv", runs.ToString()), ("turns.csv", turnsCsv.ToString()), ("events.csv", eventsCsv.ToString()),
+            ("turns_summary.csv", summary.ToString()), ("items.csv", items.ToString()), ("settings.json", settingsJson)));
     }
 
     #endregion
