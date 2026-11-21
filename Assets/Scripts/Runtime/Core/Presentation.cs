@@ -1889,8 +1889,63 @@ public static partial class Presentation
         return BasicData.Format("presentation.wagonProcess.effect", _product.description);
     }
 
+    // 화차 적합 태그 한 줄(계획 9장). 화차 툴팁·3택 1 카드가 같은 문구를 쓴다.
+    internal static string WagonFitTags(PuzzleWagonFitData _fit)
+    {
+        if (_fit == null)
+        {
+            return string.Empty;
+        }
+        if (_fit.allCargo)
+        {
+            return BasicData.Text("presentation.wagonReward.allCargoTag");
+        }
+        return string.Join("·", (_fit.tags ?? Array.Empty<string>()).Select(PuzzleTagLabel));
+    }
+
+    // 적합 태그 배지(라벨 포함). 태그가 없으면 빈 문자열.
+    internal static string WagonFitBadge(PuzzleWagonFitData _fit)
+    {
+        string tags = WagonFitTags(_fit);
+        return string.IsNullOrEmpty(tags) ? string.Empty : BasicData.Format("presentation.wagonReward.fitTags", tags);
+    }
+
+    // 3택 1 카드의 화차 크기 한 줄.
+    internal static string WagonRewardSize(PuzzleWagonProductData _product)
+    {
+        var board = _product?.board;
+        if (board == null)
+        {
+            return string.Empty;
+        }
+        return BasicData.Format("presentation.wagonReward.size", board.width, board.height,
+            (long)board.width * board.height);
+    }
+
+    // 3택 1 카드의 가공 한 줄. 가공이 없는 화차는 빈 문자열이다.
+    internal static string WagonRewardProcess(PuzzleWagonProductData _product)
+    {
+        var tables = TableManager.Instance;
+        if (_product == null || string.IsNullOrEmpty(_product.processId) || tables == null ||
+            !tables.TryGetWagonProcess(_product.processId, out var process))
+        {
+            return string.Empty;
+        }
+        return BasicData.Format("presentation.wagonReward.process", process.displayName);
+    }
+
+    internal static string WagonRewardBonusTitle => BasicData.Text("presentation.wagonReward.bonusTitle");
+    internal static string WagonRewardBillTitle => BasicData.Text("presentation.wagonReward.billTitle");
+    internal static string WagonRewardHint => BasicData.Text("presentation.wagonReward.hint");
+    internal static string WagonRewardSkip => BasicData.Text("presentation.wagonReward.skip");
+    internal static string WagonRewardFree => BasicData.Text("presentation.wagonReward.free");
+    internal static string WagonRewardMaxWagons(int _maxWagonCount) =>
+        BasicData.Format("presentation.wagonReward.maxWagons", _maxWagonCount);
+
     // 화차 가공 진행 한 줄. 묶음이 없으면 재료 대기, 자리가 없으면 산출 대기, 진행 중이면 경과/필요 턴.
-    internal static string WagonProcessStatus(TrainventoryWagonProcessData _process, PuzzleWagonProcessState _state)
+    // 텃밭처럼 여러 세트를 동시에 진행하면 진행 중인 세트 수를 함께 보인다.
+    internal static string WagonProcessStatus(TrainventoryWagonProcessData _process, PuzzleWagonProcessState _state,
+        int _liveSets = 1)
     {
         if (_state == null)
         {
@@ -1899,6 +1954,11 @@ public static partial class Presentation
         if (_state.WaitingForSpace)
         {
             return BasicData.Format("presentation.wagonProcess.noSpace", _process.displayName);
+        }
+        if (_liveSets > 1)
+        {
+            return BasicData.Format("presentation.wagonProcess.progressSets", _process.displayName,
+                PuzzleTimeManager.TurnsOf(_state.ElapsedHours), PuzzleTimeManager.TurnsOf(_state.RequiredHours), _liveSets);
         }
         return BasicData.Format("presentation.wagonProcess.progress", _process.displayName,
             PuzzleTimeManager.TurnsOf(_state.ElapsedHours), PuzzleTimeManager.TurnsOf(_state.RequiredHours));

@@ -229,7 +229,9 @@ public sealed class PuzzleInventoryView : MonoBehaviour
             float vw = Mathf.Max(1f, boardViewport.rect.width);
             float vh = Mathf.Max(1f, boardViewport.rect.height);
             float raw = Mathf.Min(vw / gridSize.x, vh / gridSize.y);
-            cellSize = Mathf.Clamp(raw, minDynamicCellSize, maxDynamicCellSize);
+            // 8단계: 화차 보드가 7×7·6×8로 커져 같은 창에서 더 많은 칸을 담는다. 최소 칸 크기가 창을 넘하면
+            // 보드가 잘려 나오므로, 창에 들어맞는 크기를 최소로 본다(잘리는 것보다 작게 보이는 편이 낫다).
+            cellSize = Mathf.Clamp(raw, Mathf.Min(minDynamicCellSize, raw), maxDynamicCellSize);
 
             boardContent.sizeDelta = new Vector2(vw, vh);
             boardContent.anchoredPosition = Vector2.zero;

@@ -9,9 +9,11 @@ public sealed partial class PuzzleInventoryService
     internal static int MaxRestTurns => PuzzleTimeManager.TURNS_PER_DAY;
 
     // 기한을 넘기는 대기는 막는다. 청구 미납 중에는 대기 자체가 막힌다(로그라이크 피벗 7단계·계획 3장).
+    // 화차 3택 1 선택이 남아 있는 동안에도 대기가 막힌다(8단계·계획 9장: 선택은 다음 행동 전에 끝낸다).
     internal bool CanRest(int _turns)
     {
         return Time != null && RunStatus == PuzzleRunStatus.InProgress && !IsBillDue &&
+            !HasPendingWagonRewardChoice &&
             _turns > 0 && _turns <= MaxRestTurns &&
             Time.CanArriveBeforeDeadline(PuzzleTimeManager.HoursOf(_turns));
     }

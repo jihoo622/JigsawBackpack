@@ -1,14 +1,19 @@
 {
   "status": "provisional",
-  "note": "화차 가공 원본. Convert: 주재료(primaryTag) 화물 하나를 통째로 쓰고 그 칸 수가 단위 수다. 부재료는 tag를 가진 1칸 화물을 단위마다 countPerUnit개 쓰고, 산출물은 단위마다 outputPerUnit개다. hours가 지나면 완료한다. Crush: 주재료 태그의 여러 칸 화물 하나를 칸 수만큼의 1칸 산출물로 나누며 칸당 hoursPerCell이 걸리고 산출물은 원래 칸에 그대로 놓인다. 재료가 차면 자동으로 시작해 반복하고, 산출 자리가 없으면 완료 상태로 기다리며, 재료가 빠지거나 바뀌면 처음부터 다시 센다. 시간은 6시간(1턴)의 배수다. 수치는 잠정치다.",
+  "note": "화차 가공 원본. Convert: 주재료(primaryTag) 화물 하나를 통째로 쓰고 그 칸 수가 단위 수다. 부재료는 tag를 가진 1칸 화물을 단위마다 countPerUnit개 쓰고, 산출물은 단위마다 outputPerUnit개다. Crush: 주재료 태그의 여러 칸 화물 하나를 칸 수만큼의 1칸 산출물로 나누며 칸당 hoursPerCell이 걸리고 산출물은 원래 칸에 그대로 놓인다. Transform: 주재료 화물 하나를 칸 수와 무관하게 1개로 보고, 그 자리에서 산출물 outputPerUnit개로 바꾸며 부재료는 소모한다(염장). materialZoneId을 주면 재료를 그 전용 구역 안에서만 고른다(텃밭 3×3). outputAtInputCells는 산출물을 재료였던 칸에 그대로 놓는다. maxConcurrentSets는 한 화차에서 동시에 진행하는 묶음 수(텃밭 3세트)로, 생략이면 1개다. 재료가 차면 자동으로 시작해 반복하고, 산출 자리가 없으면 완료 상태로 기다리며, 재료가 빠지거나 바뀌면 그 묶음만 처음부터 다시 센다. 이동 중 완성된 산출물의 출처 역은 그 턴을 시작한 역이다(계획 D34). 시간은 6시간(1턴)의 배수다. 수치는 잠정치다.",
   "processes": [
     {
       "id": "process.garden",
       "type": "Convert",
       "displayName": "텃밭",
-      "description": "곡물 1 + 똥 1 → 곡물 3",
+      "description": "곡물 1 + 물 1 + 똥 1 → 곡물 3",
       "primaryTag": "Grain",
+      "materialZoneId": "garden",
       "inputs": [
+        {
+          "tag": "Water",
+          "countPerUnit": 1
+        },
         {
           "tag": "Waste",
           "countPerUnit": 1
@@ -16,7 +21,26 @@
       ],
       "outputPieceId": "piece.topNotch",
       "outputPerUnit": 3,
-      "hours": 12
+      "hours": 12,
+      "maxConcurrentSets": 3,
+      "outputAtInputCells": true
+    },
+    {
+      "id": "process.salting",
+      "type": "Transform",
+      "displayName": "염장",
+      "description": "물고기 1 + 소금 1 → 절인 물고기 1(소금 소모)",
+      "primaryTag": "Fish",
+      "inputs": [
+        {
+          "tag": "Salt",
+          "countPerUnit": 1
+        }
+      ],
+      "outputPieceId": "piece.pickledFish",
+      "outputPerUnit": 1,
+      "hours": 12,
+      "maxConcurrentSets": 1
     },
     {
       "id": "process.smelt",

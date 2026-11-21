@@ -28,6 +28,13 @@ public sealed class RailWagonCarView : MonoBehaviour, IBeginDragHandler, IDragHa
     [SerializeField] UIPalette palette;
 
     readonly Dictionary<int, int> placementToneById = new();
+    // 8단계: 화차 보드가 7×5를 넘어 7×7·6×8로 커졌다. 미니 격자 자리(프리팹 7×5칸)는 그대로 두고
+    // 칸 간격·칸 크기만 줄여 그린다. 필요한 칸이 프리팹보다 많으면 칸 이미지를 복제해 늘린다.
+    readonly List<Image> miniCells = new();
+    Vector2 miniCellPitch;
+    Vector2 miniAreaCenter;
+    float miniCellSize;
+    int miniLayoutWidth = -1, miniLayoutHeight = -1;
     readonly List<int> neighborTones = new();
     bool isDragging;
     int dragCapturedWagonIndex = -1;
@@ -177,28 +184,27 @@ public sealed class RailWagonCarView : MonoBehaviour, IBeginDragHandler, IDragHa
 
         AssignCargoTones(_wagon);
 
-        int w = Mathf.Min(_wagon.Width, MINI_COLS);
-        int h = Mathf.Min(_wagon.Height, MINI_ROWS);
+        int w = Mathf.Max(1, _wagon.Width);
+        int h = Mathf.Max(1, _wagon.Height);
+        ApplyMiniLayout(w, h);
 
-        for (int row = 0; row < MINI_ROWS; row++)
+        int cellCount = w * h;
+        for (int index = 0; index < miniCells.Count; index++)
         {
-            for (int col = 0; col < MINI_COLS; col++)
+            var img = miniCells[index];
+            if (!img)
             {
-                int idx = row * MINI_COLS + col;
-                var img = miniGridCells[idx];
-                if (!img)
-                {
-                    continue;
-                }
+                continue;
+            }
+            if (index >= cellCount)
+            {
+                img.enabled = false;
+                continue;
+            }
 
-                if (col >= w || row >= h)
-                {
-                    img.enabled = false;
-                    continue;
-                }
-
+            {
                 img.enabled = true;
-                var cell = new Vector2Int(col, row);
+                var cell = new Vector2Int(index % w, index / w);
                 if (_wagon.BlockedCells.Contains(cell))
                 {
                     img.color = _pal.MiniGridBlocked;
@@ -217,6 +223,91 @@ public sealed class RailWagonCarView : MonoBehaviour, IBeginDragHandler, IDragHa
                 }
             }
         }
+    }
+
+    // 8단계: 미니 격자의 칸 간격과 칸 크기를 화차 크기에 맞춘다. 차의 자리(프리팹 7×5칸)는 그대로 두고
+    // 칸만 고르게 줄이며, 보드가 35칸을 넘으면 프리팹 칸을 복제해 늘린다.
+    void ApplyMiniLayout(int _width, int _height)
+    {
+        if (miniLayoutWidth == _width && miniLayoutHeight == _height)
+        {
+            return;
+        }
+        if (!TryReadMiniGeometry())
+        {
+            return;
+        }
+        miniLayoutWidth = _width;
+        miniLayoutHeight = _height;
+
+        float scaleX = _width * Mathf.Abs(miniCellPitch.x);
+        float scaleY = _height * Mathf.Abs(miniCellPitch.y);
+        float scale = Mathf.Min(1f, MINI_COLS * Mathf.Abs(miniCellPitch.x) / scaleX,
+            MINI_ROWS * Mathf.Abs(miniCellPitch.y) / scaleY);
+        var pitch = miniCellPitch * scale;
+        var first = miniAreaCenter - new Vector2((_width - 1) * pitch.x, (_height - 1) * pitch.y) * 0.5f;
+        var size = Vector2.one * (miniCellSize * scale);
+
+        for (int index = 0; index < _width * _height; index++)
+        {
+            var rect = MiniCellAt(index).rectTransform;
+            rect.localPosition = first + new Vector2(index % _width * pitch.x, index / _width * pitch.y);
+            rect.sizeDelta = size;
+        }
+        for (int index = _width * _height; index < miniCells.Count; index++)
+        {
+            miniCells[index].enabled = false;
+        }
+    }
+
+    // 칸을 index 순으로 보장한다. 프리팹 칸이 부족하면 첫 칸을 복제해 같은 자리에 늘린다.
+    Image MiniCellAt(int _index)
+    {
+        while (miniCells.Count <= _index)
+        {
+            int at = miniCells.Count;
+            if (at < miniGridCells.Length && miniGridCells[at])
+            {
+                miniCells.Add(miniGridCells[at]);
+                continue;
+            }
+            var clone = Instantiate(miniGridCells[0].gameObject, miniGridCells[0].transform.parent);
+            clone.name = miniGridCells[0].name + "_Extended" + at;
+            miniCells.Add(clone.GetComponent<Image>());
+        }
+        return miniCells[_index];
+    }
+
+    // 프리팹의 첫 칸·둘째 칸·둘째 열에서 칸 간격과 격자 중심을 읽는다. 레이아웃이 바뀌어도 다시 읽지 않는다.
+    bool TryReadMiniGeometry()
+    {
+        if (miniCells.Count > 0)
+        {
+            return true;
+        }
+        if (miniGridCells == null || miniGridCells.Length < MINI_CELL_COUNT ||
+            miniGridCells[0] == null || miniGridCells[1] == null || miniGridCells[MINI_COLS] == null)
+        {
+            return false;
+        }
+        var first = miniGridCells[0].rectTransform;
+        var pitch = new Vector2(miniGridCells[1].rectTransform.localPosition.x - first.localPosition.x,
+            miniGridCells[MINI_COLS].rectTransform.localPosition.y - first.localPosition.y);
+        float size = miniGridCells[0].rectTransform.sizeDelta.x;
+        if (pitch.x == 0f || pitch.y == 0f || size <= 0f)
+        {
+            Debug.LogError("미니 격자 칸 간격을 읽을 수 없어 화차 미니 보드 크기를 조정하지 못합니다.", this);
+            return false;
+        }
+        miniCellPitch = pitch;
+        miniCellSize = size;
+        miniAreaCenter = (Vector2)first.localPosition +
+            new Vector2((MINI_COLS - 1) * pitch.x, (MINI_ROWS - 1) * pitch.y) * 0.5f;
+        for (int i = 0; i < miniGridCells.Length; i++)
+        {
+            miniCells.Add(miniGridCells[i]);
+        }
+        return true;
     }
 
     // R8: 인접한 서로 다른 화물이 같은 노란색으로 뭉치지 않도록 2단계 색상을 교대 배정한다.

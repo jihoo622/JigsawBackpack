@@ -23,8 +23,9 @@ public sealed class PuzzleInventory
     internal int UsableCellCount => checked(Width * Height - blockedCells.Count);
     internal IReadOnlyCollection<Vector2Int> BlockedCells => blockedCells;
     internal IReadOnlyList<PuzzleBoardZone> Zones => zones;
-    // 진행 중인 화차 가공 묶음. 없으면 null이다. 시간 진행 사본과 함께 옮긴다.
-    internal PuzzleWagonProcessState ProcessState { get; set; }
+    // 진행 중인 화차 가공 묶음들. 텃밭처럼 한 화차에서 여러 세트를 동시에 진행하면 항목이 여러 개다.
+    // 시간 진행 사본과 함께 옮긴다.
+    internal readonly List<PuzzleWagonProcessState> ProcessStates = new();
     // 기차 객차 번호(1부터). 시장·작업대 보드는 0이다. 시작 화차 적합 판정에 쓰므로 바뀌면 다시 평가한다.
     internal int WagonNumber
     {
@@ -174,7 +175,7 @@ public sealed class PuzzleInventory
         var existing = placements.Values.OrderBy(_item => _item.InstanceId).ToArray();
         placements.Clear();
         occupancy.Clear();
-        ProcessState = null;
+        ProcessStates.Clear();
 
         var displaced = new List<PuzzlePlacement>();
         foreach (var item in existing)
@@ -230,7 +231,7 @@ public sealed class PuzzleInventory
         wagonNumber = _source.wagonNumber;
         wagonProduct = _source.wagonProduct;
         WagonSalePrice = _source.WagonSalePrice;
-        ProcessState = _source.ProcessState;
+        ProcessStates.AddRange(_source.ProcessStates);
         definitions = _source.definitions;
         SynergyComboBonusPercent = _source.SynergyComboBonusPercent;
         wagonModifications = new Dictionary<string, PuzzleWagonModification>(_source.wagonModifications, StringComparer.Ordinal);
@@ -258,7 +259,8 @@ public sealed class PuzzleInventory
             }
         }
         valuation = _staged.valuation;
-        ProcessState = _staged.ProcessState;
+        ProcessStates.Clear();
+        ProcessStates.AddRange(_staged.ProcessStates);
         HasUnreadEventNotice |= _staged.HasUnreadEventNotice;
     }
 
@@ -714,6 +716,56 @@ public sealed class PuzzleInventory
         return false;
     }
 
+    // 기준 칸(_anchorCells)을 먼저 써서 산출물 _count개의 포즈를 정한다. 자리 하나에 여러 회전까지 시도한다.
+    bool TryPlanAnchorPlacements(PuzzleItemDefinition _definition, int _count, IReadOnlyList<Vector2Int> _anchorCells,
+        out List<PuzzlePose> _poses)
+    {
+        _poses = _count > 0 ? new List<PuzzlePose>(_count) : null;
+        if (_count <= 0 || _anchorCells == null || _anchorCells.Count == 0)
+        {
+            return false;
+        }
+
+        var claimed = new HashSet<Vector2Int>();
+        for (int i = 0; i < _count; i++)
+        {
+            bool placed = false;
+            foreach (var anchor in _anchorCells)
+            {
+                if (claimed.Contains(anchor))
+                {
+                    continue;
+                }
+                for (int turn = 0; turn < PuzzleRotation.TURN_COUNT && !placed; turn++)
+                {
+                    if (!TryCreatePose(_definition.Cells, anchor, new PuzzleRotation(_definition.Cells, turn), out var pose) ||
+                        CheckPlacement(pose.Cells, null, _definition) != PuzzlePlacementFailure.None ||
+                        pose.Cells.Any(_cell => claimed.Contains(_cell.Position)))
+                    {
+                        continue;
+                    }
+                    _poses.Add(pose);
+                    foreach (var cell in pose.Cells)
+                    {
+                        claimed.Add(cell.Position);
+                    }
+                    placed = true;
+                }
+                if (placed)
+                {
+                    break;
+                }
+            }
+            if (!placed)
+            {
+                _poses = null;
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     // 같은 조각을 _count개 놓을 포즈를 상태 변경 없이 정한다. 하나라도 못 들어가면 false.
     bool TryPlanAutoPlacements(PuzzleItemDefinition _definition, int _count, bool _allowRotation,
         out List<PuzzlePose> _poses)
@@ -743,9 +795,16 @@ public sealed class PuzzleInventory
     }
 
     // 화차 가공 완료. 입력을 모두 없애고 산출물 _count개를 놓는다. _fixedCells가 있으면 그 칸에 하나씩(1칸 산출물),
-    // 없으면 자동 배치(전용 구역 우선)로 놓는다. 전부 놓을 수 없으면 보드는 하나도 바뀌지 않는다.
+    // _anchorCells가 있으면 그 칸을 기준으로(염장: 물고기가 있던 자리), 둘 다 없으면 자동 배치(전용 구역 우선)로 놓는다.
+    // 전부 놓을 수 없으면 보드는 하나도 바뀌지 않는다.
     internal bool TryReplaceWithOutputs(IReadOnlyList<PuzzlePlacement> _inputs, PuzzleItemDefinition _output, int _count,
         IReadOnlyList<Vector2Int> _fixedCells, ref int _lastInstanceId)
+    {
+        return TryReplaceWithOutputs(_inputs, _output, _count, _fixedCells, null, ref _lastInstanceId);
+    }
+
+    internal bool TryReplaceWithOutputs(IReadOnlyList<PuzzlePlacement> _inputs, PuzzleItemDefinition _output, int _count,
+        IReadOnlyList<Vector2Int> _fixedCells, IReadOnlyList<Vector2Int> _anchorCells, ref int _lastInstanceId)
     {
         if (_inputs == null || _inputs.Count == 0 || _output == null || _count <= 0 ||
             _inputs.Any(_input => _input == null || !IsCurrentPlacement(_input)))
@@ -772,7 +831,9 @@ public sealed class PuzzleInventory
         }
         else
         {
-            planned = TryPlanAutoPlacements(_output, _count, false, out poses);
+            // 기준 칸으로 재료가 있던 자리를 넘겼으면 그 자리에서 시작해 보고, 안 들어가면 자동 배치로 넘어간다.
+            planned = (_anchorCells != null && TryPlanAnchorPlacements(_output, _count, _anchorCells, out poses)) ||
+                TryPlanAutoPlacements(_output, _count, false, out poses);
         }
 
         if (!planned)

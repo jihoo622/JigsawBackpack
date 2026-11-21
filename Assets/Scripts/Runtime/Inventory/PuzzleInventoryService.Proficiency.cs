@@ -219,9 +219,15 @@ public sealed partial class PuzzleInventoryService
     // 작업대(도축·개조·정제) 산출물과 의뢰 화물은 그 마을에서 얻은 화물로 본다. 이미 기록이 있으면 유지한다.
     void RecordLocalOrigin(int _instanceId)
     {
+        RecordLocalOrigin(_instanceId, CurrentCityId);
+    }
+
+    // 이동 중 얻은 화물은 그 턴을 시작한 역을 출처로 적는다(화차 가공 산출물, 계획 D34).
+    void RecordLocalOrigin(int _instanceId, string _cityId)
+    {
         if (!tradeOrigins.ContainsKey(_instanceId))
         {
-            tradeOrigins.Add(_instanceId, new TrainventoryTradeOrigin(CurrentCityId, CityMoveCount, null, 0, 0m, false));
+            tradeOrigins.Add(_instanceId, new TrainventoryTradeOrigin(_cityId, CityMoveCount, null, 0, 0m, false));
         }
     }
 

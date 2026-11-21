@@ -128,6 +128,8 @@ public sealed class PuzzleTradeTableData
     // 마을마다 회차 시작에 추첨하는 일반 특수 화차 수(중복 없이 진열).
     public int generalSpecialWagonsPerCity = 1;
     public PuzzleWagonProductData[] wagonProducts = Array.Empty<PuzzleWagonProductData>();
+    // 시작 보너스·청구 보상 3택 1에서 뽑는 특수·가공 화차 풀(계획 9장). 이 순서대로 카드에 보인다.
+    public string[] rewardWagonProductIds = Array.Empty<string>();
     // 만재(사용 가능한 칸이 모두 찬 화차)일 때 적합 가치 상승에 곱하는 비율(%). 100이면 보너스가 없다.
     public int wagonFullLoadValuePercent = -1;
     // 목표 잔액(점수 기준). 영업 기간이 끝나 결산할 때 잔액이 이 값 이상이면 승리한다.
@@ -158,6 +160,8 @@ public sealed class PuzzleWagonProductData
     public PuzzleBoardData board;
     // 적합 태그와 가치형 적합 효과. 비어 있으면 적합 효과가 없다.
     public PuzzleWagonFitData fit;
+    // 번식 효과 유물(계획 8장). true인 화차 안의 성체 동물 2마리는 인접 조건 없이 번식 주기마다 새끼를 낳는다.
+    public bool enablesBreeding;
 }
 
 // 화차 적합. 화물이 tags 중 하나라도 가지면(allCargo면 모든 화물) 이 화차에 적합하다.

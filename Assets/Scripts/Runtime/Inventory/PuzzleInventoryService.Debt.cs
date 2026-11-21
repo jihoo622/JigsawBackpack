@@ -150,6 +150,11 @@ public sealed partial class PuzzleInventoryService
         {
             FinishDebtRun(PuzzleRunStatus.Won);
         }
+        else
+        {
+            // 마지막이 아닌 청구를 냈으면 보상으로 화차 3택 1을 연다(계획 9장).
+            OpenWagonRewardChoices(WagonRewardSource.DebtBillPaid);
+        }
         return true;
     }
 

@@ -102,7 +102,9 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
     }
 
     readonly List<PuzzleInventory> trainWagons = new List<PuzzleInventory>();
-    Dictionary<(int First, int Second), BreedingState> breedingProgress = new();
+    // 객차 번호별 번식 진행. 번식 효과(enablesBreeding)가 있는 화차 안에서 성체 2마리로 돌아가므로
+    // 화물 쌍이 아니라 객차가 진행의 단위다(로그라이크 피벗 8단계·계획 8장).
+    Dictionary<int, BreedingState> breedingProgress = new();
     // 동물 인스턴스 ID별 배설 진행. 대기 상태를 포함해 씬 안에서만 살며 플레이어에게 표시하지 않는다.
     Dictionary<int, WasteState> wasteProgress = new();
     // 조합 진행. 두 입력 인스턴스 ID를 작은 쪽 먼저 정렬한 키로 관리하며 씬 안에서만 산다.
@@ -429,7 +431,11 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         Funds -= _cost;
         lastInstanceId = nextInstanceId;
         CurrentWagonIndex = trainWagons.Count - 1;
-        GameEvents.RaiseFundsChanged(this, previousFunds);
+        // 3택 1 보상은 공짜 증차이므로 자금 이벤트 없이 증차만 알린다(8단계·계획 9장).
+        if (_cost != 0)
+        {
+            GameEvents.RaiseFundsChanged(this, previousFunds);
+        }
         RecordAction(PuzzleActionKind.AddWagon, _productId: _productId, _modificationId: _modificationId);
         return true;
     }
@@ -625,6 +631,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         stockRandom = new System.Random(seed);
         questRandom = new System.Random(seed);
         wagonShopRandom = new System.Random(seed);
+        wagonRewardRandom = new System.Random(seed);
         // 14일 결산을 빚 상환으로 대체했다(로그라이크 피벗 7단계·계획 10장). deadlineHours는 0(마감 없음)이어야 하고,
         // 런 승패는 빚 완납(승리)·파산(패배)이 결정한다.
         Time = new PuzzleTimeManager(validatedTables.PuzzleTrade.deadlineHours, validatedTables.PuzzleTime);
@@ -683,6 +690,9 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         IsModificationOpen = false;
         IsRefiningOpen = false;
         GameEvents.RaisePuzzleRunStarted(this);
+        // 시작 보너스: 첫 행동 전에 화차 3택 1을 골라 무료로 증차한다(계획 9장).
+        pendingWagonRewardChoices.Clear();
+        OpenWagonRewardChoices(WagonRewardSource.RunStart);
     }
 
 #if UNITY_EDITOR
@@ -787,6 +797,12 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
 
         // 청구 미납 중에는 출발할 수 없다(로그라이크 피벗 7단계·계획 3장). 시장 판매로 자금을 마련한 뒤 납부한다.
         if (IsBillDue)
+        {
+            return new PuzzleTravelResult(PuzzleTravelFailure.Blocked);
+        }
+
+        // 화차 3택 1 선택을 남겨 두고 출발하지 않는다(8단계·계획 9장: 선택은 다음 행동 전에 끝낸다).
+        if (HasPendingWagonRewardChoice)
         {
             return new PuzzleTravelResult(PuzzleTravelFailure.Blocked);
         }
@@ -983,18 +999,22 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
     sealed class TimeAdvancePlan
     {
         internal readonly PuzzleInventory[] wagons;
-        internal Dictionary<(int First, int Second), BreedingState> breedingProgress;
+        internal Dictionary<int, BreedingState> breedingProgress;
         internal Dictionary<int, WasteState> wasteProgress;
         internal Dictionary<(int First, int Second), long> combinationProgress;
         internal Dictionary<int, long> feedingProgress;
         internal int lastInstanceId;
         internal decimal? cargoValueBeforeSettlement;
         internal decimal? cargoValueBeforeFreshnessLoss;
+        // 이동 중 완성된 화차 가공 산출물의 인스턴스 ID. 출처 역은 이 진행을 시작한 역이고
+        // 확정 때 tradeOrigins에 기록한다(계획 D34: 만든 역에서 팔면 숙련 경험치가 없다).
+        internal string departureCityId;
+        internal readonly List<int> processOutputInstanceIds = new List<int>();
         // 확정할 진행만 채운다(미리보기는 null). 확정 때 wagon_fit_settled로 기록한다.
         internal Dictionary<int, PuzzleFitSettlement> fitSettlements;
 
         internal TimeAdvancePlan(PuzzleInventory[] _wagons,
-            Dictionary<(int First, int Second), BreedingState> _breedingProgress,
+            Dictionary<int, BreedingState> _breedingProgress,
             Dictionary<int, WasteState> _wasteProgress,
             Dictionary<(int First, int Second), long> _combinationProgress,
             Dictionary<int, long> _feedingProgress, int _lastInstanceId)
@@ -1018,10 +1038,12 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
             // 시간 진행이 거부되거나 미리보기인 경우 원본 객차와 번식·배설·조합 상태를 바꾸지 않는다.
             var wagons = trainWagons.Select(_wagon => _wagon.CopyForTimeAdvance()).ToArray();
             var plan = new TimeAdvancePlan(wagons,
-                new Dictionary<(int First, int Second), BreedingState>(breedingProgress),
+                new Dictionary<int, BreedingState>(breedingProgress),
                 new Dictionary<int, WasteState>(wasteProgress),
                 new Dictionary<(int First, int Second), long>(combinationProgress),
                 new Dictionary<int, long>(feedingProgress), lastInstanceId);
+            // 이동 중 완성되는 가공 산출물의 출처 역은 이 진행을 시작한 역이다(계획 D34).
+            plan.departureCityId = CurrentCityId;
             if (_recordFit)
             {
                 plan.fitSettlements = new Dictionary<int, PuzzleFitSettlement>();
@@ -1053,7 +1075,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
             {
                 EnsureWasteStates(plan, wagons, animals, wasteHours, cursor);
                 EnsureFeedingStates(plan, wagons, animals, feedIntervalHours);
-                var pairs = SelectBreedingPairs(wagons, plan.breedingProgress);
+                var pairs = SelectBreedingWagons(wagons, plan.breedingProgress);
                 var combinations = SelectCombinationPairs(wagons, plan.combinationProgress);
                 EnsureWagonProcesses(wagons);
                 long step = Math.Min(arrival - cursor, HoursUntilCargoChange(wagons, preservation));
@@ -1130,7 +1152,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
 
                 if (animalEvents)
                 {
-                    CompleteBreeding(plan, SelectBreedingPairs(wagons, plan.breedingProgress), breedingHours,
+                    CompleteBreeding(plan, SelectBreedingWagons(wagons, plan.breedingProgress), breedingHours,
                         holdHours);
                 }
                 cursor = boundary;
@@ -1177,7 +1199,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         }
         _growth.Clear();
 
-        foreach (var pair in SelectBreedingPairs(_wagons, _plan.breedingProgress))
+        foreach (var pair in SelectBreedingWagons(_wagons, _plan.breedingProgress))
         {
             if (pair.state.SpaceBlocked &&
                 pair.wagon.CanAutoPlaceAll(pair.offspring, pair.offspringCount, _allowRotation: true))
@@ -1246,7 +1268,8 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         });
     }
 
-    // 출산까지의 진행 시간과 공간 부족 대기 여부. 대기 중에는 진행이 멈추고 자리가 돌아오면 남은 시간을 흘려보낸다.
+    // 화차 하나의 번식 진행. 번식 효과(enablesBreeding)가 있는 화차 안에서 성체 2마리가 인접 조건 없이
+    // 번식 주기마다 새끼를 낳는다. 공간이 없으면 대기가 걸리고 자리가 돌아오면 남은 시간을 흘려보낸다.
     readonly struct BreedingState
     {
         internal readonly long ElapsedHours;
@@ -1272,29 +1295,32 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         }
     }
 
-    readonly struct BreedingPair
+    // 번식 중인 화차 하나. 진행의 키는 객차 번호(세션 동안 재사용되지 않는다)이고, 표시·알림용 성체 둘을 함께 들고 다닌다.
+    readonly struct BreedingWagon
     {
-        internal readonly (int First, int Second) key;
+        internal readonly int key;
+        internal readonly PuzzleInventory wagon;
         internal readonly PuzzlePlacement first;
         internal readonly PuzzlePlacement second;
-        internal readonly PuzzleInventory wagon;
+        internal readonly string parentPieceId;
         internal readonly PuzzleItemDefinition offspring;
         internal readonly int offspringCount;
         internal readonly BreedingState state;
 
-        internal BreedingPair(PuzzlePlacement _first, PuzzlePlacement _second, PuzzleInventory _wagon,
+        internal BreedingWagon(PuzzleInventory _wagon, PuzzlePlacement _first, PuzzlePlacement _second,
             PuzzleItemDefinition _offspring, int _offspringCount, BreedingState _state)
         {
-            key = (_first.InstanceId, _second.InstanceId);
+            key = _wagon.WagonNumber;
+            wagon = _wagon;
             first = _first;
             second = _second;
-            wagon = _wagon;
+            parentPieceId = _first.Definition.Id;
             offspring = _offspring;
             offspringCount = _offspringCount;
             state = _state;
         }
 
-        // 두 부모가 같은 쌍의 대기를 공유하므로 알림도 함께 남긴다.
+        // 같은 화차의 성체 둘이 진행을 공유하므로 알림도 함께 남긴다.
         internal void RaiseSpaceNotice()
         {
             first.HasUnreadSpaceNotice = true;
@@ -1303,59 +1329,52 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         }
     }
 
-    List<BreedingPair> SelectBreedingPairs(PuzzleInventory[] _wagons,
-        Dictionary<(int First, int Second), BreedingState> _previous)
+    // 번식 대상 화차. 번식 효과가 있는 화차에 번식 규칙이 있는 성체 동물이 2마리 이상이면 번식한다.
+    // 자리가 없으면 대기가 걸리고 다음 턴에 다시 확인한다(계획 8장).
+    List<BreedingWagon> SelectBreedingWagons(PuzzleInventory[] _wagons,
+        Dictionary<int, BreedingState> _previous)
     {
-        var candidates = new List<BreedingPair>();
+        var wagons = new List<BreedingWagon>();
         string animalTag = tables.PuzzleSynergy.animals.animalTag;
         foreach (var wagon in _wagons)
         {
-            var animals = wagon.Placements.Where(_item => !_item.Definition.IsBaby && _item.Definition.Tags.Contains(animalTag))
-                .OrderBy(_item => _item.InstanceId).ToArray();
-            for (int i = 0; i < animals.Length; i++)
-            {
-                var first = animals[i];
-                if (!tables.TryGetAnimalBreeding(first.Definition.Id, out var rule))
-                {
-                    continue;
-                }
-                for (int j = i + 1; j < animals.Length; j++)
-                {
-                    var second = animals[j];
-                    if (first.Definition.Id == second.Definition.Id && Touches(first, second))
-                    {
-                        var key = (first.InstanceId, second.InstanceId);
-                        _previous.TryGetValue(key, out var state);
-                        candidates.Add(new BreedingPair(first, second, wagon, definitions[rule.offspringPieceId],
-                            rule.offspringCount, state));
-                    }
-                }
-            }
-        }
-
-        var pairedIds = new HashSet<int>();
-        var pairs = new List<BreedingPair>();
-        foreach (var candidate in candidates.OrderByDescending(_pair => _previous.ContainsKey(_pair.key))
-            .ThenBy(_pair => _pair.key.First).ThenBy(_pair => _pair.key.Second))
-        {
-            if (pairedIds.Contains(candidate.key.First) || pairedIds.Contains(candidate.key.Second))
+            if (wagon.WagonProduct?.enablesBreeding != true)
             {
                 continue;
             }
-            pairedIds.Add(candidate.key.First);
-            pairedIds.Add(candidate.key.Second);
-            pairs.Add(candidate);
+
+            var adults = wagon.Placements
+                .Where(_item => !_item.Definition.IsBaby && _item.Definition.Tags.Contains(animalTag))
+                .OrderBy(_item => _item.InstanceId).ToArray();
+            PuzzlePlacement first = null;
+            PuzzlePlacement second = null;
+            PuzzleItemDefinition offspring = null;
+            int offspringCount = 0;
+            foreach (var group in adults.GroupBy(_item => _item.Definition.Id, StringComparer.Ordinal))
+            {
+                if (group.Count() < 2 || !tables.TryGetAnimalBreeding(group.Key, out var rule))
+                {
+                    continue;
+                }
+                var parents = group.ToArray();
+                first = parents[0];
+                second = parents[1];
+                offspring = definitions[rule.offspringPieceId];
+                offspringCount = rule.offspringCount;
+                break;
+            }
+            if (first == null)
+            {
+                continue;
+            }
+
+            _previous.TryGetValue(wagon.WagonNumber, out var state);
+            wagons.Add(new BreedingWagon(wagon, first, second, offspring, offspringCount, state));
         }
-        return pairs;
+        return wagons;
     }
 
-    // 상하좌우 접촉은 냉장 표시와 같은 원본 판정을 쓴다.
-    static bool Touches(PuzzlePlacement _first, PuzzlePlacement _second)
-    {
-        return PuzzleRefrigeration.TryGetContact(_first, _second, out _);
-    }
-
-    // 표시가 읽는 번식 진행. 짝 선택 규칙을 그대로 쓰므로 두 부모는 항상 같은 쌍 상태를 공유한다.
+    // 표시가 읽는 번식 진행. 짝 선택 규칙을 그대로 쓰므로 같은 화차의 성체는 항상 같은 진행을 본다.
     internal bool TryGetBreedingProgress(PuzzlePlacement _placement, out long _elapsedHours, out bool _spaceBlocked)
     {
         _elapsedHours = 0;
@@ -1365,12 +1384,13 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
             return false;
         }
 
-        foreach (var pair in SelectBreedingPairs(trainWagons.ToArray(), breedingProgress))
+        foreach (var wagon in SelectBreedingWagons(trainWagons.ToArray(), breedingProgress))
         {
-            if (pair.key.First == _placement.InstanceId || pair.key.Second == _placement.InstanceId)
+            if (ReferenceEquals(wagon.wagon, _placement.Owner) &&
+                string.Equals(wagon.parentPieceId, _placement.Definition.Id, StringComparison.Ordinal))
             {
-                _elapsedHours = pair.state.ElapsedHours;
-                _spaceBlocked = pair.state.SpaceBlocked;
+                _elapsedHours = wagon.state.ElapsedHours;
+                _spaceBlocked = wagon.state.SpaceBlocked;
                 return true;
             }
         }
@@ -1403,12 +1423,12 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         return false;
     }
 
-    static long HoursUntilBirth(List<BreedingPair> _pairs, long _breedingHours, long _minutesUntilDeadline)
+    static long HoursUntilBirth(List<BreedingWagon> _pairs, long _breedingHours, long _minutesUntilDeadline)
     {
         long next = long.MaxValue;
         foreach (var pair in _pairs)
         {
-            // 대기 중인 쌍도 남은 시간이 같으므로 같은 경계에서 자리를 다시 본다.
+            // 대기 중인 화차도 남은 시간이 같으므로 같은 경계에서 자리를 다시 본다.
             long remaining = _breedingHours - pair.state.ElapsedHours;
             if (remaining < next && remaining <= _minutesUntilDeadline)
             {
@@ -1418,9 +1438,9 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         return Math.Max(1, next);
     }
 
-    static void AdvanceBreedingProgress(TimeAdvancePlan _plan, List<BreedingPair> _pairs, long _step)
+    static void AdvanceBreedingProgress(TimeAdvancePlan _plan, List<BreedingWagon> _pairs, long _step)
     {
-        var progress = new Dictionary<(int First, int Second), BreedingState>();
+        var progress = new Dictionary<int, BreedingState>();
         foreach (var pair in _pairs)
         {
             progress.Add(pair.key, pair.state.SpaceBlocked
@@ -1430,19 +1450,20 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         _plan.breedingProgress = progress;
     }
 
-    void CompleteBreeding(TimeAdvancePlan _plan, List<BreedingPair> _pairs, long _breedingHours,
+    void CompleteBreeding(TimeAdvancePlan _plan, List<BreedingWagon> _pairs, long _breedingHours,
         long _holdHours)
     {
-        var progress = new Dictionary<(int First, int Second), BreedingState>();
+        var progress = new Dictionary<int, BreedingState>();
         foreach (var pair in _pairs)
         {
-            progress.Add(pair.key, CompleteBreedingPair(_plan, pair, pair.state.ElapsedHours,
+            progress.Add(pair.key, CompleteBreedingWagon(_plan, pair, pair.state.ElapsedHours,
                 _breedingHours, _holdHours));
         }
         _plan.breedingProgress = progress;
     }
 
-    static BreedingState CompleteBreedingPair(TimeAdvancePlan _plan, BreedingPair _pair, long _elapsed,
+    // 번식 주기가 지난 화차는 새끼를 같은 화차 빈칸에 태운다. 자리가 없으면 대기로 두고 자리를 다시 본다.
+    static BreedingState CompleteBreedingWagon(TimeAdvancePlan _plan, BreedingWagon _pair, long _elapsed,
         long _breedingHours, long _holdHours)
     {
         if (_pair.state.SpaceBlocked)
@@ -1495,6 +1516,12 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
     static (int First, int Second) CombinationKey(int _left, int _right)
     {
         return _left <= _right ? (First: _left, Second: _right) : (First: _right, Second: _left);
+    }
+
+    // 상하좌우 접촉은 냉장 표시와 같은 원본 판정을 쓴다. 인접 조합은 데이터로 꺼 두었지만 조합 선택 코드는 그대로 남긴다.
+    static bool Touches(PuzzlePlacement _first, PuzzlePlacement _second)
+    {
+        return PuzzleRefrigeration.TryGetContact(_first, _second, out _);
     }
 
     // 규칙과 두 품목 ID로 조합 가능한 쌍을 고른다. 번식과 같이 기존 쌍을 먼저, 나머지는 인스턴스 ID순으로
@@ -1740,11 +1767,11 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
             .ThenBy(_candidate => _candidate.bottomLeft.x)
             .ThenBy(_candidate => _candidate.instanceId))
         {
-            // 앞선 섭취로 성장·출산한 뒤의 배치와 쌍을 다시 읽는다.
+            // 앞선 섭취로 성장·출산한 뒤의 배치와 번식 화차를 다시 읽는다.
             var wagon = _wagons[candidate.wagonIndex];
             var animal = wagon.Placements.FirstOrDefault(_item => _item.InstanceId == candidate.instanceId);
-            var currentPairs = SelectBreedingPairs(_wagons, _plan.breedingProgress);
-            if (animal == null || !CanConsumeGrain(animal, currentPairs) ||
+            var currentWagons = SelectBreedingWagons(_wagons, _plan.breedingProgress);
+            if (animal == null || !CanConsumeGrain(animal, currentWagons) ||
                 !TryConsumeGrain(wagon, _animals.grainTag))
             {
                 continue;
@@ -1762,12 +1789,13 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
                 continue;
             }
 
-            foreach (var pair in currentPairs)
+            foreach (var breeding in currentWagons)
             {
-                if (pair.key.First == animal.InstanceId || pair.key.Second == animal.InstanceId)
+                if (breeding.key == animal.Owner.WagonNumber &&
+                    string.Equals(breeding.parentPieceId, animal.Definition.Id, StringComparison.Ordinal))
                 {
-                    _plan.breedingProgress[pair.key] = CompleteBreedingPair(_plan, pair,
-                        checked(pair.state.ElapsedHours + breedingReductionHours), _breedingHours, _holdHours);
+                    _plan.breedingProgress[breeding.key] = CompleteBreedingWagon(_plan, breeding,
+                        checked(breeding.state.ElapsedHours + breedingReductionHours), _breedingHours, _holdHours);
                     break;
                 }
             }
@@ -1776,7 +1804,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         _plan.feedingProgress = progress;
     }
 
-    static bool CanConsumeGrain(PuzzlePlacement _placement, IReadOnlyList<BreedingPair> _pairs)
+    static bool CanConsumeGrain(PuzzlePlacement _placement, IReadOnlyList<BreedingWagon> _wagons)
     {
         if (_placement.OwnedHours < 0)
         {
@@ -1788,10 +1816,11 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
             return _placement.Definition.GrowthHours > 0 && !_placement.GrowthSpaceBlocked;
         }
 
-        foreach (var pair in _pairs)
+        // 번식 화차에 성체가 2마리 없어 번식 중이 아니거나 공간 부족 대기 중이면 먹지 않는다.
+        foreach (var breeding in _wagons)
         {
-            if (!pair.state.SpaceBlocked &&
-                (pair.key.First == _placement.InstanceId || pair.key.Second == _placement.InstanceId))
+            if (!breeding.state.SpaceBlocked && breeding.key == _placement.Owner.WagonNumber &&
+                string.Equals(breeding.parentPieceId, _placement.Definition.Id, StringComparison.Ordinal))
             {
                 return true;
             }
@@ -1839,6 +1868,12 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         wasteProgress = _plan.wasteProgress;
         combinationProgress = _plan.combinationProgress;
         feedingProgress = _plan.feedingProgress;
+        // 이동 중 완성된 가공 산출물은 그 턴을 시작한 역에서 얻은 화물로 본다(계획 D34).
+        // 도착 역에서 팔면 다른 마을 화물이 되어 숙련 경험치가 정상적으로 지급된다.
+        foreach (var instanceId in _plan.processOutputInstanceIds)
+        {
+            RecordLocalOrigin(instanceId, _plan.departureCityId);
+        }
         PruneAnimalStates();
         lastInstanceId = _plan.lastInstanceId;
         // 재입고는 시간 경계가 아니라 역 입장(TravelLeg)에서만 일어난다. 대기로는 재입고하지 않는다.
@@ -1874,8 +1909,8 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         {
             wasteProgress.Remove(id);
         }
-        foreach (var key in breedingProgress.Keys.Where(_key =>
-            !alive.Contains(_key.First) || !alive.Contains(_key.Second)).ToArray())
+        var aliveWagons = new HashSet<int>(trainWagons.Select(_wagon => _wagon.WagonNumber));
+        foreach (var key in breedingProgress.Keys.Where(_key => !aliveWagons.Contains(_key)).ToArray())
         {
             breedingProgress.Remove(key);
         }

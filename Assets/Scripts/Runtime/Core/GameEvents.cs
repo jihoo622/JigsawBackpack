@@ -118,6 +118,30 @@ public static class GameEvents
             _remainingPrincipal, _elapsedTurns));
     }
 
+    // 화차 3택 1 선택이 열린 순간(로그라이크 피벗 8단계·계획 9장). 시작 보너스와 청구 보상이 같은 창을 쓴다.
+    public readonly struct WagonRewardChoiceInfo
+    {
+        public readonly PuzzleInventoryService session;
+        // PuzzleInventoryService.WagonRewardSource 값(0 시작 보너스, 1 청구 보상).
+        public readonly int source;
+        public readonly IReadOnlyList<PuzzleWagonProductData> choices;
+
+        public WagonRewardChoiceInfo(PuzzleInventoryService _session, int _source,
+            IReadOnlyList<PuzzleWagonProductData> _choices)
+        {
+            session = _session;
+            source = _source;
+            choices = _choices;
+        }
+    }
+    public static event Action<WagonRewardChoiceInfo> WagonRewardChoicesOpened;
+
+    public static void RaiseWagonRewardChoicesOpened(PuzzleInventoryService _session, int _source,
+        IReadOnlyList<PuzzleWagonProductData> _choices)
+    {
+        Emit(WagonRewardChoicesOpened, new WagonRewardChoiceInfo(_session, _source, _choices));
+    }
+
     public static void RaisePuzzleRunStarted(PuzzleInventoryService _session)
     {
         Emit(PuzzleRunStarted, new PuzzleRunInfo(_session, null));

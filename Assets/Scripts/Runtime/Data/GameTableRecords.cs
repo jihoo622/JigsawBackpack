@@ -205,10 +205,12 @@ public sealed class PuzzleBoardZoneData
 
 // 화차 가공 종류. Convert는 주재료 화물 하나(칸 수 = 단위 수)와 1칸 부재료를 단위마다 정한 수만큼 써서
 // 산출물을 단위마다 outputPerUnit개 만든다. Crush는 주재료 태그의 여러 칸 화물 하나를 칸 수만큼의 1칸 산출물로 나눈다.
+// Transform은 주재료를 칸 수와 무관하게 한 개로 보고 그 자리에서 산출물로 바꾼다(염장: 물고기 + 소금 → 절인 물고기).
 public enum TrainventoryWagonProcessType
 {
     Convert,
-    Crush
+    Crush,
+    Transform
 }
 
 // 화차 가공 하나. 재료가 차면 자동으로 시작하고, 시간이 지나면 재료를 없애고 산출물을 같은 객차에 놓는다.
@@ -224,6 +226,12 @@ public sealed class TrainventoryWagonProcessData
     public long hours = -1;
     // Crush: 주재료 한 칸당 시간.
     public long hoursPerCell = -1;
+    // 재료를 이 전용 구역 안에서만 고른다(텃밭 3×3). 비어 있으면 객차 전체에서 고른다.
+    public string materialZoneId;
+    // 산출물을 재료였던 칸에 그대로 놓는다(텃밭). 비면 객차 빈칸에 자동으로 놓는다.
+    public bool outputAtInputCells;
+    // 한 화차에서 동시에 진행하는 묶음 수. 0·1이면 한 묶음만 진행한다(텃밭 3세트).
+    public int maxConcurrentSets = 1;
 }
 
 // 가공 부재료. tag를 가진 1칸 화물을 단위마다 countPerUnit개 쓴다.

@@ -359,6 +359,18 @@ public sealed class GameTableRules
             (_tables.PuzzleTrade.wagonProducts ?? Array.Empty<PuzzleWagonProductData>()).Any(
                 _product => _product != null && _product.id == _tables.PuzzleTrade.defaultWagonProductId),
             "기본 화차 상품");
+        // 3택 1 보너스 풀은 화차 상품 참조이며 중복이 없고 비어 있지 않아야 한다(계획 9장).
+        var rewardIds = _tables.PuzzleTrade.rewardWagonProductIds ?? Array.Empty<string>();
+        Check(rewardIds.Length > 0, PATH + ".rewardWagonProductIds", "3택 1 보상 화차 풀이 필요합니다.");
+        var seenRewardIds = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < rewardIds.Length; i++)
+        {
+            string path = PATH + ".rewardWagonProductIds[" + i + "]";
+            Check(!string.IsNullOrWhiteSpace(rewardIds[i]) && seenRewardIds.Add(rewardIds[i]), path,
+                "보상 화차 ID는 비어 있지 않고 중복되지 않아야 합니다.");
+            Reference(rewardIds[i], path, (_tables.PuzzleTrade.wagonProducts ?? Array.Empty<PuzzleWagonProductData>())
+                .Any(_product => _product != null && _product.id == rewardIds[i]), "보상 화차 상품");
+        }
     }
 
     // 품목 중 하나라도 가진 태그만 등록된 태그로 본다.
@@ -464,14 +476,25 @@ public sealed class GameTableRules
             Reference(process.outputPieceId, path + ".outputPieceId", hasOutput, "가공 산출 품목");
             if (!TableManager.TryGetWagonProcessType(process, out var type))
             {
-                Check(false, path + ".type", "가공 종류는 Convert 또는 Crush여야 합니다.");
+                Check(false, path + ".type", "가공 종류는 Convert·Crush·Transform이어야 합니다.");
                 continue;
             }
-            if (type == TrainventoryWagonProcessType.Convert)
+            Check(process.maxConcurrentSets >= 1, path + ".maxConcurrentSets", "동시 진행 묶음 수는 1 이상이어야 합니다.");
+            if (!string.IsNullOrEmpty(process.materialZoneId))
+            {
+                Check(WagonWithProcessHasZone(_tables, process.id, process.materialZoneId), path + ".materialZoneId",
+                    "가공을 쓰는 화차에 materialZoneId와 같은 전용 구역이 필요합니다.");
+            }
+            if (type == TrainventoryWagonProcessType.Convert || type == TrainventoryWagonProcessType.Transform)
             {
                 Check(process.hours > 0, path + ".hours", "가공 시간은 양수여야 합니다.");
                 CheckTurnHours(process.hours, path + ".hours");
                 Check(process.outputPerUnit > 0, path + ".outputPerUnit", "단위당 산출 개수는 양수여야 합니다.");
+                if (process.outputAtInputCells && hasOutput)
+                {
+                    Check((output.cells ?? Array.Empty<PuzzleCellData>()).Length == 1, path + ".outputAtInputCells",
+                        "재료 칸에 그대로 놓는 산출물은 1칸 품목이어야 합니다.");
+                }
                 var inputs = process.inputs ?? Array.Empty<TrainventoryWagonProcessInputData>();
                 for (int j = 0; j < inputs.Length; j++)
                 {
@@ -494,6 +517,24 @@ public sealed class GameTableRules
                 }
             }
         }
+    }
+
+    // 가공을 쓰는 화차 상품보드에 materialZoneId 구역이 있는지 본다.
+    static bool WagonWithProcessHasZone(TableManager _tables, string _processId, string _zoneId)
+    {
+        foreach (var product in _tables.PuzzleTrade.wagonProducts ?? Array.Empty<PuzzleWagonProductData>())
+        {
+            if (product == null || !string.Equals(product.processId, _processId, StringComparison.Ordinal))
+            {
+                continue;
+            }
+            if ((product.board?.zones ?? Array.Empty<PuzzleBoardZoneData>()).Any(_zone =>
+                _zone != null && string.Equals(_zone.id, _zoneId, StringComparison.Ordinal)))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     void ValidateWagonProducts(TableManager _tables, PuzzleWagonProductData[] _products, string _path)
@@ -546,6 +587,13 @@ public sealed class GameTableRules
             if (!string.IsNullOrEmpty(product.processId))
             {
                 Reference(product.processId, path + ".processId", _tables.TryGetWagonProcess(product.processId, out _), "화차 가공");
+            }
+            // 번식 유물 화차는 번식 대상 동물 태그를 적합 태그로 가져야 한다(화차 ID로 분기하지 않는다).
+            if (product.enablesBreeding)
+            {
+                string animalTag = _tables.PuzzleSynergy.animals?.animalTag;
+                Check(!string.IsNullOrEmpty(animalTag) && (product.fit?.tags ?? Array.Empty<string>()).Contains(animalTag),
+                    path + ".enablesBreeding", "번식 화차의 적합 태그에 동물 태그가 필요합니다.");
             }
             if (product.board != null && (product.board.width > 0 || product.board.height > 0))
             {

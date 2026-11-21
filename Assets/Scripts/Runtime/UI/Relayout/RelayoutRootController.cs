@@ -29,6 +29,9 @@ public sealed class RelayoutRootController : MonoBehaviour
     [SerializeField] CityHallWindowView cityHallWindow;
     [SerializeField] TravelBannerView travelBanner;
 
+    // 화차 3택 1 선택 창(8단계·계획 9장). 프리팹에 없으므로 처음 필요할 때 만든다.
+    WagonRewardModalView wagonRewardModal;
+
     bool defaultsCaptured;
     bool defaultGameplayLayoutActive;
     bool defaultTrainColumnActive;
@@ -63,6 +66,12 @@ public sealed class RelayoutRootController : MonoBehaviour
         if (workshopWindow && workshopWindow.IsOpen) workshopWindow.SetOpen(false);
         if (cityHallWindow && cityHallWindow.IsOpen) cityHallWindow.SetOpen(false);
         if (lensWindow && lensWindow.IsOpen) lensWindow.SetOpen(false);
+        // 시작 보너스 선택이 이미 걸려 있으면(이 컨테이너가 런 초기화보다 늦게 켜진 경우) 창을 보여 준다.
+        var pending = SceneServices.For<PuzzleInventoryService>(gameObject.scene);
+        if (pending != null && pending.HasPendingWagonRewardChoice)
+        {
+            EnsureWagonRewardModal().Show(pending);
+        }
     }
 
     void OnEnable()
@@ -75,6 +84,8 @@ public sealed class RelayoutRootController : MonoBehaviour
         GameEvents.RoutePlanRequested += OnRoutePlanRequested;
         GameEvents.NotebookOpenRequested += OnNotebookOpenRequested;
         GameEvents.DebtBillIssued += OnDebtBillIssued;
+        GameEvents.WagonRewardChoicesOpened += OnWagonRewardChoicesOpened;
+        GameEvents.PuzzleRunEnded += OnPuzzleRunEnded;
         if (stationActionsPresenter)
         {
             stationActionsPresenter.ReturnedHome += OnStationReturnedHome;
@@ -99,6 +110,8 @@ public sealed class RelayoutRootController : MonoBehaviour
         GameEvents.RoutePlanRequested -= OnRoutePlanRequested;
         GameEvents.NotebookOpenRequested -= OnNotebookOpenRequested;
         GameEvents.DebtBillIssued -= OnDebtBillIssued;
+        GameEvents.WagonRewardChoicesOpened -= OnWagonRewardChoicesOpened;
+        GameEvents.PuzzleRunEnded -= OnPuzzleRunEnded;
         if (stationActionsPresenter)
         {
             stationActionsPresenter.ReturnedHome -= OnStationReturnedHome;
@@ -172,6 +185,12 @@ public sealed class RelayoutRootController : MonoBehaviour
             if (oldRumorLogPanel) oldRumorLogPanel.SetActive(defaultRumorLogPanelActive);
             if (oldPuzzleWorldMap) oldPuzzleWorldMap.SetActive(defaultPuzzleWorldMapActive);
             if (oldPuzzleSynergyChart) oldPuzzleSynergyChart.SetActive(defaultPuzzleSynergyChartActive);
+        }
+
+        // 화차 선택 창이 열려 있으면 지금 보이는 캔버스로 옮겨 띄운다.
+        if (wagonRewardModal != null && wagonRewardModal.IsOpen)
+        {
+            EnsureWagonRewardModal().Show(SceneServices.For<PuzzleInventoryService>(gameObject.scene));
         }
 
         var invPresenter = SceneServices.Find<PuzzleInventoryPresenter>(gameObject.scene);
@@ -332,6 +351,45 @@ public sealed class RelayoutRootController : MonoBehaviour
 
     // 청구 회차가 열리면 빚 상환 창(시청)을 자동으로 연다(로그라이크 피벗 7단계·계획 3장:
     // 청구 회차의 턴에 도착한 역에서 납부 창이 열린다).
+    // 화차 3택 1 선택 창. 시작 보너스·청구 보상에서 열리며, 선택 전까지 출발·대기가 막힌다.
+    // 옛 배치(RelayoutSettings 꺼짐)에서도 선택을 못 하면 막히므로 배치와 상관없이 띄운다.
+    void OnWagonRewardChoicesOpened(GameEvents.WagonRewardChoiceInfo _info)
+    {
+        if (_info.session == null || SceneServices.For<PuzzleInventoryService>(gameObject.scene) != _info.session)
+        {
+            return;
+        }
+        EnsureWagonRewardModal().Show(_info.session);
+    }
+
+    // 런이 끝나면 선택 창을 남기지 않는다(결과 화면과 겹친다).
+    void OnPuzzleRunEnded(GameEvents.PuzzleRunInfo _info)
+    {
+        if (wagonRewardModal != null && _info.session == SceneServices.For<PuzzleInventoryService>(gameObject.scene))
+        {
+            wagonRewardModal.Hide();
+        }
+    }
+
+    WagonRewardModalView EnsureWagonRewardModal()
+    {
+        Transform host = RelayoutSettings.Enabled
+            ? (floatingWindowCanvas ? floatingWindowCanvas.transform : (Transform)transform)
+            : (oldGameplayLayout ? oldGameplayLayout.transform : (Transform)transform);
+        if (wagonRewardModal == null)
+        {
+            var go = new GameObject("WagonRewardModal", typeof(RectTransform));
+            go.transform.SetParent(host, false);
+            wagonRewardModal = go.AddComponent<WagonRewardModalView>();
+        }
+        else if (wagonRewardModal.transform.parent != host)
+        {
+            // 배치를 바꾸면 꺼진 캔버스에 갇히지 않도록 지금 보이는 캔버스로 옮긴다.
+            wagonRewardModal.transform.SetParent(host, false);
+        }
+        return wagonRewardModal;
+    }
+
     void OnDebtBillIssued(GameEvents.DebtBillInfo _info)
     {
         if (!RelayoutSettings.Enabled || !cityHallWindow || _info.session == null ||

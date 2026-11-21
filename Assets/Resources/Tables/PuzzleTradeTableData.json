@@ -1,9 +1,9 @@
 {
   "status": "sample",
-  "note": "시작 자금·화차 상품(기본 상품은 PuzzleTableData.cities[].wagonProductIds, 특수 상품은 saleRegionId·randomSale로 회차별 추첨, 일반 특수 진열 수는 generalSpecialWagonsPerCity, 보드 모양이 다름)·목표 잔액·영업 기간 및 이동 연출 설정. 점수는 결산 잔액이다. 증차 상한은 maxWagonCount + 평판(1당 1칸)이고 maxWagonCountCap(객차 바 슬롯 수)을 넘지 않는다. 화차 판매가는 가치(상품 price, 시작 화차 startingWagonValue) × wagonSalePercent / 100(내림)이다. 빚 상환 결산으로 전환했다(로그라이크 피벗 7단계·계획 10장): deadlineHours·targetFunds는 14일 결산의 잔여 필드로 사용하지 않는다(deadlineHours는 0 = 마감 없음). 시작 자금 startingFunds(400)와 승패 규칙은 TrainventoryDebtTableData가 원본이다. 상환·상환 도시는 없다. 도시별 거래 설정은 PuzzleTableData.cities가 원본이다. 화차 효과는 description(설명), board.zones(전용 구역: 구역 칸에는 받는 태그 화물만), freightExemptTags(운임 적재 칸 제외 태그), processId(TrainventoryWagonProcessTableData 가공)로 정한다. 화차 적합(fit): 화물이 fit.tags 중 하나를 가지면(allCargo면 모든 화물) 적합하며, 가치형(valuePercentPerTurn>0)은 정산(1턴)마다 적합 화물의 실제 가치를 기본 가치 × valuePercentPerTurn%만큼 올리고 기본 가치 × (100 + valueCapPercent)%에서 멈춘다. 사용 가능한 칸이 모두 찬 화차(만재)는 상승률에 wagonFullLoadValuePercent%를 곱한다. 폐기물과 기본 가치 0 이하 화물은 제외한다. valuePercentPerTurn이 0인 fit.tags는 표시용이다. 시작 화차(상품이 없는 기차 화차)의 적합은 startingWagonFit이다.",
+  "note": "시작 자금·화차 상품(기본 상품은 PuzzleTableData.cities[].wagonProductIds, 특수 상품은 saleRegionId·randomSale로 회차별 추첨, 일반 특수 진열 수는 generalSpecialWagonsPerCity, 보드 모양이 다름)·목표 잔액·영업 기간 및 이동 연출 설정. 점수는 결산 잔액이다. 증차 상한은 maxWagonCount + 평판(1당 1칸)이고 maxWagonCountCap(객차 바 슬롯 수)을 넘지 않는다. 화차 판매가는 가치(상품 price, 시작 화차 startingWagonValue) × wagonSalePercent / 100(내림)이다. 빚 상환 결산으로 전환했다(로그라이크 피벗 7단계·계획 10장): deadlineHours·targetFunds는 14일 결산의 잔여 필드로 사용하지 않는다(deadlineHours는 0 = 마감 없음). 시작 자금 startingFunds(400)와 승패 규칙은 TrainventoryDebtTableData가 원본이다. 상환·상환 도시는 없다. 도시별 거래 설정은 PuzzleTableData.cities가 원본이다. 화차 효과는 description(설명), board.zones(전용 구역: 구역 칸에는 받는 태그 화물만), freightExemptTags(운임 적재 칸 제외 태그), processId(TrainventoryWagonProcessTableData 가공)로 정한다. 화차 적합(fit): 화물이 fit.tags 중 하나를 가지면(allCargo면 모든 화물) 적합하며, 가치형(valuePercentPerTurn>0)은 정산(1턴)마다 적합 화물의 실제 가치를 기본 가치 × valuePercentPerTurn%만큼 올리고 기본 가치 × (100 + valueCapPercent)%에서 멈춘다. 사용 가능한 칸이 모두 찬 화차(만재)는 상승률에 wagonFullLoadValuePercent%를 곱한다. 폐기물과 기본 가치 0 이하 화물은 제외한다. valuePercentPerTurn이 0인 fit.tags는 표시용이다. 시작 화차(상품이 없는 기차 화차)의 적합은 startingWagonFit이다. 화차 효과 한 줄 문구(계획 9장): description은 \"이 화차에 실린 X는 Y\" 꼴의 한 줄로 쓴다. enablesBreeding이 true인 화차는 번식 효과 유물(계획 8장)로, 그 안에 성체 동물이 2마리 이상이면 인접 조건 없이 4턴마다 송아지 1마리를 같은 화차 빈칸에 태운다(자리가 없으면 다음 턴에 다시 확인). 번식 시간·품목은 PuzzleSynergyTableData.animals가 원본이다. rewardWagonProductIds는 시작 보너스·청구 보상 3택 1에서 중복 없이 뽑는 특수·가공 화차 풀(계획 9장)이다. 최대 객차는 maxWagonCount(3) + 평판이며 maxWagonCountCap(6)을 넘지 않는다(계획 8장 U19).",
   "startingFunds": 400,
-  "maxWagonCount": 4,
-  "maxWagonCountCap": 8,
+  "maxWagonCount": 3,
+  "maxWagonCountCap": 6,
   "wagonRefrigerationCost": 120,
   "startingWagonValue": 80,
   "startingWagonFit": {
@@ -26,7 +26,7 @@
         "blockedCells": [],
         "startingPlacements": []
       },
-      "description": "첫 구매용 5×4 화차\n특수 기능 없음"
+      "description": "이 화차에는 특별한 효과가 없다"
     },
     {
       "id": "hopper",
@@ -34,7 +34,7 @@
       "displayName": "광석 호퍼",
       "price": 200,
       "board": {
-        "width": 6,
+        "width": 7,
         "height": 7,
         "blockedCells": [],
         "zones": [
@@ -43,7 +43,7 @@
             "displayName": "광석·금속 칸",
             "x": 0,
             "y": 0,
-            "width": 6,
+            "width": 7,
             "height": 7,
             "allowedTags": [
               "Ore",
@@ -53,7 +53,7 @@
         ],
         "startingPlacements": []
       },
-      "description": "광석·금속 전용\n넓은 적재 공간\n적합(광석·금속): 턴마다 가치 +5%(최대 +50%)",
+      "description": "이 화차에 실린 광석·금속은 턴마다 가치가 +5%씩 올라 최대 +50%가 된다",
       "fit": {
         "tags": [
           "Ore",
@@ -70,12 +70,12 @@
       "displayName": "장물 평판 화차",
       "price": 350,
       "board": {
-        "width": 4,
+        "width": 5,
         "height": 7,
         "blockedCells": [],
         "startingPlacements": []
       },
-      "description": "목재·기계 화물의 운임 적재 칸 수 제외",
+      "description": "이 화차에 실린 목재·기계는 운임 적재 칸 수에서 빠진다",
       "freightExemptTags": [
         "Wood",
         "Machinery"
@@ -95,12 +95,12 @@
       "displayName": "일반 화차",
       "price": 300,
       "board": {
-        "width": 5,
+        "width": 6,
         "height": 5,
         "blockedCells": [],
         "startingPlacements": []
       },
-      "description": "특수 기능 없음\n적합(모든 화물): 턴마다 가치 +2%(최대 +20%)",
+      "description": "이 화차에 실린 모든 화물은 턴마다 가치가 +2%씩 올라 최대 +20%가 된다",
       "fit": {
         "tags": [],
         "allCargo": true,
@@ -120,7 +120,7 @@
         "blockedCells": [],
         "startingPlacements": []
       },
-      "description": "냉장: 같은 객차 신선 화물의 유통기한 소모 감소",
+      "description": "이 화차에 실린 신선 화물은 유통기한 소모가 절반으로 줄어든다",
       "fit": {
         "tags": [
           "Food"
@@ -136,17 +136,17 @@
       "displayName": "가축 화차",
       "price": 330,
       "board": {
-        "width": 4,
+        "width": 5,
         "height": 7,
         "blockedCells": [],
         "zones": [
           {
             "id": "waste",
             "displayName": "똥 전용칸",
-            "x": 0,
+            "x": 4,
             "y": 0,
-            "width": 4,
-            "height": 1,
+            "width": 1,
+            "height": 7,
             "allowedTags": [
               "Waste"
             ]
@@ -154,7 +154,7 @@
         ],
         "startingPlacements": []
       },
-      "description": "아래쪽 1행 4칸: 똥 전용\n배설된 똥은 전용칸에 우선 배치",
+      "description": "이 화차에 실린 소가 2마리 이상이면 4턴마다 송아지 1마리가 빈칸에 태어나고, 똥은 오른쪽 1열 전용칸에 우선 놓인다",
       "fit": {
         "tags": [
           "Animal"
@@ -162,7 +162,8 @@
         "allCargo": false,
         "valuePercentPerTurn": 0,
         "valueCapPercent": 0
-      }
+      },
+      "enablesBreeding": true
     },
     {
       "id": "granary",
@@ -188,7 +189,7 @@
         ],
         "startingPlacements": []
       },
-      "description": "화물 전용\n적합(화물): 턴마다 가치 +5%(최대 +50%)",
+      "description": "이 화차에 실린 화물(Cargo)은 턴마다 가치가 +5%씩 올라 최대 +50%가 된다",
       "fit": {
         "tags": [
           "Cargo"
@@ -205,12 +206,12 @@
       "price": 420,
       "modificationId": "refrigeration",
       "board": {
-        "width": 5,
+        "width": 6,
         "height": 5,
         "blockedCells": [],
         "startingPlacements": []
       },
-      "description": "냉장: 같은 객차 신선 화물의 유통기한 소모 감소",
+      "description": "이 화차에 실린 음식은 유통기한 소모가 절반으로 줄어든다",
       "fit": {
         "tags": [
           "Food"
@@ -225,12 +226,12 @@
       "displayName": "대형 유개 화차",
       "price": 540,
       "board": {
-        "width": 5,
-        "height": 9,
+        "width": 6,
+        "height": 8,
         "blockedCells": [],
         "startingPlacements": []
       },
-      "description": "최대 적재 칸 수\n특수 기능 없음\n적합(모든 화물): 턴마다 가치 +2%(최대 +20%)",
+      "description": "이 화차에 실린 모든 화물은 턴마다 가치가 +2%씩 올라 최대 +20%가 된다",
       "fit": {
         "tags": [],
         "allCargo": true,
@@ -243,32 +244,23 @@
       "saleRegionId": "region.farm",
       "displayName": "텃밭 화차",
       "price": 360,
-      "description": "곡물 4×4칸·똥 1열 전용\n텃밭: 곡물 1 + 똥 1 → 곡물 3(2턴, 자동 반복)",
+      "description": "이 화차의 텃밭 3×3에서 곡물 1·물 1·똥 1을 묶어 2턴 뒤 그 자리에 곡물 3개를 심는다(동시 3세트)",
       "processId": "process.garden",
       "board": {
-        "width": 5,
-        "height": 4,
+        "width": 6,
+        "height": 5,
         "blockedCells": [],
         "zones": [
           {
-            "id": "grain",
-            "displayName": "곡물 칸",
+            "id": "garden",
+            "displayName": "텃밭 구역",
             "x": 0,
             "y": 0,
-            "width": 4,
-            "height": 4,
+            "width": 3,
+            "height": 3,
             "allowedTags": [
-              "Grain"
-            ]
-          },
-          {
-            "id": "waste",
-            "displayName": "똥 칸",
-            "x": 4,
-            "y": 0,
-            "width": 1,
-            "height": 4,
-            "allowedTags": [
+              "Grain",
+              "Water",
               "Waste"
             ]
           }
@@ -278,6 +270,7 @@
       "fit": {
         "tags": [
           "Grain",
+          "Water",
           "Waste"
         ],
         "allCargo": false,
@@ -290,11 +283,11 @@
       "saleRegionId": "region.industry",
       "displayName": "제련 화차",
       "price": 450,
-      "description": "나무 5×2·광석 조각 3×3·금속 전용\n제련: 나무 1칸 + 광석 조각 2 → 금속 주괴 3(15턴, 자동 반복)",
+      "description": "이 화차에서 나무 1칸과 광석 조각 2개로 3턴 뒤 금속 주괴 3개를 제련한다",
       "processId": "process.smelt",
       "board": {
         "width": 7,
-        "height": 5,
+        "height": 6,
         "blockedCells": [],
         "zones": [
           {
@@ -302,7 +295,7 @@
             "displayName": "나무 칸",
             "x": 0,
             "y": 0,
-            "width": 5,
+            "width": 4,
             "height": 2,
             "allowedTags": [
               "Wood"
@@ -314,7 +307,7 @@
             "x": 0,
             "y": 2,
             "width": 3,
-            "height": 3,
+            "height": 4,
             "allowedTags": [
               "Ore"
             ],
@@ -323,9 +316,9 @@
           {
             "id": "metalSide",
             "displayName": "금속 칸",
-            "x": 5,
+            "x": 4,
             "y": 0,
-            "width": 2,
+            "width": 3,
             "height": 2,
             "allowedTags": [
               "Metal"
@@ -337,7 +330,7 @@
             "x": 3,
             "y": 2,
             "width": 4,
-            "height": 3,
+            "height": 4,
             "allowedTags": [
               "Metal"
             ]
@@ -361,11 +354,11 @@
       "saleRegionId": "region.mine",
       "displayName": "분쇄 화차",
       "price": 300,
-      "description": "광석 전용\n분쇄: 여러 칸 광석 → 칸 수만큼 1칸 광석 조각(칸당 2턴, 자동 반복)",
+      "description": "이 화차에서 여러 칸 광석을 칸당 1턴에 광석 조각으로 분쇄한다",
       "processId": "process.crush",
       "board": {
         "width": 5,
-        "height": 4,
+        "height": 5,
         "blockedCells": [],
         "zones": [
           {
@@ -374,7 +367,7 @@
             "x": 0,
             "y": 0,
             "width": 5,
-            "height": 4,
+            "height": 5,
             "allowedTags": [
               "Ore"
             ]
@@ -392,10 +385,33 @@
       }
     },
     {
+      "id": "salting",
+      "randomSale": true,
+      "displayName": "염장 화차",
+      "price": 340,
+      "description": "이 화차에서 소금 1개로 물고기 1개를 2턴 뒤 절인 물고기로 바꾼다",
+      "processId": "process.salting",
+      "board": {
+        "width": 5,
+        "height": 5,
+        "blockedCells": [],
+        "startingPlacements": []
+      },
+      "fit": {
+        "tags": [
+          "Fish",
+          "Salt"
+        ],
+        "allCargo": false,
+        "valuePercentPerTurn": 0,
+        "valueCapPercent": 0
+      }
+    },
+    {
       "id": "questReward.4",
       "displayName": "4칸 보상 화차",
       "price": 40,
-      "description": "의뢰 보상용 2×2 화차\n특수 기능 없음\n보상 산정 가치: 40원",
+      "description": "의뢰 보상용 2×2 화차(산정 가치 40원)",
       "board": {
         "width": 2,
         "height": 2,
@@ -407,7 +423,7 @@
       "id": "questReward.6",
       "displayName": "6칸 보상 화차",
       "price": 60,
-      "description": "의뢰 보상용 3×2 화차\n특수 기능 없음\n보상 산정 가치: 60원",
+      "description": "의뢰 보상용 3×2 화차(산정 가치 60원)",
       "board": {
         "width": 3,
         "height": 2,
@@ -419,7 +435,7 @@
       "id": "questReward.8",
       "displayName": "8칸 보상 화차",
       "price": 80,
-      "description": "의뢰 보상용 4×2 화차\n특수 기능 없음\n보상 산정 가치: 80원",
+      "description": "의뢰 보상용 4×2 화차(산정 가치 80원)",
       "board": {
         "width": 4,
         "height": 2,
@@ -431,7 +447,7 @@
       "id": "questReward.10",
       "displayName": "10칸 보상 화차",
       "price": 100,
-      "description": "의뢰 보상용 5×2 화차\n특수 기능 없음\n보상 산정 가치: 100원",
+      "description": "의뢰 보상용 5×2 화차(산정 가치 100원)",
       "board": {
         "width": 5,
         "height": 2,
@@ -444,5 +460,16 @@
   "targetFunds": 1500,
   "deadlineHours": 0,
   "travelEffectSeconds": 1.25,
-  "travelArrivalHoldSeconds": 0.35
+  "travelArrivalHoldSeconds": 0.35,
+  "rewardWagonProductIds": [
+    "granary",
+    "hopper",
+    "refrigerated",
+    "flatbed",
+    "livestock",
+    "garden",
+    "crusher",
+    "smelter",
+    "salting"
+  ]
 }

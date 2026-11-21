@@ -374,6 +374,8 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         currentHoveredInstanceId = null;
         isMapOpen = false;
         HasActiveDrag = false;
+        // 꺼지는 중에 드래그가 남아 있으면 화차 창 강조를 풀어 둔다(다 켜질 때 창이 살아 있을 수 있다).
+        RefreshWagonFitHighlights(null);
         pendingSettlementValue = null;
         pendingFreshnessLossValue = null;
         GameEvents.CityArrived -= OnCityArrived;
@@ -1048,6 +1050,7 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
 
         drag = new PuzzleInventoryDrag(placement, cell);
         HasActiveDrag = true;
+        RefreshWagonFitHighlights(drag.Definition);
         sourceView.ShowOriginalOutline(drag.OriginalPose);
         cityView.ShowTradeStatus(string.Empty);
         pointerPosition = position;
@@ -1189,6 +1192,27 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         }
         _destination = sourceIsTrain ? otherBoard : session.Train;
         return true;
+    }
+
+    // 드래그 중인 화물의 적합 태그를 받은 화차 창을 강조한다(8단계·계획 9장).
+    // 모든 화물을 같은 값으로 받는 일반 화차(allCargo)는 늘 해당하므로 강조에서 뺀다.
+    void RefreshWagonFitHighlights(PuzzleItemDefinition _definition)
+    {
+        if (!UseMultiTrainWindows || trainWindowManager.Windows == null)
+        {
+            return;
+        }
+        foreach (var trainWindow in trainWindowManager.Windows)
+        {
+            if (!trainWindow)
+            {
+                continue;
+            }
+            var fit = trainWindow.isActiveAndEnabled ? trainWindow.BoundWagon?.Fit : null;
+            bool fits = _definition != null && fit != null && !fit.allCargo &&
+                PuzzleInventoryValuation.Fits(fit, _definition);
+            trainWindow.SetFitHighlight(fits);
+        }
     }
 
     // 창 안의 거래·적재 가능한 보드. 화차 창은 그 화차, 시장 창은 시장(입장 중일 때), 작업장 창은 열린 작업장 보드.
@@ -2429,6 +2453,7 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
 
         drag = null;
         HasActiveDrag = false;
+        RefreshWagonFitHighlights(null);
         SetDragView(null);
         if (hadHoveredWagon)
         {
@@ -2581,7 +2606,9 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
             var process = session.WagonProcessOf(wagon);
             if (process != null)
             {
-                effects.Add(Presentation.WagonProcessStatus(process, session.CurrentWagonProcess(wagon)));
+                // 텃밭처럼 여러 세트를 동시에 돌리는 가공은 진행 중인 세트 수를 함께 보인다.
+                effects.Add(Presentation.WagonProcessStatus(process, session.CurrentWagonProcess(wagon),
+                    session.LiveWagonProcesses(wagon).Count));
             }
             wagonEffectsLabel.text = string.Join(" · ", effects);
             wagonEffectsLabel.gameObject.SetActive(effects.Count > 0);
@@ -2696,10 +2723,17 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         string name = wagon.WagonProduct?.displayName ?? wagon.DisplayName ?? "일반 화차";
         wagonTooltipStats.Clear();
         wagonTooltipStats.Add(("적재", $"{wagon.OccupiedCells} / {wagon.UsableCellCount}칸"));
+        // 8단계: 이 화차가 받는 적합 태그를 한 줄로 보인다(드래그 강조와 같은 근거).
+        string fitTags = Presentation.WagonFitTags(wagon.WagonProduct?.fit);
+        if (!string.IsNullOrEmpty(fitTags))
+        {
+            wagonTooltipStats.Add(("적합", fitTags));
+        }
         wagonTooltipStats.Add(("판매가", Presentation.WagonSaleAmount(wagon.WagonSalePrice)));
         if (session.WagonProcessOf(wagon) is { } process)
         {
-            wagonTooltipStats.Add(("가공", Presentation.WagonProcessStatus(process, session.CurrentWagonProcess(wagon))));
+            wagonTooltipStats.Add(("가공", Presentation.WagonProcessStatus(process, session.CurrentWagonProcess(wagon),
+                session.LiveWagonProcesses(wagon).Count)));
         }
 
         wagonTooltipEffects.Clear();
