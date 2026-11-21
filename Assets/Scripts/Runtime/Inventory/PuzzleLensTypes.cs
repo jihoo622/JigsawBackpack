@@ -74,13 +74,13 @@ internal enum PuzzleLensLevel
     Unknown
 }
 
-// 렌즈 탭 순서. View의 탭 버튼 인덱스와 같다.
-// 5단계에서 현재 · 이웃 · 방문 세 갈래로 단순화했다. 소문은 수첩 소문 기록이 맡고, 렌즈에서는 목록의 한 줄 정보로만 남긴다.
+// 렌즈 탭 순서. View의 탭 버튼 인덱스와 같다(0: 현재, 1: 방문·이웃, 2: 소문).
 internal enum PuzzleLensTab
 {
     Current = 0,
-    Neighbor = 1,
-    Visited = 2
+    Visited = 1,
+    Rumor = 2,
+    Neighbor = 3
 }
 
 // 행선지 한 곳의 공개 정보. 수준별로 채우는 필드가 다르다(계획 §7·5단계 정보 공개).

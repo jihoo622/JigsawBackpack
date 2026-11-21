@@ -7,10 +7,8 @@ using System.Collections.Generic;
 // 통과역 도착은 방문 기록·의뢰 완료·CityArrived를 하지 않고, 통과역에서 출발할 때 시장을 재생성하지 않는다.
 public sealed partial class PuzzleInventoryService
 {
-    // 로그라이크 피벗 2단계(Docs/로그라이크 덱빌딩 피벗 계획.md 10장·12장): 경로 계획·자동 이동을 끈다.
-    // 지도 진입 경로(UI)에서만 보고 세션 규칙과 데이터는 그대로 둔다.
-    // 현재 역과 직접 연결된 이웃 역으로의 1칸(1턴) 이동은 Travel로 계속 동작한다. 코드·프리팹 삭제는 VS 정리 단계(11장).
-    internal static bool RoutePlanningEnabled => false;
+    // 경로 계획·자동 이동 활성(사용자 확정: 소문·의뢰 동선 설계 편의 기능).
+    internal static bool RoutePlanningEnabled => true;
 
     // 현재 예약된 경로 계획. 없으면 null. 바뀔 때마다 GameEvents.RaiseRoutePlanChanged.
     internal PuzzleRoutePlan RoutePlan { get; private set; }

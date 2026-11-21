@@ -158,6 +158,7 @@ public sealed class PuzzleMapView : PanelBase
     // 간선하나: 양쪽 역 id와 직선 이미지. 마우스를 얹은 간선과 현재 역 강조는 이 이미지의 색으로 나타낸다.
     readonly List<HexEdge> hexEdges = new List<HexEdge>();
     readonly Dictionary<string, Image> hexPlates = new Dictionary<string, Image>(StringComparer.Ordinal);
+    readonly HashSet<Image> highlightedHexPathEdges = new HashSet<Image>();
     Image highlightedHexEdge;
 
     [Header("Map Viewport Padding")]
@@ -397,6 +398,7 @@ public sealed class PuzzleMapView : PanelBase
         hexEdgeLayer = null;
         hexEdges.Clear();
         hexPlates.Clear();
+        highlightedHexPathEdges.Clear();
         layoutNodes = null;
     }
 
@@ -555,7 +557,7 @@ public sealed class PuzzleMapView : PanelBase
             edge.BaseColor = traveled && tables.HasCity(edge.FromCityId)
                 ? Presentation.PuzzleMapLineColor(tables.CityPrice(edge.FromCityId).regionId)
                 : Presentation.PuzzleMapUntraveledTrack;
-            if (edge.Line != highlightedHexEdge)
+            if (edge.Line != highlightedHexEdge && !highlightedHexPathEdges.Contains(edge.Line))
             {
                 edge.Line.color = edge.BaseColor;
             }
@@ -1469,7 +1471,9 @@ public sealed class PuzzleMapView : PanelBase
                 {
                     if (edge.Line == highlightedHexEdge)
                     {
-                        edge.Line.color = edge.BaseColor;
+                        edge.Line.color = highlightedHexPathEdges.Contains(edge.Line)
+                            ? Presentation.PuzzleMapCurrent
+                            : edge.BaseColor;
                     }
                 }
                 highlightedHexEdge = null;
@@ -1505,13 +1509,36 @@ public sealed class PuzzleMapView : PanelBase
     internal void HighlightPath(IReadOnlyList<string> _cities)
     {
         ClearPathHighlight();
-        if (_cities == null || _cities.Count < 2 || routeTimes == null)
+        if (_cities == null || _cities.Count < 2)
         {
             ApplyTrackOrder();
             return;
         }
 
         Color highlightColor = Presentation.PuzzleMapCurrent;
+        if (hexMapActive)
+        {
+            for (int c = 0; c < _cities.Count - 1; c++)
+            {
+                string cityA = _cities[c];
+                string cityB = _cities[c + 1];
+                foreach (var edge in hexEdges)
+                {
+                    if (edge.Line && edge.Connects(cityA, cityB))
+                    {
+                        highlightedHexPathEdges.Add(edge.Line);
+                        edge.Line.color = highlightColor;
+                        break;
+                    }
+                }
+            }
+            return;
+        }
+        if (routeTimes == null)
+        {
+            ApplyTrackOrder();
+            return;
+        }
         for (int c = 0; c < _cities.Count - 1; c++)
         {
             string cityA = _cities[c];
@@ -1817,6 +1844,21 @@ public sealed class PuzzleMapView : PanelBase
 
     internal void ClearPathHighlight()
     {
+        if (hexMapActive)
+        {
+            if (highlightedHexPathEdges.Count > 0)
+            {
+                foreach (var edge in hexEdges)
+                {
+                    if (edge.Line && highlightedHexPathEdges.Contains(edge.Line) && edge.Line != highlightedHexEdge)
+                    {
+                        edge.Line.color = edge.BaseColor;
+                    }
+                }
+                highlightedHexPathEdges.Clear();
+            }
+            return;
+        }
         if (highlightedPathIndices.Count == 0)
         {
             ApplyTrackOrder();

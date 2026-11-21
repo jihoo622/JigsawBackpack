@@ -283,7 +283,10 @@ public sealed partial class PuzzleInventoryPresenter
         {
             return JoinLensLines(lensTrade, JoinLensLines(lensSpotText, lensRankingText));
         }
-        // 이웃 탭은 지금 역에서 간선 하나로 닿는 역, 방문 탭은 가 본 역을 보여 준다(5단계 렌즈 단순화).
+        if (lensTab == PuzzleLensTab.Rumor)
+        {
+            return Presentation.RouteLensRumors(session.LensRumors(lensDefinition), session.ElapsedTime);
+        }
         return Presentation.RouteLensDestinations(
             lensTab == PuzzleLensTab.Neighbor
                 ? session.LensDestinations(lensDefinition, lensValue, lensItemOnTrain)

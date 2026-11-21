@@ -1183,6 +1183,7 @@ public static partial class Presentation
         {
             PuzzleLensTab.Neighbor => BasicData.Text("presentation.inventory.routeLensTabNeighbor"),
             PuzzleLensTab.Visited => BasicData.Text("presentation.inventory.routeLensTabVisited"),
+            PuzzleLensTab.Rumor => BasicData.Text("presentation.inventory.routeLensTabRumor"),
             _ => BasicData.Text("presentation.inventory.routeLensTabCurrent"),
         };
     }
@@ -1258,7 +1259,32 @@ public static partial class Presentation
         return mark + " " + RouteLensSignedAmount(_delta);
     }
 
-    // 행선지 목록을 한 줄씩 그린다. 소문 도시간 별도 탭은 5단계에서 없앴고, 소문 문구는 각 행의 공개 정보로 섞여 들어간다.
+    internal static string RouteLensRumors(IReadOnlyList<PuzzleInventoryService.TavernRumor> _rumors, long _elapsedHours)
+    {
+        if (_rumors == null || _rumors.Count == 0)
+        {
+            return BasicData.Text("presentation.inventory.routeLensNoRumor");
+        }
+        var lines = new List<string>();
+        foreach (var rumor in _rumors)
+        {
+            long hoursAgo = _elapsedHours - rumor.RecordedHours;
+            var parts = new List<string>
+            {
+                TavernRumorMessage(rumor),
+                BasicData.Format("presentation.inventory.routeLensRumorHours", hoursAgo)
+            };
+            if (hoursAgo >= TableManager.Instance.PuzzleRumor.refreshHours)
+            {
+                parts.Add(BasicData.Text("presentation.inventory.routeLensRumorStale"));
+            }
+            lines.Add(BasicData.Format("presentation.rumorLog.entry", GameTimestamp(rumor.RecordedHours),
+                CityLink(rumor.SourceCityId), string.Join(" · ", parts)));
+        }
+        return string.Join(BasicData.Text("presentation.rumorLog.separator"), lines);
+    }
+
+    // 행선지 목록을 한 줄씩 그린다.
     // 현재 탭 목록은 비운다. 현재 도시 견적은 TradeStatus가 맡는다.
     internal static string RouteLensDestinations(IReadOnlyList<PuzzleLensDestination> _list, PuzzleLensTab _tab)
     {
@@ -1386,6 +1412,7 @@ public static partial class Presentation
         {
             PuzzleLensTab.Neighbor => BasicData.Text("presentation.inventory.routeLensFootnoteNeighbor"),
             PuzzleLensTab.Visited => BasicData.Text("presentation.inventory.routeLensFootnoteVisited"),
+            PuzzleLensTab.Rumor => BasicData.Text("presentation.inventory.routeLensFootnoteRumor"),
             _ => BasicData.Text("presentation.inventory.routeLensFootnoteCurrent"),
         };
     }

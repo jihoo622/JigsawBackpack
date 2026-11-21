@@ -78,7 +78,21 @@ public sealed partial class PuzzleInventoryService
         return new PuzzlePlacementRanking(_destination, _clockwiseTurns, top, validCount, watch.Elapsed.TotalMilliseconds);
     }
 
-    // 5단계 렌즈 단순화: 소문 전용 탭은 없앴다. 소문은 목록 한 줄의 RumorMessage와 수첩 소문 기록으로 보인다.
+    // 소문 탭은 위치·방문 여부와 무관하게 실제 들은 기록에서 이 화물과 관련된 내용을 읽는다.
+    internal IReadOnlyList<TavernRumor> LensRumors(PuzzleItemDefinition _definition)
+    {
+        if (_definition == null)
+        {
+            return Array.Empty<TavernRumor>();
+        }
+        return tavernRumors.Where(_rumor => MatchesLensRumor(_rumor, _definition))
+            .OrderByDescending(_rumor => _rumor.RecordedHours)
+            .ThenBy(_rumor => _rumor.TargetCityId, StringComparer.Ordinal)
+            .ThenBy(_rumor => _rumor.SourceCityId, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    // 방문·이웃 탭: 가 본 역과 현재 역의 이웃 역(시세를 아는 역)을 최단 경로 운임·턴과 함께 보여 준다.
     internal IReadOnlyList<PuzzleLensDestination> LensVisitedDestinations(PuzzleItemDefinition _definition, decimal _value,
         bool _itemAlreadyOnTrain)
     {
@@ -92,7 +106,11 @@ public sealed partial class PuzzleInventoryService
         var destinations = new List<PuzzleLensDestination>();
         foreach (var city in tables.Cities)
         {
-            if (!HasVisitedCity(city.id) || string.Equals(city.id, currentCityId, StringComparison.Ordinal))
+            if (string.Equals(city.id, currentCityId, StringComparison.Ordinal))
+            {
+                continue;
+            }
+            if (!HasVisitedCity(city.id) && !IsCityNeighbor(city.id))
             {
                 continue;
             }
@@ -104,11 +122,12 @@ public sealed partial class PuzzleInventoryService
                     quote.EstimatedCost, true));
                 continue;
             }
-            // 이동은 간선 하나로만 한다. 이웃이 아닌 방문 역은 견적만 보이고 운임·턴은 비운다(5단계 렌즈 단순화).
-            bool adjacent = tables.TryGetRoute(currentCityId, city.id, out var route);
-            destinations.Add(BuildLensDestination(city, _definition, _value, adjacent ? 1 : 0,
-                adjacent ? tables.PuzzleTime.travelTurns : (long?)null,
-                adjacent ? LensRouteFare(route, freightCells) : null, false));
+            var path = PuzzleRoutePlanner.FindFastestPath(tables, currentCityId, city.id,
+                _route => IsRouteKnown(_route.fromCityId, _route.toCityId));
+            int legs = path != null ? path.Count - 1 : 0;
+            long? travelTurns = path != null ? legs * (long)tables.PuzzleTime.travelTurns : (long?)null;
+            destinations.Add(BuildLensDestination(city, _definition, _value, legs, travelTurns,
+                LensRoutePathFare(path, freightCells), false));
         }
 
         return destinations.OrderByDescending(_destination => _destination.Planned)
@@ -116,6 +135,26 @@ public sealed partial class PuzzleInventoryService
             .ThenByDescending(_destination => _destination.Quote ?? long.MinValue)
             .ThenBy(_destination => _destination.CityId, StringComparer.Ordinal)
             .ToArray();
+    }
+
+    long? LensRoutePathFare(IReadOnlyList<string> _path, int _freightCells)
+    {
+        if (_path == null || _path.Count < 2)
+        {
+            return null;
+        }
+        long total = 0;
+        for (int i = 0; i < _path.Count - 1; i++)
+        {
+            if (!tables.TryGetRoute(_path[i], _path[i + 1], out var route) ||
+                !TryTravelCost(route.cost, route.distance, tables.PuzzleRoute.costPerDistance, _freightCells,
+                    tables.PuzzleRoute.costPerCell, out long legCost, out _))
+            {
+                return null;
+            }
+            total = checked(total + legCost);
+        }
+        return total;
     }
 
     // 간선하나의 운임. 적재 칸을 넣어 실제 차감액 기준으로 계산한다.

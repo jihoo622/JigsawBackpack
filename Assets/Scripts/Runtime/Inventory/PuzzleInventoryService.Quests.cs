@@ -134,15 +134,20 @@ public sealed partial class PuzzleInventoryService
             }
             roll -= candidate.Template.weight;
         }
-        string targetCityId = selected.Cities[questRandom.Next(selected.Cities.Count)];
+        // 깊은 곳(높은 뎁스)과 아직 방문하지 않은 미개척 역으로 탐험을 유도하도록 목적지 가중치를 부여한다.
+        string targetCityId = PickPioneerQuestCity(selected.Cities);
         var pieceIds = selected.Template.pieceIds.OrderBy(_id => _id, StringComparer.Ordinal).ToArray();
         var piece = definitions[pieceIds[questRandom.Next(pieceIds.Length)]];
 
         // 3. 보상·기한·보증금을 테이블 계수로 계산한다.
         // 보상·후보 범위는 노선 거리, 기한은 최단 이동 턴 × deadlinePercent(턴으로 올림) + 여유 시간이다.
+        // 깊은 뎁스 개척 보상으로 목적지 뎁스에 비례한 보너스를 더한다.
         long travelDistance = _distances[targetCityId];
         long travelTurns = _turns[targetCityId];
-        long reward = checked(selected.Template.baseReward + (long)selected.Template.rewardPerCellDistance * piece.Cells.Count * travelDistance);
+        int targetDepth = CityDepthOf(targetCityId);
+        long depthBonus = selected.Template.baseReward > 0 ? targetDepth * 8L : 0L;
+        long reward = checked(selected.Template.baseReward + depthBonus +
+            (long)selected.Template.rewardPerCellDistance * piece.Cells.Count * travelDistance);
         long deadlineHours = checked(PuzzleTimeManager.HoursOf((travelTurns * selected.Template.deadlinePercent + 99) / 100) +
             selected.Template.deadlineExtraHours);
         // 4. 완료 때 경험치를 받을 숙련 태그 하나와 경험치(보상 × 비율)를 정해 의뢰에 보여 준다.
@@ -157,6 +162,32 @@ public sealed partial class PuzzleInventoryService
         _offer = new TrainventoryQuestOffer(selected.Template.id, piece.Id, CurrentCityId, targetCityId, penalty.id,
             travelTurns, reward, deposit, deadlineHours, proficiencyTag, proficiencyXp, selected.Template.rewardWagonProductId);
         return true;
+    }
+
+    // 미방문 역(×2)과 깊은 뎁스(1 + depth×2)에 높은 가중치를 주어 안개 깊은 곳으로 개척을 유도한다.
+    string PickPioneerQuestCity(List<string> _cities)
+    {
+        int totalWeight = 0;
+        var weights = new int[_cities.Count];
+        for (int i = 0; i < _cities.Count; i++)
+        {
+            string cityId = _cities[i];
+            int depth = Math.Max(1, CityDepthOf(cityId));
+            int unvisitedMultiplier = HasVisitedCity(cityId) ? 1 : 2;
+            int w = (1 + depth * 2) * unvisitedMultiplier;
+            weights[i] = w;
+            totalWeight += w;
+        }
+        int pick = questRandom.Next(Math.Max(1, totalWeight));
+        for (int i = 0; i < _cities.Count; i++)
+        {
+            if (pick < weights[i])
+            {
+                return _cities[i];
+            }
+            pick -= weights[i];
+        }
+        return _cities[0];
     }
 
     // 의뢰 틀의 후보 → 화물의 생산 태그 → 목적지 지역의 생산 태그 → 전체 숙련 태그 순으로 첫 후보 묶음에서 하나를 고른다.
