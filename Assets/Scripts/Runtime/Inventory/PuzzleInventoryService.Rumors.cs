@@ -99,7 +99,9 @@ public sealed partial class PuzzleInventoryService
     void CollectPreferenceCandidates(List<PuzzleRumorCandidate> _candidates)
     {
         var firstPreference = tables.PuzzleRumor.firstPreference;
-        if (firstPreference == null || CityMoveCount != 0 || tavernRumors.Count > 0)
+        // 런마다 지도가 달라지므로(피벗 4단계) 지정 역이 이번 런에 없으면 선호 소문을 만들지 않는다.
+        if (firstPreference == null || !tables.HasCity(firstPreference.cityId) ||
+            CityMoveCount != 0 || tavernRumors.Count > 0)
         {
             return;
         }

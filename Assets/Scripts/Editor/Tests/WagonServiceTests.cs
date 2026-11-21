@@ -16,7 +16,23 @@ namespace Tests.Relayout
             service = host.AddComponent<PuzzleInventoryService>();
             R.Call(service, "UseStockSeed", 12345);
             R.Call(service, "Initialize");
+            // 런 생성(피벗 4단계)으로 시작 역은 시장만 있는 일반역이다. 화차 상품을 다루려면 화차고역으로 이동한다.
+            TravelToWagonShopStation();
             R.Set(service, "Funds", 5000L);
+        }
+
+        void TravelToWagonShopStation()
+        {
+            var stationTypes = R.Get<System.Collections.Generic.IReadOnlyDictionary<string, string>>(
+                service, "RunStationTypeOf");
+            var wagonShopTypeIds = TableManager.Instance.RunStationTypes
+                .Where(_type => _type != null && _type.wagonShopStock)
+                .Select(_type => _type.id)
+                .ToHashSet(System.StringComparer.Ordinal);
+            string target = stationTypes.First(_pair => wagonShopTypeIds.Contains(_pair.Value)).Key;
+            var result = R.Call(service, "Travel", target);
+            Assert.AreEqual("None", R.Get(result, "Failure").ToString(),
+                $"화차고역({target})으로 이동하지 못했습니다.");
         }
 
         [TearDown]

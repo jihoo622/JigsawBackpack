@@ -25,6 +25,20 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
     System.Random wagonShopRandom = new System.Random();
     readonly Dictionary<string, IReadOnlyList<PuzzleWagonProductData>> wagonShops = new(StringComparer.Ordinal);
 
+    // 런 생성 결과(피벗 4단계). 같은 RunSeed면 같은 지도·역 타입·가격 보정·화차 진열이 나온다(재현·검증용).
+    public int RunSeed { get; private set; }
+    // 역 id → 역 타입 id(런 동안 고정). 5단계 지도 UI의 역 타입 표식이 읽는다.
+    internal IReadOnlyDictionary<string, string> RunStationTypeOf { get; private set; } =
+        new Dictionary<string, string>(StringComparer.Ordinal);
+    // 역 id → 시작 역에서의 최단 간선 수(뎁스, 런 동안 고정).
+    internal IReadOnlyDictionary<string, int> RunDepths { get; private set; } =
+        new Dictionary<string, int>(StringComparer.Ordinal);
+    // 역 id → 태그 → 가격 보정(%p). 구매·판매에 같은 값을 더하며 런 동안 고정이다(6장).
+    internal IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>> RunTagPriceOffsets { get; private set; } =
+        new Dictionary<string, IReadOnlyDictionary<string, int>>(StringComparer.Ordinal);
+    // UseStockSeed가 지정한 분석용 시드. 지정되면 런 생성도 같은 시드를 쓴다.
+    int? requestedStockSeed;
+
     internal readonly struct TavernRumor
     {
         public readonly PuzzleRumorKind Kind;
@@ -557,22 +571,48 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
     internal long MarketCapacity { get; private set; }
     internal IReadOnlyCollection<PuzzleItemDefinition> ItemDefinitions { get; private set; }
 
-    // 경제 분석이 같은 시장 재고를 재현할 때 Initialize 전에 호출한다.
+    // 경제 분석이 같은 시장 재고를 재현할 때 Initialize 전에 호출한다. 지정한 시드는 런 생성에도 쓰인다.
     internal void UseStockSeed(int _seed)
     {
+        requestedStockSeed = _seed;
         stockRandom = new System.Random(_seed);
         questRandom = new System.Random(_seed);
         wagonShopRandom = new System.Random(_seed);
     }
 
-    internal void Initialize()
+    public void Initialize()
+    {
+        InitializeRun(null);
+    }
+
+    /// <summary>시드를 지정해 새 런을 시작한다. 같은 시드면 같은 지도·역 타입·가격·진열이 나온다(재현·검증용).</summary>
+    public void Initialize(int _seed)
+    {
+        InitializeRun(_seed);
+    }
+
+    // 매 런 시드로 육각 지도·지역·역 타입·가격 보정·화차 진열을 만들고(계획 4장 흐름 1),
+    // 그 결과를 런 전용 테이블 세트로 만들어 전역 테이블을 갈아끼운다. 옛 UI·표시 계층도 같은 데이터를 읽는다.
+    void InitializeRun(int? _requestedSeed)
     {
         if (Train != null)
         {
             return;
         }
 
-        var validatedTables = TableManager.Instance.RequireValid();
+        var baseTables = TableManager.Instance.RequireValid();
+        // 시드: 지정값 → 분석용 지정값 → 무작위. 모든 런 생성과 이후 재입고 추첨이 이 시드를 따른다(5장).
+        int seed = _requestedSeed ?? requestedStockSeed ?? UnityEngine.Random.Range(int.MinValue, int.MaxValue);
+        var generation = PuzzleRunGenerator.Generate(baseTables, seed);
+        var runTables = TableManager.CreateRunTables(generation.TableSources);
+        TableManager.ActivateRunTables(runTables);
+
+        RunSeed = seed;
+        RunStationTypeOf = generation.StationTypeOf;
+        RunDepths = generation.Depths;
+        RunTagPriceOffsets = generation.PriceOffsets;
+
+        var validatedTables = runTables;
         definitions = new Dictionary<string, PuzzleItemDefinition>(StringComparer.Ordinal);
         foreach (var item in validatedTables.Pieces)
         {
@@ -580,10 +620,14 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         }
 
         tables = validatedTables;
-        InitializeWagonShops();
+        InitializeWagonShops(generation);
+        // 재입고 추첨은 런 시드에서 이어 받는다(5장).
+        stockRandom = new System.Random(seed);
+        questRandom = new System.Random(seed);
+        wagonShopRandom = new System.Random(seed);
         // 14일 결산을 빚 상환으로 대체했다(로그라이크 피벗 7단계·계획 10장). deadlineHours는 0(마감 없음)이어야 하고,
         // 런 승패는 빚 완납(승리)·파산(패배)이 결정한다.
-        Time = new PuzzleTimeManager(tables.PuzzleTrade.deadlineHours, tables.PuzzleTime);
+        Time = new PuzzleTimeManager(validatedTables.PuzzleTrade.deadlineHours, validatedTables.PuzzleTime);
         lastInstanceId = 0;
         var trainRules = validatedTables.SynergiesFor(PuzzleSynergyScope.Train);
         marketRules = validatedTables.SynergiesFor(PuzzleSynergyScope.Market);
@@ -650,45 +694,17 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
     }
 #endif
 
-    void InitializeWagonShops()
+    // 화차고 진열(6장). 생성기가 런 시작에 시드로 추첨한 진열을 그대로 쓰고, 화차고가 아닌 역은 비워 둔다.
+    // 런 동안 고정이므로 재방문에도 다시 추첨하지 않는다.
+    void InitializeWagonShops(PuzzleRunGenerator.Generation _generation)
     {
         wagonShops.Clear();
-        var products = tables.PuzzleTrade.wagonProducts;
-        var generalSpecials = products.Where(_product => _product.randomSale &&
-                string.IsNullOrEmpty(_product.saleRegionId))
-            .OrderBy(_product => _product.id, StringComparer.Ordinal).ToArray();
-        var shops = new Dictionary<string, List<PuzzleWagonProductData>>(StringComparer.Ordinal);
         foreach (var city in tables.Cities)
         {
-            // 기존 일반 상품은 남기고 특수 상품만 회차별 추첨으로 교체한다.
-            var shop = tables.WagonProductsOf(city.id)
-                .Where(_product => !_product.randomSale && string.IsNullOrEmpty(_product.saleRegionId)).ToList();
-            if (!shop.Contains(tables.DefaultWagonProduct))
-            {
-                shop.Add(tables.DefaultWagonProduct);
-            }
-            var candidates = generalSpecials.ToList();
-            int count = Math.Min(tables.PuzzleTrade.generalSpecialWagonsPerCity, candidates.Count);
-            for (int i = 0; i < count; i++)
-            {
-                int pick = wagonShopRandom.Next(candidates.Count);
-                shop.Add(candidates[pick]);
-                candidates.RemoveAt(pick);
-            }
-            shops.Add(city.id, shop);
-        }
-        foreach (var product in products.Where(_product => !string.IsNullOrEmpty(_product.saleRegionId))
-                     .OrderBy(_product => _product.id, StringComparer.Ordinal))
-        {
-            var cities = tables.Cities.Where(_city => _city.regionId == product.saleRegionId).ToArray();
-            if (cities.Length > 0)
-            {
-                shops[cities[wagonShopRandom.Next(cities.Length)].id].Add(product);
-            }
-        }
-        foreach (var shop in shops)
-        {
-            wagonShops.Add(shop.Key, shop.Value
+            var stock = _generation.WagonShopStock.TryGetValue(city.id, out var products)
+                ? products
+                : Array.Empty<PuzzleWagonProductData>();
+            wagonShops.Add(city.id, stock
                 .OrderBy(GetWagonCategoryOrder)
                 .ThenBy(_product => _product.id == tables.PuzzleTrade.defaultWagonProductId ? 0 : 1)
                 .ThenBy(_product => _product.price)
@@ -2088,7 +2104,53 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
             }
         }
 
-        return PuzzleTradeRate.Combine(_city, rules);
+        return ApplyTagPriceOffsets(_city.id, rules, PuzzleTradeRate.Combine(_city, rules));
+    }
+
+    // 역별 가격 보정(6장). 런 시작에 뎁스 폭만큼 추첨해 고정한 태그별 %p를 구매·판매에 같이 더한다(합연산 유지).
+    PuzzleTradeRate ApplyTagPriceOffsets(string _cityId, List<PuzzleCityTagPriceData> _rules, PuzzleTradeRate _rate)
+    {
+        if (_rules.Count == 0 || !RunTagPriceOffsets.TryGetValue(_cityId, out var offsets))
+        {
+            return _rate;
+        }
+
+        int buy = _rate.BuyPercent;
+        int sell = _rate.SellPercent;
+        foreach (var rule in _rules)
+        {
+            if (offsets.TryGetValue(rule.tag, out int offset))
+            {
+                buy += offset;
+                sell += offset;
+            }
+        }
+        return new PuzzleTradeRate(_rate.Tag, buy, sell);
+    }
+
+    // 역의 뎁스(시작 역에서의 최단 간선 수). 5단계 지도 UI가 뎁스 표시에 쓴다.
+    internal int CityDepthOf(string _cityId)
+    {
+        return RunDepths.TryGetValue(_cityId, out int depth) ? depth : 0;
+    }
+
+    // 역·태그의 런 고정 가격 보정(%p). 없으면 0이다.
+    internal int TagPriceOffsetOf(string _cityId, string _tag)
+    {
+        return RunTagPriceOffsets.TryGetValue(_cityId, out var offsets) &&
+            offsets.TryGetValue(_tag, out int offset) ? offset : 0;
+    }
+
+    // 역의 역 타입 id(런 동안 고정). 5단계 지도 UI의 표식과 소문(6단계)이 읽는다.
+    internal string StationTypeIdOf(string _cityId)
+    {
+        return RunStationTypeOf.TryGetValue(_cityId, out string typeId) ? typeId : null;
+    }
+
+    internal TrainventoryRunStationTypeData StationTypeRowOf(string _cityId)
+    {
+        string typeId = StationTypeIdOf(_cityId);
+        return tables != null && typeId != null && tables.TryGetRunStationType(typeId, out var type) ? type : null;
     }
 
     // 툴팁과 실제 거래가 공유한다. 배치·자금 검사 없이 현재 도시의 정확한 금액만 산출한다.

@@ -1,0 +1,263 @@
+{
+  "status": "provisional",
+  "note": "로그라이크 런 생성 설정(계획 5장·6장·11장). 매 런 PuzzleRunGenerator가 이 표의 값으로 육각 지도·역 타입·역별 가격 보정·화차고 진열을 시드로 만든다. VS는 콘텐츠 세트 하나(vs)다. 세트에서 뺀 품목·화차는 각 원본 테이블에 남는다(D15). 지역 템플릿은 흔함·귀함·희귀 후보를 정하고, 희귀 수요는 귀함 후보 중 rareTagCount개를 런마다 지역 단위로 추첨한다. 수도권은 집산이라 생산 태그가 없고 역 기본 배율 125%로 세 지역 품목을 함께 진열하며 곡물·물도 같이 나올 수 있다. 염장 화차는 8단계에서 세트의 wagonProductIds에 추가한다. debtScheduleId는 7단계 빚 일정 테이블과 함께 채운다.",
+  "defaultContentSetId": "vs",
+  "contentSets": [
+    {
+      "id": "vs",
+      "displayName": "버티컬 슬라이스",
+      "regionTemplateIds": [
+        "industry",
+        "agriculture",
+        "coast",
+        "capital"
+      ],
+      "stationTypeIds": [
+        "normal",
+        "wagonShop",
+        "butchery",
+        "refining"
+      ],
+      "marketPieceIds": [
+        "piece.apple",
+        "piece.cow",
+        "piece.elbowRight",
+        "piece.fish",
+        "piece.oreCross",
+        "piece.oreL",
+        "piece.saltSack",
+        "piece.topNotch",
+        "piece.uShape",
+        "piece.verticalPair",
+        "piece.verticalTabs"
+      ],
+      "generalStockProfileId": "stock.vs.general",
+      "wagonProductIds": [
+        "boxcar",
+        "crusher",
+        "flatbed",
+        "garden",
+        "granary",
+        "hopper",
+        "livestock",
+        "refrigerated",
+        "smelter",
+        "standard"
+      ],
+      "workshopIds": [
+        "workshop.darpolButchery",
+        "workshop.nornovaRefinery"
+      ],
+      "debtScheduleId": ""
+    }
+  ],
+  "mapGen": {
+    "radius": 3,
+    "minCities": 18,
+    "maxCities": 22,
+    "extraEdgeChance": 0.25,
+    "startStationTypeId": "normal",
+    "stationCounts": [
+      {
+        "stationTypeId": "wagonShop",
+        "count": 4
+      },
+      {
+        "stationTypeId": "butchery",
+        "count": 2
+      },
+      {
+        "stationTypeId": "refining",
+        "count": 2
+      }
+    ],
+    "depthStepPercent": 5,
+    "maxDepthPercent": 30,
+    "stepUnitPercent": 5,
+    "baseFare": 3,
+    "cellFare": 1,
+    "wagonShopStockCount": 3,
+    "marketWidth": 13,
+    "marketHeight": 9
+  },
+  "regionTemplates": [
+    {
+      "id": "industry",
+      "displayName": "광공업",
+      "targetRegionId": "region.industry",
+      "colorR": 0.55,
+      "colorG": 0.58,
+      "colorB": 0.65,
+      "colorA": 1.0,
+      "productionTags": [
+        "Ore",
+        "Metal",
+        "Machinery",
+        "Wood"
+      ],
+      "commonTags": [
+        "Ore",
+        "Metal",
+        "Machinery",
+        "Wood"
+      ],
+      "expensiveTags": [
+        "Animal",
+        "Grain",
+        "Fruit",
+        "Fish",
+        "Salt",
+        "Water"
+      ],
+      "rareTags": [
+        "Fruit",
+        "Fish"
+      ],
+      "rareTagCount": 1,
+      "stockProfileId": "stock.vs.industry",
+      "absorbedRegionIds": [
+        "region.mine"
+      ],
+      "basePricePercent": 100,
+      "tradeHub": false
+    },
+    {
+      "id": "agriculture",
+      "displayName": "농목",
+      "targetRegionId": "region.farm",
+      "colorR": 0.45,
+      "colorG": 0.65,
+      "colorB": 0.4,
+      "colorA": 1.0,
+      "productionTags": [
+        "Animal",
+        "Grain",
+        "Fruit"
+      ],
+      "commonTags": [
+        "Animal",
+        "Grain",
+        "Fruit"
+      ],
+      "expensiveTags": [
+        "Fish",
+        "Metal",
+        "Machinery",
+        "Ore",
+        "Salt",
+        "Water"
+      ],
+      "rareTags": [
+        "Fish",
+        "Metal"
+      ],
+      "rareTagCount": 1,
+      "stockProfileId": "stock.vs.agriculture",
+      "absorbedRegionIds": [
+        "region.ranch"
+      ],
+      "basePricePercent": 100,
+      "tradeHub": false
+    },
+    {
+      "id": "coast",
+      "displayName": "해안",
+      "targetRegionId": "region.coast",
+      "colorR": 0.35,
+      "colorG": 0.6,
+      "colorB": 0.7,
+      "colorA": 1.0,
+      "productionTags": [
+        "Fish",
+        "Salt",
+        "Water"
+      ],
+      "commonTags": [
+        "Fish",
+        "Salt",
+        "Water"
+      ],
+      "expensiveTags": [
+        "Animal",
+        "Fruit",
+        "Grain",
+        "Metal",
+        "Machinery",
+        "Ore",
+        "Wood"
+      ],
+      "rareTags": [
+        "Grain",
+        "Machinery"
+      ],
+      "rareTagCount": 1,
+      "stockProfileId": "stock.vs.coast",
+      "basePricePercent": 100,
+      "tradeHub": false
+    },
+    {
+      "id": "capital",
+      "displayName": "수도권",
+      "targetRegionId": "region.capital",
+      "colorR": 0.85,
+      "colorG": 0.72,
+      "colorB": 0.35,
+      "colorA": 1.0,
+      "productionTags": [],
+      "commonTags": [],
+      "expensiveTags": [],
+      "rareTags": [],
+      "rareTagCount": 0,
+      "stockProfileId": "stock.vs.capital",
+      "basePricePercent": 125,
+      "tradeHub": true
+    }
+  ],
+  "stationTypes": [
+    {
+      "id": "normal",
+      "displayName": "일반역",
+      "workshopIds": [],
+      "markerText": "",
+      "markerR": 0.8,
+      "markerG": 0.8,
+      "markerB": 0.8,
+      "markerA": 1.0
+    },
+    {
+      "id": "wagonShop",
+      "displayName": "화차고역",
+      "workshopIds": [],
+      "wagonShopStock": true,
+      "markerText": "차",
+      "markerR": 0.85,
+      "markerG": 0.55,
+      "markerB": 0.2,
+      "markerA": 1.0
+    },
+    {
+      "id": "butchery",
+      "displayName": "도축장역",
+      "workshopIds": [
+        "workshop.darpolButchery"
+      ],
+      "markerText": "육",
+      "markerR": 0.8,
+      "markerG": 0.3,
+      "markerB": 0.3,
+      "markerA": 1.0
+    },
+    {
+      "id": "refining",
+      "displayName": "정제소역",
+      "workshopIds": [
+        "workshop.nornovaRefinery"
+      ],
+      "markerText": "제",
+      "markerR": 0.35,
+      "markerG": 0.65,
+      "markerB": 0.55,
+      "markerA": 1.0
+    }
+  ]
+}

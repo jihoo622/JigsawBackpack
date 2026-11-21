@@ -37,21 +37,10 @@ public static class EconomySimulation
 
     public static EconomySimulationReport Run(EconomySimulationSettings _settings, Func<int, bool> _onRunFinished = null)
     {
-        var tables = EconomyProbe.Tables;
         var report = new EconomySimulationReport { Settings = _settings };
-        var graph = new EconomyRouteGraph(tables);
-        int dayCount = (int)(tables.PuzzleTrade.deadlineHours / PuzzleTimeManager.HOURS_PER_DAY);
-        var restore = ApplyExperiments(tables, _settings);
-        try
-        {
-            var loops = _settings.policy == EconomyBotPolicy.Loop ? EconomyLoop.BuildAll(tables) : Array.Empty<EconomyLoop>();
-            RunAll(_settings, _onRunFinished, report, graph, loops, dayCount);
-        }
-        finally
-        {
-            restore();
-        }
-        report.Summarize(dayCount);
+        RunAll(_settings, _onRunFinished, report);
+        // 세션이 끝나면 원본 테이블 로딩으로 돌아온다(피벗 4단계). 영업 기간은 런 테이블과 같은 원본값이다.
+        report.Summarize((int)(EconomyProbe.Tables.PuzzleTrade.deadlineHours / PuzzleTimeManager.HOURS_PER_DAY));
         return report;
     }
 
@@ -96,20 +85,33 @@ public static class EconomySimulation
         };
     }
 
-    static void RunAll(EconomySimulationSettings _settings, Func<int, bool> _onRunFinished, EconomySimulationReport _report,
-        EconomyRouteGraph _graph, IReadOnlyList<EconomyLoop> _loops, int _dayCount)
+    static void RunAll(EconomySimulationSettings _settings, Func<int, bool> _onRunFinished, EconomySimulationReport _report)
     {
         for (int i = 0; i < _settings.runs; i++)
         {
             int stockSeed = unchecked(_settings.seed * 7919 + i);
             using (var session = new EconomyProbe.Session(stockSeed))
             {
-                var bot = new EconomyBot(session, _graph, _loops, _settings, new Random(unchecked(stockSeed * 31 + 17)));
-                var run = bot.Play();
-                run.Index = i;
-                run.StockSeed = stockSeed;
-                run.BuildDaySeries(_dayCount);
-                _report.Runs.Add(run);
+                // 세션 Initialize가 만든 런 테이블을 그대로 읽는다(피벗 4단계: 판마다 지도·가격이 다르다).
+                var tables = EconomyProbe.Tables;
+                int dayCount = (int)(tables.PuzzleTrade.deadlineHours / PuzzleTimeManager.HOURS_PER_DAY);
+                var restore = ApplyExperiments(tables, _settings);
+                try
+                {
+                    var graph = new EconomyRouteGraph(tables);
+                    var loops = _settings.policy == EconomyBotPolicy.Loop
+                        ? EconomyLoop.BuildAll(tables) : Array.Empty<EconomyLoop>();
+                    var bot = new EconomyBot(session, graph, loops, _settings, new Random(unchecked(stockSeed * 31 + 17)));
+                    var run = bot.Play();
+                    run.Index = i;
+                    run.StockSeed = stockSeed;
+                    run.BuildDaySeries(dayCount);
+                    _report.Runs.Add(run);
+                }
+                finally
+                {
+                    restore();
+                }
             }
             if (_onRunFinished != null && !_onRunFinished(i + 1))
             {

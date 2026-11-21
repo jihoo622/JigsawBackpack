@@ -43,6 +43,12 @@ public sealed class TableManager
     public TrainventoryQuestTableData Quest { get; }
     public TrainventoryProficiencyTableData Proficiency { get; }
     public TrainventoryDebtTableData Debt { get; }
+    public TrainventoryRunTableData Run { get; }
+    // 런 콘텐츠 세트·지역 템플릿·역 타입. id 오름차순이라 배열 순서에 의존하지 않는다.
+    public IReadOnlyList<TrainventoryRunContentSetData> RunContentSets { get; }
+    public TrainventoryRunContentSetData DefaultRunContentSet => Find(runContentSets, defaultRunContentSetId, "런 콘텐츠 세트");
+    public IReadOnlyList<TrainventoryRunRegionTemplateData> RunRegionTemplates { get; }
+    public IReadOnlyList<TrainventoryRunStationTypeData> RunStationTypes { get; }
     // 숙련 대상 태그. 지역 생산 태그의 합집합이며 id 오름차순이다.
     public IReadOnlyList<string> ProficiencyTags { get; }
     public IReadOnlyList<TrainventoryCourierQuestData> CourierQuests { get; }
@@ -108,6 +114,10 @@ public sealed class TableManager
     readonly Dictionary<string, IReadOnlyList<PuzzleRouteData>> routesFrom;
     readonly Dictionary<string, TrainventoryQuestPenaltyData> questPenalties;
     readonly Dictionary<string, TrainventoryDebtScheduleData> debtSchedules;
+    readonly Dictionary<string, TrainventoryRunContentSetData> runContentSets;
+    readonly Dictionary<string, TrainventoryRunRegionTemplateData> runRegionTemplates;
+    readonly Dictionary<string, TrainventoryRunStationTypeData> runStationTypes;
+    readonly string defaultRunContentSetId;
 
     TableManager() : this(null, null)
     {
@@ -133,6 +143,7 @@ public sealed class TableManager
         Quest = Load<TrainventoryQuestTableData>(ref loaded, _sources);
         Proficiency = Load<TrainventoryProficiencyTableData>(ref loaded, _sources);
         Debt = Load<TrainventoryDebtTableData>(ref loaded, _sources);
+        Run = Load<TrainventoryRunTableData>(ref loaded, _sources);
 
         var rules = _errors == null ? new GameTableRules() : new GameTableRules(_errors, _issues);
         var basicGroups = rules.Index(Basic.groups, _group => _group.id, "BasicDataTableData.groups");
@@ -150,6 +161,13 @@ public sealed class TableManager
         routes = IndexRoutes(PuzzleRoute.routes);
         routesFrom = IndexRoutesFrom(routes);
         questPenalties = rules.Index(Quest.penalties, _row => _row.id, "TrainventoryQuestTableData.penalties");
+        runContentSets = rules.Index(Run.contentSets, _row => _row.id, "TrainventoryRunTableData.contentSets");
+        runRegionTemplates = rules.Index(Run.regionTemplates, _row => _row.id, "TrainventoryRunTableData.regionTemplates");
+        runStationTypes = rules.Index(Run.stationTypes, _row => _row.id, "TrainventoryRunTableData.stationTypes");
+        defaultRunContentSetId = Run.defaultContentSetId ?? string.Empty;
+        RunContentSets = Array.AsReadOnly(runContentSets.Values.OrderBy(_row => _row.id, StringComparer.Ordinal).ToArray());
+        RunRegionTemplates = Array.AsReadOnly(runRegionTemplates.Values.OrderBy(_row => _row.id, StringComparer.Ordinal).ToArray());
+        RunStationTypes = Array.AsReadOnly(runStationTypes.Values.OrderBy(_row => _row.id, StringComparer.Ordinal).ToArray());
         var courierQuests = rules.Index(Quest.courierQuests, _row => _row.id, "TrainventoryQuestTableData.courierQuests");
         CourierQuests = Array.AsReadOnly(courierQuests.Values.OrderBy(_row => _row.id, StringComparer.Ordinal).ToArray());
         debtSchedules = rules.Index(Debt.schedules, _row => _row.id, "TrainventoryDebtTableData.schedules");
@@ -617,6 +635,42 @@ public sealed class TableManager
     internal TrainventoryQuestPenaltyData QuestPenalty(string _id)
     {
         return Find(questPenalties, _id, "의뢰 패널티");
+    }
+
+    internal bool TryGetRunContentSet(string _id, out TrainventoryRunContentSetData _set)
+    {
+        _set = null;
+        return !string.IsNullOrEmpty(_id) && runContentSets.TryGetValue(_id, out _set);
+    }
+    internal bool TryGetRunRegionTemplate(string _id, out TrainventoryRunRegionTemplateData _template)
+    {
+        _template = null;
+        return !string.IsNullOrEmpty(_id) && runRegionTemplates.TryGetValue(_id, out _template);
+    }
+    internal bool TryGetRunStationType(string _id, out TrainventoryRunStationTypeData _type)
+    {
+        _type = null;
+        return !string.IsNullOrEmpty(_id) && runStationTypes.TryGetValue(_id, out _type);
+    }
+
+    // 런 생성기가 만든 지도·역 데이터로 전역 테이블 세트를 갈아끼운다(피벗 4단계).
+    // _sources는 Load의 대체 JSON 경로(편집 도구 검증과 같은 패턴)이고, 나머지 테이블은 Resources 원본을 그대로 쓴다.
+    // 생성 결과가 검증을 통과하지 못하면 예외로 막는다(RequireValid와 같은 원칙).
+    public static TableManager CreateRunTables(IReadOnlyDictionary<Type, string> _sources)
+    {
+        var errors = new List<string>();
+        var tables = new TableManager(_sources, errors);
+        if (!tables.IsValid)
+        {
+            throw new InvalidOperationException("런 생성 결과 테이블이 올바르지 않습니다.\n" + string.Join("\n", errors));
+        }
+        return tables;
+    }
+
+    // 만들어 둔 런 테이블 세트를 전역 인스턴스로 켠다. 런이 끝나면 Reload()로 원본 로딩으로 돌아간다.
+    public static void ActivateRunTables(TableManager _tables)
+    {
+        instance = _tables ?? throw new ArgumentNullException(nameof(_tables));
     }
 
     public bool HasCity(string _id)

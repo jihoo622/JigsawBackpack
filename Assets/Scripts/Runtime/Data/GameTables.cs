@@ -243,6 +243,18 @@ public sealed class TrainventoryDebtScheduleData
     public long[] minimumPrincipals = Array.Empty<long>();
 }
 
+// 로그라이크 런 생성의 원본(계획 5장·6장). 매 런 PuzzleRunGenerator가 이 표로 지도·역·가격 보정·화차 진열을 만든다.
+[Serializable]
+public sealed class TrainventoryRunTableData
+{
+    public string status, note;
+    public string defaultContentSetId;
+    public TrainventoryRunContentSetData[] contentSets = Array.Empty<TrainventoryRunContentSetData>();
+    public TrainventoryRunMapGenData mapGen;
+    public TrainventoryRunRegionTemplateData[] regionTemplates = Array.Empty<TrainventoryRunRegionTemplateData>();
+    public TrainventoryRunStationTypeData[] stationTypes = Array.Empty<TrainventoryRunStationTypeData>();
+}
+
 [Serializable]
 public sealed class PuzzleTimeTableData
 {

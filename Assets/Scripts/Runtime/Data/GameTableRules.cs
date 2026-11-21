@@ -218,6 +218,7 @@ public sealed class GameTableRules
         ValidateQuests(_tables);
         ValidateProficiency(_tables);
         ValidateDebt(_tables);
+        ValidateRun(_tables);
     }
 
     void ValidateBasic(TableManager _tables)
@@ -619,6 +620,303 @@ public sealed class GameTableRules
         }
         Check(proficiency.extraLevelXp > 0, PATH + ".extraLevelXp", "추가 레벨 경험치는 양수여야 합니다.");
         Check(proficiency.bonusPercentPerLevel > 0, PATH + ".bonusPercentPerLevel", "레벨당 거래 이득은 양수여야 합니다.");
+    }
+
+    // 런 생성 설정(TrainventoryRunTableData). 세트·파라미터·템플릿·역 타입의 참조와 범위를 검사한다.
+    // 지도 생성기는 검증을 통과한 표만 읽으므로 생성 알고리즘 자체의 전제(역 수·타입 수가 격자에 들어는지 등)도 여기서 보장한다.
+    void ValidateRun(TableManager _tables)
+    {
+        const string PATH = nameof(TrainventoryRunTableData);
+        var run = _tables.Run;
+        Inspect(run, PATH);
+        Reference(run.defaultContentSetId, PATH + ".defaultContentSetId",
+            _tables.TryGetRunContentSet(run.defaultContentSetId, out _), "런 콘텐츠 세트");
+        ValidateRunMapGen(_tables, run.mapGen);
+        ValidateRunStationTypes(_tables, run.stationTypes);
+        ValidateRunRegionTemplates(_tables, run.regionTemplates);
+        foreach (var set in run.contentSets ?? Array.Empty<TrainventoryRunContentSetData>())
+        {
+            if (set == null)
+            {
+                continue;
+            }
+            ValidateRunContentSet(_tables, run, set);
+        }
+    }
+
+    void ValidateRunMapGen(TableManager _tables, TrainventoryRunMapGenData _mapGen)
+    {
+        const string PATH = nameof(TrainventoryRunTableData) + ".mapGen";
+        if (_mapGen == null)
+        {
+            Check(false, PATH, "지도 생성 파라미터가 필요합니다.");
+            return;
+        }
+        int cellCount = _mapGen.radius > 0 ? 3 * _mapGen.radius * (_mapGen.radius + 1) + 1 : 0;
+        Check(_mapGen.radius > 0, PATH + ".radius", "육각 반지름은 양수여야 합니다.");
+        Check(_mapGen.minCities >= 1 && _mapGen.maxCities >= _mapGen.minCities, PATH + ".minCities",
+            "역 수 범위는 1 이상이며 최댓값이 최솟값 이상이어야 합니다.");
+        Check(cellCount <= 0 || _mapGen.maxCities <= cellCount, PATH + ".maxCities",
+            $"역 수 최댓값은 반지름 {_mapGen.radius} 격자의 칸 수 {cellCount} 이하여야 합니다.");
+        Check(_mapGen.maxCities >= 2, PATH + ".maxCities", "역은 시작 역 외에 하나 이상 필요합니다.");
+        Fraction(_mapGen.extraEdgeChance, PATH + ".extraEdgeChance");
+        Reference(_mapGen.startStationTypeId, PATH + ".startStationTypeId",
+            _tables.TryGetRunStationType(_mapGen.startStationTypeId, out _), "시작 역 타입");
+        Check(_mapGen.depthStepPercent >= 0 && _mapGen.maxDepthPercent >= 0, PATH + ".depthStepPercent",
+            "뎁스 가격 보정의 단계 폭과 상한은 0 이상이어야 합니다.");
+        Check(_mapGen.stepUnitPercent > 0, PATH + ".stepUnitPercent", "가격 보정 추첨 단위는 양수(%p)여야 합니다.");
+        Check(_mapGen.stepUnitPercent <= 0 || _mapGen.maxDepthPercent % _mapGen.stepUnitPercent == 0,
+            PATH + ".maxDepthPercent", "보정 상한은 추첨 단위의 배수여야 합니다.");
+        Check(_mapGen.baseFare >= 0, PATH + ".baseFare", "운임 기본요금은 0 이상이어야 합니다.");
+        Check(_mapGen.cellFare >= 0, PATH + ".cellFare", "운임 적재 단가는 0 이상이어야 합니다.");
+        Check(_mapGen.wagonShopStockCount >= 1, PATH + ".wagonShopStockCount", "화차고 진열 수는 1 이상이어야 합니다.");
+        Check(_mapGen.marketWidth >= 1 && _mapGen.marketHeight >= 1, PATH + ".marketWidth",
+            "생성 역 시장 보드 크기는 1 이상이어야 합니다.");
+        var counts = _mapGen.stationCounts ?? Array.Empty<TrainventoryRunStationCountData>();
+        var typedCount = 0;
+        var countedTypes = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < counts.Length; i++)
+        {
+            var row = counts[i];
+            string path = $"{PATH}.stationCounts[{i}]";
+            if (row == null)
+            {
+                Check(false, path, "역 타입 개수 항목이 필요합니다.");
+                continue;
+            }
+            Reference(row.stationTypeId, path + ".stationTypeId",
+                _tables.TryGetRunStationType(row.stationTypeId, out _), "역 타입");
+            Check(row.count >= 0, path + ".count", "보장 개수는 0 이상이어야 합니다.");
+            Check(countedTypes.Add(row.stationTypeId), path + ".stationTypeId", "역 타입이 중복되었습니다.");
+            typedCount += Math.Max(0, row.count);
+        }
+        // 시작 역은 보장 개수와 무관하게 시작 역 타입으로 고정되므로 나머지 역 수에서 뺀다.
+        Check(typedCount <= _mapGen.maxCities - 1, PATH + ".stationCounts",
+            $"보장 개수 합계({typedCount})는 시작 역을 뺀 역 수 최댓값({_mapGen.maxCities - 1}) 이하여야 합니다.");
+    }
+
+    void ValidateRunStationTypes(TableManager _tables, TrainventoryRunStationTypeData[] _types)
+    {
+        const string PATH = nameof(TrainventoryRunTableData) + ".stationTypes";
+        Check((_types ?? Array.Empty<TrainventoryRunStationTypeData>()).Length > 0, PATH, "역 타입이 하나 이상 필요합니다.");
+        foreach (var type in _types ?? Array.Empty<TrainventoryRunStationTypeData>())
+        {
+            if (type == null)
+            {
+                continue;
+            }
+            string path = PATH + "." + type.id;
+            Check(!string.IsNullOrWhiteSpace(type.displayName), path + ".displayName", "역 타입 이름이 필요합니다.");
+            var facilities = type.workshopIds ?? Array.Empty<string>();
+            Check(facilities.Distinct(StringComparer.Ordinal).Count() == facilities.Length,
+                path + ".workshopIds", "시설 id가 중복되었습니다.");
+            foreach (string workshopId in facilities)
+            {
+                Reference(workshopId, path + ".workshopIds", (_tables.Workshops ?? Array.Empty<TrainventoryWorkshopData>())
+                    .Any(_workshop => _workshop != null && _workshop.id == workshopId), "작업장 시설");
+            }
+            Check(new[] { type.markerR, type.markerG, type.markerB, type.markerA }.All(
+                    _value => !float.IsNaN(_value) && !float.IsInfinity(_value) && _value >= 0 && _value <= 1),
+                path, "역 타입 표식 색 RGBA는 0~1 범위여야 합니다.");
+        }
+    }
+
+    void ValidateRunRegionTemplates(TableManager _tables, TrainventoryRunRegionTemplateData[] _templates)
+    {
+        const string PATH = nameof(TrainventoryRunTableData) + ".regionTemplates";
+        var knownTags = new HashSet<string>(
+            _tables.Pieces.SelectMany(_piece => _piece?.tags ?? Array.Empty<string>()), StringComparer.Ordinal);
+        var targets = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var template in _templates ?? Array.Empty<TrainventoryRunRegionTemplateData>())
+        {
+            if (template == null)
+            {
+                continue;
+            }
+            string path = PATH + "." + template.id;
+            Check(!string.IsNullOrWhiteSpace(template.displayName), path + ".displayName", "지역 템플릿 이름이 필요합니다.");
+            Reference(template.targetRegionId, path + ".targetRegionId",
+                _tables.TryGetRegion(template.targetRegionId, out _), "대상 지역");
+            Check(targets.Add(template.targetRegionId), path + ".targetRegionId",
+                "여러 템플릿이 같은 지역 행을 대신할 수 없습니다.");
+            Check(new[] { template.colorR, template.colorG, template.colorB, template.colorA }.All(
+                    _value => !float.IsNaN(_value) && !float.IsInfinity(_value) && _value >= 0 && _value <= 1),
+                path, "지역 색 RGBA는 0~1 범위여야 합니다.");
+            ValidateRunTemplateTags(template.productionTags, knownTags, path + ".productionTags", "생산 태그");
+            ValidateRunTemplateTags(template.commonTags, knownTags, path + ".commonTags", "흔함 태그");
+            ValidateRunTemplateTags(template.expensiveTags, knownTags, path + ".expensiveTags", "귀함 태그");
+            ValidateRunTemplateTags(template.rareTags, knownTags, path + ".rareTags", "희귀 후보 태그");
+            var common = new HashSet<string>(template.commonTags ?? Array.Empty<string>(), StringComparer.Ordinal);
+            var expensive = new HashSet<string>(template.expensiveTags ?? Array.Empty<string>(), StringComparer.Ordinal);
+            var rare = new HashSet<string>(template.rareTags ?? Array.Empty<string>(), StringComparer.Ordinal);
+            var production = new HashSet<string>(template.productionTags ?? Array.Empty<string>(), StringComparer.Ordinal);
+            Check(common.IsSubsetOf(production), path + ".commonTags", "흔함 태그는 생산 태그여야 합니다.");
+            Check(!common.Overlaps(expensive) && !common.Overlaps(rare),
+                path, "흔함 태그는 귀함·희귀 후보 태그와 겹칠 수 없습니다.");
+            Check(rare.IsSubsetOf(expensive), path + ".rareTags", "희귀 후보는 귀함 태그 중에서 골라야 합니다.");
+            Check(template.rareTagCount >= 0 && template.rareTagCount <= rare.Count, path + ".rareTagCount",
+                "희귀 수요 추첨 수는 0 이상이며 후보 수 이하여야 합니다.");
+            // 생산 지역 역은 흔함 태그에서 뽑은 대표 특산품과 그 고정 재고가 필요하다(도시 특산품 검증과 같은 규칙).
+            Check(template.tradeHub || (template.commonTags ?? Array.Empty<string>()).Length > 0,
+                path + ".commonTags", "생산 지역 템플릿에는 흔함 태그가 하나 이상 필요합니다.");
+            Reference(template.stockProfileId, path + ".stockProfileId",
+                _tables.TryGetStockProfile(template.stockProfileId, out _), "지역 재고 프로필");
+            var absorbed = template.absorbedRegionIds ?? Array.Empty<string>();
+            Check(absorbed.Distinct(StringComparer.Ordinal).Count() == absorbed.Length,
+                path + ".absorbedRegionIds", "흡수 지역이 중복되었습니다.");
+            foreach (string regionId in absorbed)
+            {
+                Reference(regionId, path + ".absorbedRegionIds", _tables.TryGetRegion(regionId, out _), "흡수 지역");
+                Check(!targets.Contains(regionId), path + ".absorbedRegionIds",
+                    "다른 템플릿이 대신하는 지역 행을 흡수할 수 없습니다.");
+            }
+            Check(template.basePricePercent > 0, path + ".basePricePercent", "역 기본 배율은 양수여야 합니다.");
+        }
+        Check((_templates ?? Array.Empty<TrainventoryRunRegionTemplateData>()).Length > 0, PATH,
+            "지역 템플릿이 하나 이상 필요합니다.");
+        // 시작 역(수도권)과 생산 지역 씨앗이 각각 하나 이상 필요하다(6장).
+        Check((_templates ?? Array.Empty<TrainventoryRunRegionTemplateData>()).Any(_template => _template != null && _template.tradeHub),
+            PATH, "집산(수도권) 지역 템플릿이 하나 이상 필요합니다.");
+        Check((_templates ?? Array.Empty<TrainventoryRunRegionTemplateData>()).Any(_template => _template != null && !_template.tradeHub),
+            PATH, "생산 지역 템플릿이 하나 이상 필요합니다.");
+    }
+
+    void ValidateRunTemplateTags(string[] _tags, HashSet<string> _knownTags, string _path, string _label)
+    {
+        Check(_tags != null, _path, $"{_label} 목록이 필요합니다.");
+        var tags = _tags ?? Array.Empty<string>();
+        Check(tags.Distinct(StringComparer.Ordinal).Count() == tags.Length, _path, $"{_label}가 중복되었습니다.");
+        foreach (string tag in tags)
+        {
+            Check(!string.IsNullOrWhiteSpace(tag) && _knownTags.Contains(tag), _path,
+                $"등록된 {_label}가 필요합니다. ('{tag}')");
+        }
+    }
+
+    void ValidateRunContentSet(TableManager _tables, TrainventoryRunTableData _run, TrainventoryRunContentSetData _set)
+    {
+        string PATH = nameof(TrainventoryRunTableData) + ".contentSets." + _set.id;
+        Check(!string.IsNullOrWhiteSpace(_set.displayName), PATH + ".displayName", "콘텐츠 세트 이름이 필요합니다.");
+        var regionIds = _set.regionTemplateIds ?? Array.Empty<string>();
+        Check(regionIds.Length > 0, PATH + ".regionTemplateIds", "지역 템플릿이 하나 이상 필요합니다.");
+        var regions = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string templateId in regionIds)
+        {
+            Reference(templateId, PATH + ".regionTemplateIds", _tables.TryGetRunRegionTemplate(templateId, out _), "지역 템플릿");
+            regions.Add(templateId);
+            if (_tables.TryGetRunRegionTemplate(templateId, out var template) && template != null)
+            {
+                // 세트가 쓰는 지역 재고는 세트가 진열하는 품목만 담는다. 재고 추첨이 세트 밖 품목을 내놓지 않게 한다.
+                if (_tables.TryGetStockProfile(template.stockProfileId, out var profile) && profile != null)
+                {
+                    foreach (string pieceId in profile.pieceIds ?? Array.Empty<string>())
+                    {
+                        Check((_set.marketPieceIds ?? Array.Empty<string>()).Contains(pieceId),
+                            $"{PATH}.regionTemplateIds({templateId})", $"지역 재고 '{pieceId}'는 세트의 시장 진열 품목이어야 합니다.");
+                    }
+                }
+            }
+        }
+        // 시작 역(수도권)과 생산 지역 씨앗이 세트 안에 각각 하나 이상 있어야 지역 배치가 성립한다(6장).
+        Check(regionIds.Any(_id => _tables.TryGetRunRegionTemplate(_id, out var _hub) && _hub != null && _hub.tradeHub),
+            PATH + ".regionTemplateIds", "세트에는 집산(수도권) 지역 템플릿이 필요합니다.");
+        Check(regionIds.Any(_id => _tables.TryGetRunRegionTemplate(_id, out var _production) && _production != null && !_production.tradeHub),
+            PATH + ".regionTemplateIds", "세트에는 생산 지역 템플릿이 필요합니다.");
+
+        var stationIds = _set.stationTypeIds ?? Array.Empty<string>();
+        Check(stationIds.Length > 0, PATH + ".stationTypeIds", "역 타입이 하나 이상 필요합니다.");
+        var stationWorkshops = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string typeId in stationIds)
+        {
+            Reference(typeId, PATH + ".stationTypeIds", _tables.TryGetRunStationType(typeId, out _), "역 타입");
+            if (_tables.TryGetRunStationType(typeId, out var type) && type != null)
+            {
+                foreach (string workshopId in type.workshopIds ?? Array.Empty<string>())
+                {
+                    stationWorkshops.Add(workshopId);
+                }
+            }
+        }
+        Check(stationIds.Any(_typeId => _tables.TryGetRunStationType(_typeId, out var _type) && _type != null && _type.wagonShopStock) ||
+            !(_run.mapGen != null && _run.mapGen.wagonShopStockCount > 0),
+            PATH + ".stationTypeIds", "화차고 진열을 두려면 화차고 역 타입(wagonShopStock)이 세트에 필요합니다.");
+
+        var marketIds = _set.marketPieceIds ?? Array.Empty<string>();
+        Check(marketIds.Length > 0, PATH + ".marketPieceIds", "시장 진열 품목이 하나 이상 필요합니다.");
+        var marketPieces = new HashSet<string>(StringComparer.Ordinal);
+        var marketTags = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string pieceId in marketIds)
+        {
+            bool exists = _tables.TryGetPiece(pieceId, out var piece);
+            Reference(pieceId, PATH + ".marketPieceIds", exists, "시장 품목");
+            Check(marketPieces.Add(pieceId), PATH + ".marketPieceIds", "시장 진열 품목 id가 중복되었습니다.");
+            if (exists)
+            {
+                Check(!piece.excludeFromMarket, PATH + ".marketPieceIds",
+                    $"'{pieceId}'는 시장 진열에서 제외된 품목입니다.", pieceId, "excludeFromMarket");
+                foreach (string tag in piece.tags ?? Array.Empty<string>())
+                {
+                    marketTags.Add(tag);
+                }
+            }
+        }
+
+        var productIds = _set.wagonProductIds ?? Array.Empty<string>();
+        Check(productIds.Length > 0, PATH + ".wagonProductIds", "화차 상품이 하나 이상 필요합니다.");
+        var products = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string productId in productIds)
+        {
+            bool exists = (_tables.PuzzleTrade.wagonProducts ?? Array.Empty<PuzzleWagonProductData>())
+                .Any(_product => _product != null && _product.id == productId);
+            Reference(productId, PATH + ".wagonProductIds", exists, "화차 상품");
+            Check(products.Add(productId), PATH + ".wagonProductIds", "화차 상품 id가 중복되었습니다.");
+        }
+        Check(MapGenWagonStockFits(_run, productIds.Length), PATH + ".wagonProductIds",
+            "화차 상품 수가 화차고 진열 수보다 적습니다.");
+
+        Reference(_set.generalStockProfileId, PATH + ".generalStockProfileId",
+            _tables.TryGetStockProfile(_set.generalStockProfileId, out _), "일반 재고 프로필");
+        if (_tables.TryGetStockProfile(_set.generalStockProfileId, out var generalProfile) && generalProfile != null)
+        {
+            foreach (string pieceId in generalProfile.pieceIds ?? Array.Empty<string>())
+            {
+                Check(marketPieces.Contains(pieceId), PATH + ".generalStockProfileId",
+                    $"일반 재고 '{pieceId}'는 세트의 시장 진열 품목이어야 합니다.");
+            }
+        }
+        // 흔함 태그의 대표 특산품 고정 재고는 세트 품목에서 고른다. 흔함 태그마다 그 태그를 가진 품목이 필요하다.
+        foreach (string templateId in regionIds)
+        {
+            if (!_tables.TryGetRunRegionTemplate(templateId, out var template) || template == null)
+            {
+                continue;
+            }
+            foreach (string tag in template.commonTags ?? Array.Empty<string>())
+            {
+                Check(marketTags.Contains(tag), $"{PATH}.regionTemplateIds({templateId})",
+                    $"흔함 태그 '{tag}'를 가진 시장 진열 품목이 세트에 없습니다.");
+            }
+        }
+
+        var workshopIds = _set.workshopIds ?? Array.Empty<string>();
+        var setWorkshops = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string workshopId in workshopIds)
+        {
+            bool exists = (_tables.Workshops ?? Array.Empty<TrainventoryWorkshopData>())
+                .Any(_workshop => _workshop != null && _workshop.id == workshopId);
+            Reference(workshopId, PATH + ".workshopIds", exists, "작업장");
+            Check(setWorkshops.Add(workshopId), PATH + ".workshopIds", "작업장 id가 중복되었습니다.");
+        }
+        foreach (string workshopId in stationWorkshops)
+        {
+            Check(setWorkshops.Contains(workshopId), PATH + ".workshopIds",
+                $"역 타입 시설 '{workshopId}'는 세트의 작업장 목록에 있어야 합니다.");
+        }
+    }
+
+    static bool MapGenWagonStockFits(TrainventoryRunTableData _run, int _productCount)
+    {
+        return _run?.mapGen == null || _productCount >= _run.mapGen.wagonShopStockCount;
     }
 
     void ValidateQuests(TableManager _tables)

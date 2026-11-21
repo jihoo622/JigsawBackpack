@@ -421,6 +421,104 @@ public sealed class TrainventoryQuestPenaltyData
     public int durationHours = -1;
 }
 
+// 로그라이크 런 생성 설정의 행 기록(표 클래스는 GameTables.cs, 검증·조회는 GameTableRules / TableManager).
+// 런 콘텐츠 세트·지도 생성 파라미터·지역 템플릿·역 타입의 원본이다.
+// 실제 지도·역·가격 보정은 매 런 PuzzleRunGenerator가 이 표의 값으로 만들고, 결과는 런 전용 테이블 세트로 공급된다.
+
+// 한 런이 사용하는 콘텐츠. 세트에서 뺀 품목·화차는 각 원본 테이블에 그대로 남는다(D15).
+[Serializable]
+public sealed class TrainventoryRunContentSetData
+{
+    public string id, displayName;
+    // 이 런이 쓰는 지역 템플릿·역 타입(TrainventoryRunTableData의 행 id).
+    public string[] regionTemplateIds = Array.Empty<string>();
+    public string[] stationTypeIds = Array.Empty<string>();
+    // 시장 진열 품목(PuzzleTableData.pieces의 id). 재고 추첨 후보는 이 목록으로 한정된다.
+    public string[] marketPieceIds = Array.Empty<string>();
+    // 일반 잡화 재고 프로필(PuzzleTableData.stockProfiles의 id). 모든 역의 일반 슬롯 후보다.
+    public string generalStockProfileId;
+    // 화차 상품(PuzzleTradeTableData.wagonProducts의 id). 화차고 진열 후보가 된다.
+    public string[] wagonProductIds = Array.Empty<string>();
+    // 이 런에 있는 작업장(TrainventoryWorkshopTableData.workshops의 id). 역 배치는 역 타입 행이 정한다.
+    public string[] workshopIds = Array.Empty<string>();
+    // 빚 일정 id(7단계에서 빚 일정 테이블과 함께 채운다). 지금은 비워 둔다.
+    public string debtScheduleId;
+}
+
+// 육각 연결 지도 생성 파라미터(6장). 코드 상수가 아니라 이 표가 단일 원본이다.
+[Serializable]
+public sealed class TrainventoryRunMapGenData
+{
+    // 육각 반지름. 격자 칸 수는 3r(r+1)+1이다.
+    public int radius = -1;
+    public int minCities = -1, maxCities = -1;
+    // 신장 트리를 만든 뒤 남은 이웃 쌍에 간선을 더할 확률(0~1).
+    public float extraEdgeChance = -1f;
+    // 시작 역(수도권, 뎁스 0)의 역 타입.
+    public string startStationTypeId;
+    // 역 타입별 보장 개수. 목록에 없는 타입은 0개이고 나머지 역은 시작 역 타입으로 채운다.
+    public TrainventoryRunStationCountData[] stationCounts = Array.Empty<TrainventoryRunStationCountData>();
+    // 뎁스별 가격 보정: 폭 = min(뎁스 × depthStepPercent, maxDepthPercent)%p, stepUnitPercent%p 단위 균등 추첨.
+    public int depthStepPercent = -1, maxDepthPercent = -1, stepUnitPercent = -1;
+    // 운임: 기본요금 + 전체 기차 점유 칸 수 × 적재 단가. 노선 거리 요금은 없다(거리 1 통일).
+    public int baseFare = -1, cellFare = -1;
+    // 화차고역 하나가 런 시작에 진열하는 화차 상품 수(런 동안 고정).
+    public int wagonShopStockCount = -1;
+    // 생성 역 시장 보드 크기.
+    public int marketWidth = -1, marketHeight = -1;
+}
+
+// 지도 생성 파라미터의 역 타입별 보장 개수 한 행.
+[Serializable]
+public sealed class TrainventoryRunStationCountData
+{
+    public string stationTypeId;
+    public int count = -1;
+}
+
+// 지역 템플릿(5장). 무엇을 싸게 팔고 비싸게 사는지를 정한다. 지역 추가는 템플릿 행 추가다.
+[Serializable]
+public sealed class TrainventoryRunRegionTemplateData
+{
+    public string id, displayName;
+    // 런 테이블에서 이 템플릿이 값을 대신하는 PuzzleTableData.regions 행. 옛 지도 UI가 지역 행 id를 읽으므로 id를 유지한다.
+    public string targetRegionId;
+    // 지역 색(5단계 육각 지도 표시용 메타데이터).
+    public float colorR = -1f, colorG = -1f, colorB = -1f, colorA = 1f;
+    // 생산 태그. 숙련 대상 태그의 원본이기도 하다.
+    public string[] productionTags = Array.Empty<string>();
+    // 흔함(구매·판매 모두 싼) 태그. 대표 특산품은 여기서 추첨한다.
+    public string[] commonTags = Array.Empty<string>();
+    // 귀함(구매·판매 모두 비싼) 태그.
+    public string[] expensiveTags = Array.Empty<string>();
+    // 희귀(200%) 수요 후보. 귀함 태그 중에서 rareTagCount개를 런마다 추첨해 지역 전체가 같이 요구한다.
+    public string[] rareTags = Array.Empty<string>();
+    public int rareTagCount = -1;
+    // 지역 재고 프로필(PuzzleTableData.stockProfiles의 id). 후보는 콘텐츠 세트의 시장 진열 품목이어야 한다.
+    public string stockProfileId;
+    // 이 템플릿이 흡수하는 런 이전 지역 행. 지역 특색 화차의 saleRegionId가 이 행을 가리키면 targetRegionId로 고쳐 쓴다.
+    // VS에서는 지역을 3+수도권으로 줄였으므로 옛 지역 행(광산·목축 등)의 지역 특색 화차가 판매처를 잃지 않게 한다.
+    public string[] absorbedRegionIds = Array.Empty<string>();
+    // 역 기본 배율(%). 수도권은 125다(5장 지역 표).
+    public int basePricePercent = -1;
+    // 집산 여부. true면 대표 특산품·지역 재고 규칙이 면제된다.
+    public bool tradeHub;
+}
+
+// 역 타입(6장). 모든 역에 시장이 있고, 역 타입은 시장 외에 붙는 시설 하나다. 지역과 상관없이 무작위로 놓인다.
+[Serializable]
+public sealed class TrainventoryRunStationTypeData
+{
+    public string id, displayName;
+    // 이 역 타입이 가진 시설(작업장 id). 화차고는 자체 시설이라 비어 있다. 비면 시장만 있는 역이다.
+    public string[] workshopIds = Array.Empty<string>();
+    // 화차고 시설 여부. true면 런 시작에 세트의 화차 상품에서 진열을 추첨해 런 동안 고정한다.
+    public bool wagonShopStock;
+    // 지도 표식 메타데이터(5단계 육각 지도 UI가 읽는다). markerText는 표식에 쓰는 짧은 글자다.
+    public string markerText;
+    public float markerR = -1f, markerG = -1f, markerB = -1f, markerA = 1f;
+}
+
 // 운송 의뢰 틀. 화물 하나를 받아 최단 이동 시간이 범위 안인 마을로 전달한다.
 // 보상 = baseReward + rewardPerCellDistance × 화물 칸 수 × 최단 이동 시간. 도착 시 화물의 실제 가치와 보증금을 함께 지급한다.
 // 기한 = 최단 이동 시간 × deadlinePercent / 100(올림) + deadlineExtraHours.

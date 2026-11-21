@@ -47,6 +47,8 @@ public static class EconomyProbe
         public void Dispose()
         {
             UnityEngine.Object.DestroyImmediate(host);
+            // 분석 세션이 갈아끼운 런 테이블을 원본 로딩으로 되돌린다(피벗 4단계: Initialize가 런 테이블로 교체한다).
+            TableManager.Reload();
         }
     }
 
@@ -97,10 +99,11 @@ public static class EconomyProbe
     // 품목별 최저 구매처와 최고 판매처. 판매가는 기본 가치 기준이며 시너지·신선도 변화는 제외한다.
     public static List<EconomyItemRow> BuildItemRows()
     {
-        var tables = Tables;
         var rows = new List<EconomyItemRow>();
         using (var session = new Session(0))
         {
+            // 세션 Initialize가 만든 런 테이블을 읽는다(피벗 4단계: 판마다 지도·가격이 다르다).
+            var tables = Tables;
             var candidates = tables.Cities.ToDictionary(_city => _city.id, _city => MarketCandidates(_city.id), StringComparer.Ordinal);
             foreach (var item in session.Definitions.OrderBy(_item => _item.Id, StringComparer.Ordinal))
             {
@@ -141,10 +144,11 @@ public static class EconomyProbe
     // 품목×도시마다 실제 거래가 고르는 가격 규칙. 일치하는 태그 규칙이 둘 이상이면 Matches에 모두 남긴다.
     public static List<EconomyTagRow> BuildTagRows()
     {
-        var tables = Tables;
         var rows = new List<EconomyTagRow>();
         using (var session = new Session(0))
         {
+            // 세션 Initialize가 만든 런 테이블을 읽는다(피벗 4단계).
+            var tables = Tables;
             foreach (var city in tables.Cities)
             {
                 var region = tables.Region(city.regionId);
@@ -194,11 +198,12 @@ public static class EconomyProbe
     // 노선별로 출발 시장 후보 중 칸당 차익이 가장 큰 품목과, 객차 1량을 그 품목으로 채웠을 때의 시간당 이익.
     public static List<EconomyRouteRow> BuildRouteRows()
     {
-        var tables = Tables;
-        int wagonCells = WagonCells;
         var rows = new List<EconomyRouteRow>();
         using (var session = new Session(0))
         {
+            // 세션 Initialize가 만든 런 테이블을 읽는다(피벗 4단계).
+            var tables = Tables;
+            int wagonCells = WagonCells;
             foreach (var from in tables.Cities)
             {
                 var candidates = MarketCandidates(from.id);

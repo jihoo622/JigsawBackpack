@@ -4172,6 +4172,130 @@
           "height": 2
         }
       ]
+    },
+    {
+      "id": "stock.vs.general",
+      "pieceIds": [
+        "piece.apple",
+        "piece.cow",
+        "piece.elbowRight",
+        "piece.fish",
+        "piece.oreCross",
+        "piece.oreL",
+        "piece.saltSack",
+        "piece.topNotch",
+        "piece.uShape",
+        "piece.verticalPair",
+        "piece.verticalTabs"
+      ],
+      "slots": [
+        {
+          "id": "random.0",
+          "x": 2,
+          "y": 8,
+          "width": 3,
+          "height": 2
+        },
+        {
+          "id": "random.1",
+          "x": 6,
+          "y": 8,
+          "width": 3,
+          "height": 2
+        },
+        {
+          "id": "random.2",
+          "x": 9,
+          "y": 8,
+          "width": 3,
+          "height": 2
+        },
+        {
+          "id": "random.3",
+          "x": 9,
+          "y": 4,
+          "width": 4,
+          "height": 3
+        }
+      ]
+    },
+    {
+      "id": "stock.vs.industry",
+      "pieceIds": [
+        "piece.oreL",
+        "piece.oreCross",
+        "piece.uShape",
+        "piece.elbowRight",
+        "piece.verticalPair"
+      ],
+      "slots": [
+        {
+          "id": "region",
+          "x": 5,
+          "y": 5,
+          "width": 4,
+          "height": 3
+        }
+      ]
+    },
+    {
+      "id": "stock.vs.agriculture",
+      "pieceIds": [
+        "piece.cow",
+        "piece.topNotch",
+        "piece.apple"
+      ],
+      "slots": [
+        {
+          "id": "region",
+          "x": 5,
+          "y": 5,
+          "width": 4,
+          "height": 3
+        }
+      ]
+    },
+    {
+      "id": "stock.vs.coast",
+      "pieceIds": [
+        "piece.fish",
+        "piece.saltSack",
+        "piece.verticalTabs"
+      ],
+      "slots": [
+        {
+          "id": "region",
+          "x": 5,
+          "y": 5,
+          "width": 4,
+          "height": 3
+        }
+      ]
+    },
+    {
+      "id": "stock.vs.capital",
+      "pieceIds": [
+        "piece.apple",
+        "piece.cow",
+        "piece.elbowRight",
+        "piece.fish",
+        "piece.oreCross",
+        "piece.oreL",
+        "piece.saltSack",
+        "piece.topNotch",
+        "piece.uShape",
+        "piece.verticalPair",
+        "piece.verticalTabs"
+      ],
+      "slots": [
+        {
+          "id": "region",
+          "x": 0,
+          "y": 2,
+          "width": 4,
+          "height": 3
+        }
+      ]
     }
   ],
   "sellGrades": [
