@@ -5,16 +5,15 @@
   "schedules": [
     {
       "id": "vs",
-      "displayName": "표준 빚 일정",
-      "startingPrincipal": 1200,
+      "displayName": "표준 빚 일정 (4턴 주기·20턴)",
+      "startingPrincipal": 1000,
       "interestRatePercent": 4,
-      "billingIntervalTurns": 5,
+      "billingIntervalTurns": 4,
       "minimumPrincipals": [
         80,
-        120,
-        180,
-        220,
-        280,
+        140,
+        200,
+        260,
         320
       ]
     },

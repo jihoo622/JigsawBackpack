@@ -655,6 +655,16 @@ public static class PuzzleRunGenerator
             }
             var candidates = _cityIds.Where(_id => !result.ContainsKey(_id)).ToList();
             Shuffle(_rng, candidates);
+            // 첫 시설 행(화차고)은 시작 역의 1칸 이웃 중 한 곳을 맨 앞에 두어, 1~2턴 안에 첫 화차를 장착할 수 있게 보장한다.
+            if (string.Equals(row.stationTypeId, "wagonShop", StringComparison.Ordinal) &&
+                adjacency.TryGetValue(_startCityId, out var startNeighbors))
+            {
+                int neighborIdx = candidates.FindIndex(_id => startNeighbors.Contains(_id));
+                if (neighborIdx > 0)
+                {
+                    (candidates[0], candidates[neighborIdx]) = (candidates[neighborIdx], candidates[0]);
+                }
+            }
             var placed = new List<string>(row.count);
             foreach (string candidate in candidates)
             {
