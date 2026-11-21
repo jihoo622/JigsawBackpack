@@ -83,14 +83,11 @@ public static class PuzzleRunGenerator
         // 집산 템플릿이 없는 세트는 검증을 통과하지 못하지만, 생성기는 생산 템플릿 하나로라도 계속한다.
         var capitalTemplate = templates.FirstOrDefault(_template => _template.tradeHub) ??
             productionTemplates.FirstOrDefault();
-        var regionOfCell = AssignRegions(rng, chosenCells, edges, depths, productionTemplates, capitalTemplate);
+        var allDistances = MeasureAllPairsDistances(chosenCells, edges);
+        var regionOfCell = AssignRegions(rng, chosenCells, edges, allDistances, productionTemplates, capitalTemplate);
 
-        // 희귀 수요는 지역 단위로 런마다 추첨해 그 지역 역이 같이 요구한다(5장 희귀 후보).
-        var rareTagsOf = new Dictionary<TrainventoryRunRegionTemplateData, string[]>();
-        foreach (var template in productionTemplates)
-        {
-            rareTagsOf[template] = DrawRareTags(rng, template);
-        }
+        // 희귀 수요는 역 단위로 배정한다. 같은 태그의 흔함 역과 간선 거리 3 이상 떨어진 역에만 희귀 수요를 부여한다.
+        var rareTagsOfCell = AssignRareTagsPerCell(rng, chosenCells, regionOfCell, allDistances);
 
         var stationTypeOf = AssignStationTypes(rng, mapGen, cityIds, startCityId, cellOf, edges);
         var stationTypeRowOf = new Dictionary<string, TrainventoryRunStationTypeData>(StringComparer.Ordinal);
@@ -119,7 +116,8 @@ public static class PuzzleRunGenerator
             var cell = cellOf[cityId];
             var template = regionOfCell[cell];
             var stationType = stationTypeRowOf[stationTypeOf[cityId]];
-            var city = BuildCity(_tables, rng, mapGen, set, template, rareTagsOf, stationType,
+            var rareTags = rareTagsOfCell.TryGetValue(cell, out var cellRare) ? cellRare : Array.Empty<string>();
+            var city = BuildCity(_tables, rng, mapGen, set, template, rareTags, stationType,
                 marketPieces, cityId, displayNameOf[cityId], depths[cell], out var offsets);
             // 역별 가격 보정은 런 동안 고정이다(D20). 폭 0(시작 역)은 추첨 없이 0으로 둔다.
             priceOffsets[cityId] = offsets;
@@ -356,111 +354,229 @@ public static class PuzzleRunGenerator
         list.Add(_to);
     }
 
-    // 지역 배치(6장). 중앙 역과 그 이웃 일부는 수도권, 나머지는 바깥 고리 씨앗에서 간선 거리로 나눈다.
-    static Dictionary<(int Q, int R), TrainventoryRunRegionTemplateData> AssignRegions(
-        System.Random _rng, List<(int Q, int R)> _cells, HashSet<((int Q, int R), (int Q, int R))> _edges,
-        Dictionary<(int Q, int R), int> _depths, TrainventoryRunRegionTemplateData[] _production,
-        TrainventoryRunRegionTemplateData _capital)
+    const int MIN_COMMON_RARE_DISTANCE = 3;
+
+    // 모든 역 쌍 사이의 최단 간선 거리를 BFS로 계산한다(18~22역이라 매우 가볍다).
+    static Dictionary<((int Q, int R) From, (int Q, int R) To), int> MeasureAllPairsDistances(
+        List<(int Q, int R)> _cells, HashSet<((int Q, int R), (int Q, int R))> _edges)
     {
-        var chosen = new HashSet<(int Q, int R)>(_cells);
-        var capital = new HashSet<(int Q, int R)> { _cells[0] };
-        foreach (var (_, neighbor) in NeighborsOf(_cells[0], chosen))
+        var adjacency = new Dictionary<(int Q, int R), List<(int Q, int R)>>();
+        foreach (var (a, b) in _edges)
         {
-            if (_rng.NextDouble() < 0.5)
-            {
-                capital.Add(neighbor);
-            }
+            AddNeighbor(adjacency, a, b);
+            AddNeighbor(adjacency, b, a);
         }
-
-        var regionOf = new Dictionary<(int Q, int R), TrainventoryRunRegionTemplateData>();
-        foreach (var cell in _cells)
+        var result = new Dictionary<((int Q, int R), (int Q, int R)), int>(_cells.Count * _cells.Count);
+        var queue = new Queue<(int Q, int R)>();
+        foreach (var start in _cells)
         {
-            if (capital.Contains(cell))
+            result[(start, start)] = 0;
+            queue.Clear();
+            queue.Enqueue(start);
+            while (queue.Count > 0)
             {
-                regionOf[cell] = _capital;
-            }
-        }
-
-        // 생산 지역 씨앗을 바깥 고리 방향에 놓는다. 여럿이면 방향을 균등하게 나누고 시작 방향은 시드로 정한다.
-        int rotation = _rng.Next(HexDirections.Length);
-        int step = Math.Max(1, HexDirections.Length / Math.Max(1, _production.Length));
-        var seeds = new List<((int Q, int R) Cell, TrainventoryRunRegionTemplateData Template)>();
-        for (int k = 0; k < _production.Length; k++)
-        {
-            var direction = HexDirections[(rotation + k * step) % HexDirections.Length];
-            var seed = FindSeedCell(direction, chosen, capital, seeds);
-            seeds.Add((seed, _production[k]));
-        }
-
-        // 멀티소스 BFS: 간선 거리가 가장 가까운 씨앗이 가져가고, 동률이면 씨앗 순서가 앞선 쪽이 가져간다.
-        // 수도권 역은 가져가지 않지만 길 목적으로는 지나갈 수 있으므로 탐색은 수도권을 통과한다.
-        var best = new Dictionary<(int Q, int R), (int Distance, int Seed)>();
-        var pending = new Queue<((int Q, int R) Cell, int Distance, int Seed)>();
-        for (int k = 0; k < seeds.Count; k++)
-        {
-            best[seeds[k].Cell] = (0, k);
-            pending.Enqueue((seeds[k].Cell, 0, k));
-        }
-        while (pending.Count > 0)
-        {
-            var (cell, distance, seed) = pending.Dequeue();
-            if (best.TryGetValue(cell, out var current) && (current.Distance < distance ||
-                (current.Distance == distance && current.Seed < seed)))
-            {
-                continue;
-            }
-            foreach (var (_, neighbor) in NeighborsOf(cell, chosen))
-            {
-                var candidate = (distance + 1, seed);
-                if (!best.TryGetValue(neighbor, out var known) || candidate.Item1 < known.Distance ||
-                    (candidate.Item1 == known.Distance && candidate.Item2 < known.Seed))
+                var current = queue.Dequeue();
+                int nextDist = result[(start, current)] + 1;
+                if (!adjacency.TryGetValue(current, out var neighbors))
                 {
-                    best[neighbor] = candidate;
-                    pending.Enqueue((neighbor, candidate.Item1, candidate.Item2));
+                    continue;
+                }
+                foreach (var neighbor in neighbors)
+                {
+                    if (result.TryAdd((start, neighbor), nextDist))
+                    {
+                        queue.Enqueue(neighbor);
+                    }
                 }
             }
         }
-        foreach (var pair in best)
-        {
-            if (!capital.Contains(pair.Key))
-            {
-                regionOf[pair.Key] = _production[pair.Value.Seed];
-            }
-        }
-        return regionOf;
+        return result;
     }
 
-    // 방향 바깥에서 안쪽으로 걸어 첫 선택 칸을 씨앗으로 쓴다. 수도권과 앞 씨앗은 피한다.
-    static (int Q, int R) FindSeedCell((int Q, int R) _direction, HashSet<(int Q, int R)> _chosen,
-        HashSet<(int Q, int R)> _capital, List<((int Q, int R), TrainventoryRunRegionTemplateData)> _seeds)
+    // 지역 배치: 시작 역은 수도권으로 두고 나머지 역은 지역을 무작위로 고르게 분산한다.
+    // 2-opt 교환으로 (1) 같은 지역 이웃 간선 수를 최소화하고, (2) 흔함·희귀 거리 3 이상 조건을 만족하는 역이 생기도록 유도한다.
+    static Dictionary<(int Q, int R), TrainventoryRunRegionTemplateData> AssignRegions(
+        System.Random _rng, List<(int Q, int R)> _cells, HashSet<((int Q, int R), (int Q, int R))> _edges,
+        Dictionary<((int Q, int R) From, (int Q, int R) To), int> _distances,
+        TrainventoryRunRegionTemplateData[] _production, TrainventoryRunRegionTemplateData _capital)
     {
-        var taken = _seeds.Select(_seed => _seed.Item1).ToHashSet();
-        for (int distance = _chosen.Max(_cell => HexDistance(_cell, (0, 0))); distance >= 1; distance--)
+        int total = _cells.Count;
+        // 시작 역(0번)은 수도권 고정. 나머지는 수도권 1~2곳 + 생산 지역을 고르게 나눈다.
+        var pool = new List<TrainventoryRunRegionTemplateData>(total - 1);
+        int extraCapital = total >= 16 ? Math.Min(2, Math.Max(1, total / 8)) : 0;
+        for (int i = 0; i < extraCapital; i++)
         {
-            var cell = (_direction.Q * distance, _direction.R * distance);
-            if (_chosen.Contains(cell) && !_capital.Contains(cell) && !taken.Contains(cell))
+            pool.Add(_capital);
+        }
+        int remaining = total - 1 - pool.Count;
+        var shuffledProduction = Shuffled(_rng, _production).ToList();
+        for (int i = 0; i < remaining; i++)
+        {
+            pool.Add(shuffledProduction[i % Math.Max(1, shuffledProduction.Count)]);
+        }
+
+        var edgeList = _edges.ToList();
+        var commonSets = new Dictionary<TrainventoryRunRegionTemplateData, HashSet<string>>();
+        foreach (var template in _production)
+        {
+            commonSets[template] = new HashSet<string>(template.commonTags ?? Array.Empty<string>(), StringComparer.Ordinal);
+        }
+        if (_capital != null && !commonSets.ContainsKey(_capital))
+        {
+            commonSets[_capital] = new HashSet<string>(_capital.commonTags ?? Array.Empty<string>(), StringComparer.Ordinal);
+        }
+
+        Dictionary<(int Q, int R), TrainventoryRunRegionTemplateData> bestRegionOf = null;
+        int bestScore = int.MaxValue;
+
+        // 여러 번 무작위 초기화 + 국소 탐색으로 같은 지역 인접을 최소화한다.
+        for (int attempt = 0; attempt < 12; attempt++)
+        {
+            Shuffle(_rng, pool);
+            var current = new Dictionary<(int Q, int R), TrainventoryRunRegionTemplateData>(total)
             {
-                return cell;
+                [_cells[0]] = _capital
+            };
+            for (int i = 1; i < total; i++)
+            {
+                current[_cells[i]] = pool[i - 1];
+            }
+
+            int currentScore = ScoreRegionLayout(current, _cells, edgeList, _distances, commonSets);
+            bool improved = true;
+            int passes = 0;
+            while (improved && passes < 8)
+            {
+                improved = false;
+                passes++;
+                var order = Enumerable.Range(1, total - 1).ToList();
+                Shuffle(_rng, order);
+                for (int aIdx = 0; aIdx < order.Count; aIdx++)
+                {
+                    int i = order[aIdx];
+                    var cellA = _cells[i];
+                    for (int bIdx = aIdx + 1; bIdx < order.Count; bIdx++)
+                    {
+                        int j = order[bIdx];
+                        var cellB = _cells[j];
+                        if (current[cellA] == current[cellB])
+                        {
+                            continue;
+                        }
+                        var tmp = current[cellA];
+                        current[cellA] = current[cellB];
+                        current[cellB] = tmp;
+                        int candidateScore = ScoreRegionLayout(current, _cells, edgeList, _distances, commonSets);
+                        if (candidateScore < currentScore)
+                        {
+                            currentScore = candidateScore;
+                            improved = true;
+                        }
+                        else
+                        {
+                            current[cellB] = current[cellA];
+                            current[cellA] = tmp;
+                        }
+                    }
+                }
+            }
+
+            if (currentScore < bestScore)
+            {
+                bestScore = currentScore;
+                bestRegionOf = new Dictionary<(int Q, int R), TrainventoryRunRegionTemplateData>(current);
             }
         }
-        // 그 방향에 자리가 없으면 가장 먼 남은 칸을 쓴다(결정적 순서).
-        return _chosen
-            .Where(_cell => !_capital.Contains(_cell) && !taken.Contains(_cell))
-            .OrderByDescending(_cell => HexDistance(_cell, (0, 0)))
-            .ThenBy(_cell => _cell.Q)
-            .ThenBy(_cell => _cell.R)
-            .First();
+        return bestRegionOf;
     }
 
-    // 희귀 수요 후보 중 rareTagCount개를 추첨한다. 결과는 id 오름차순으로 고정한다.
-    static string[] DrawRareTags(System.Random _rng, TrainventoryRunRegionTemplateData _template)
+    // 낮을수록 좋다: 같은 지역 이웃 간선 페널티(주 목표) + 흔함·희귀 3역 이상 후보가 있는 역 보너스(보조 목표).
+    static int ScoreRegionLayout(
+        Dictionary<(int Q, int R), TrainventoryRunRegionTemplateData> _regionOf,
+        List<(int Q, int R)> _cells,
+        List<((int Q, int R) A, (int Q, int R) B)> _edges,
+        Dictionary<((int Q, int R) From, (int Q, int R) To), int> _distances,
+        Dictionary<TrainventoryRunRegionTemplateData, HashSet<string>> _commonSets)
     {
-        var candidates = (_template.rareTags ?? Array.Empty<string>())
-            .OrderBy(_tag => _tag, StringComparer.Ordinal)
-            .ToList();
-        int count = Math.Min(Math.Max(0, _template.rareTagCount), candidates.Count);
-        Shuffle(_rng, candidates);
-        return candidates.Take(count).OrderBy(_tag => _tag, StringComparer.Ordinal).ToArray();
+        int sameRegionEdges = 0;
+        foreach (var (a, b) in _edges)
+        {
+            if (_regionOf[a] == _regionOf[b])
+            {
+                sameRegionEdges++;
+            }
+        }
+        int validRareCells = 0;
+        foreach (var cell in _cells)
+        {
+            var template = _regionOf[cell];
+            if (template == null || template.tradeHub || template.rareTagCount <= 0 ||
+                template.rareTags == null || template.rareTags.Length == 0)
+            {
+                continue;
+            }
+            foreach (string tag in template.rareTags)
+            {
+                if (IsFarFromCommon(cell, tag, _cells, _regionOf, _distances, _commonSets))
+                {
+                    validRareCells++;
+                    break;
+                }
+            }
+        }
+        return sameRegionEdges * 100 - validRareCells * 3;
+    }
+
+    // 역 _cell이 태그 _tag의 모든 흔함 역과 최단 간선 거리 MIN_COMMON_RARE_DISTANCE(3) 이상 떨어져 있는지.
+    static bool IsFarFromCommon(
+        (int Q, int R) _cell, string _tag, List<(int Q, int R)> _cells,
+        Dictionary<(int Q, int R), TrainventoryRunRegionTemplateData> _regionOf,
+        Dictionary<((int Q, int R) From, (int Q, int R) To), int> _distances,
+        Dictionary<TrainventoryRunRegionTemplateData, HashSet<string>> _commonSets)
+    {
+        foreach (var other in _cells)
+        {
+            if (_commonSets.TryGetValue(_regionOf[other], out var common) && common.Contains(_tag))
+            {
+                if (_distances.TryGetValue((_cell, other), out int dist) && dist < MIN_COMMON_RARE_DISTANCE)
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    // 역 단위 희귀 수요 추첨: 같은 태그가 흔함인 모든 역과 3역 이상 떨어진 후보만 허용한다.
+    static Dictionary<(int Q, int R), string[]> AssignRareTagsPerCell(
+        System.Random _rng, List<(int Q, int R)> _cells,
+        Dictionary<(int Q, int R), TrainventoryRunRegionTemplateData> _regionOf,
+        Dictionary<((int Q, int R) From, (int Q, int R) To), int> _distances)
+    {
+        var commonSets = new Dictionary<TrainventoryRunRegionTemplateData, HashSet<string>>();
+        foreach (var template in _regionOf.Values.Distinct())
+        {
+            commonSets[template] = new HashSet<string>(template.commonTags ?? Array.Empty<string>(), StringComparer.Ordinal);
+        }
+
+        var result = new Dictionary<(int Q, int R), string[]>(_cells.Count);
+        foreach (var cell in _cells)
+        {
+            var template = _regionOf[cell];
+            if (template == null || template.tradeHub || template.rareTagCount <= 0)
+            {
+                result[cell] = Array.Empty<string>();
+                continue;
+            }
+            var candidates = (template.rareTags ?? Array.Empty<string>())
+                .Where(_tag => IsFarFromCommon(cell, _tag, _cells, _regionOf, _distances, commonSets))
+                .OrderBy(_tag => _tag, StringComparer.Ordinal)
+                .ToList();
+            int count = Math.Min(template.rareTagCount, candidates.Count);
+            Shuffle(_rng, candidates);
+            result[cell] = candidates.Take(count).OrderBy(_tag => _tag, StringComparer.Ordinal).ToArray();
+        }
+        return result;
     }
 
     // 역 타입 무작위 배치(6장). 시작 역은 고정이고 보장 개수는 같은 타입끼리 이웃하지 않게 놓는다(불가능할 때만 폴백).
@@ -547,12 +663,11 @@ public static class PuzzleRunGenerator
     // 도시 행(런타임 모델). 태그 규칙은 지역 템플릿 등급에서, 기본 배율은 템플릿의 역 기본 배율에서 온다.
     static PuzzleCityData BuildCity(TableManager _tables, System.Random _rng, TrainventoryRunMapGenData _mapGen,
         TrainventoryRunContentSetData _set, TrainventoryRunRegionTemplateData _template,
-        Dictionary<TrainventoryRunRegionTemplateData, string[]> _rareTagsOf,
+        string[] _rareTags,
         TrainventoryRunStationTypeData _stationType, PuzzlePieceData[] _marketPieces,
         string _cityId, string _displayName, int _depth, out IReadOnlyDictionary<string, int> _offsets)
     {
-        var rareTags = _template.tradeHub ? Array.Empty<string>()
-            : _rareTagsOf.TryGetValue(_template, out var tags) ? tags : Array.Empty<string>();
+        var rareTags = _template.tradeHub ? Array.Empty<string>() : (_rareTags ?? Array.Empty<string>());
         var (tagPrices, offsetOrder) = BuildTagPrices(_tables, _template, rareTags);
 
         // 역별 가격 보정(6장): 폭 = min(뎁스 × depthStepPercent, maxDepthPercent)%p, 5%p 단위 균등 추첨.

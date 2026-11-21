@@ -157,6 +157,7 @@ public sealed class PuzzleMapView : PanelBase
     RectTransform hexEdgeLayer;
     // 간선하나: 양쪽 역 id와 직선 이미지. 마우스를 얹은 간선과 현재 역 강조는 이 이미지의 색으로 나타낸다.
     readonly List<HexEdge> hexEdges = new List<HexEdge>();
+    readonly Dictionary<string, Image> hexPlates = new Dictionary<string, Image>(StringComparer.Ordinal);
     Image highlightedHexEdge;
 
     [Header("Map Viewport Padding")]
@@ -350,7 +351,7 @@ public sealed class PuzzleMapView : PanelBase
             }
             if (hexRegionPlates)
             {
-                CreateHexPlate(HexPixel(cell), Presentation.PuzzleMapLineColor(city.regionId));
+                CreateHexPlate(city.id, HexPixel(cell), Presentation.PuzzleMapLineColor(city.regionId));
             }
             var nodeObject = Instantiate(template.gameObject, content, false);
             var node = nodeObject.GetComponent<PuzzleMapNodeView>();
@@ -395,6 +396,7 @@ public sealed class PuzzleMapView : PanelBase
         }
         hexEdgeLayer = null;
         hexEdges.Clear();
+        hexPlates.Clear();
         layoutNodes = null;
     }
 
@@ -414,7 +416,7 @@ public sealed class PuzzleMapView : PanelBase
     {
         if (fogOfWar)
         {
-            fogOfWar.gameObject.SetActive(false);
+            fogOfWar.gameObject.SetActive(PuzzleInventoryService.FogOfWarEnabled);
         }
         if (hexRegionPlates)
         {
@@ -513,8 +515,8 @@ public sealed class PuzzleMapView : PanelBase
         return panel;
     }
 
-    // 역 주변에 지역 색을 옅게 깔아 육각 지도에서도 지역이 보이게 한다(계획 6장: 지역 색).
-    void CreateHexPlate(Vector2 _center, Color _regionColor)
+    // 역 주변에 지역 색을 옅게 깔아 육각 지도에서도 지역이 보이게 한다.
+    void CreateHexPlate(string _cityId, Vector2 _center, Color _regionColor)
     {
         var plate = CreateHexPanel("HexPlate", hexEdgeLayer);
         plate.transform.SetAsFirstSibling();
@@ -523,6 +525,7 @@ public sealed class PuzzleMapView : PanelBase
         SetCenterRect(rect, _center, Vector2.one * size);
         _regionColor.a = 0.16f;
         plate.color = _regionColor;
+        hexPlates[_cityId] = plate;
     }
 
     void CreateHexEdge(string _fromCityId, string _toCityId, Vector2 _from, Vector2 _to)
@@ -536,8 +539,8 @@ public sealed class PuzzleMapView : PanelBase
         hexEdges.Add(new HexEdge { FromCityId = _fromCityId, ToCityId = _toCityId, Line = line, BaseColor = line.color });
     }
 
-    // 간선 색: 달려 본 길은 지역 색으로 밝게, 아직인 길은 짙은 회색. 강조된 간선은 ShowCity가 칠한다.
-    void RefreshHexEdges(Func<string, string, bool> _isTraveled)
+    // 간선 표시·색: 모르는 간선은 전장의 안개 아래 숨기고, 달려 본 길은 지역 색으로 밝게, 아직인 길은 짙은 회색으로 그린다.
+    void RefreshHexEdges(Func<string, string, bool> _isKnown, Func<string, string, bool> _isTraveled)
     {
         var tables = TableManager.Instance;
         foreach (var edge in hexEdges)
@@ -546,6 +549,8 @@ public sealed class PuzzleMapView : PanelBase
             {
                 continue;
             }
+            bool known = _isKnown == null || _isKnown(edge.FromCityId, edge.ToCityId);
+            edge.Line.enabled = known;
             bool traveled = _isTraveled != null && _isTraveled(edge.FromCityId, edge.ToCityId);
             edge.BaseColor = traveled && tables.HasCity(edge.FromCityId)
                 ? Presentation.PuzzleMapLineColor(tables.CityPrice(edge.FromCityId).regionId)
@@ -1605,7 +1610,7 @@ public sealed class PuzzleMapView : PanelBase
     {
         if (hexMapActive)
         {
-            RefreshHexEdges(_isTraveled);
+            RefreshHexEdges(_isKnown, _isTraveled);
             return;
         }
         Color untraveled = Presentation.PuzzleMapUntraveledTrack;
@@ -1660,6 +1665,17 @@ public sealed class PuzzleMapView : PanelBase
         {
             return;
         }
+        fogOfWar.gameObject.SetActive(true);
+        if (hexMapActive)
+        {
+            foreach (var pair in hexPlates)
+            {
+                if (pair.Value)
+                {
+                    pair.Value.enabled = _isExplored(pair.Key);
+                }
+            }
+        }
         var fogRect = fogOfWar.rectTransform;
         Rect rect = fogRect.rect;
         if (rect.width <= 0f || rect.height <= 0f)
@@ -1681,25 +1697,43 @@ public sealed class PuzzleMapView : PanelBase
             fogHoles.Add(new Vector3(local.x, local.y, fogExploredRadius));
         }
         fogSegments.Clear();
-        for (int i = 0; i < routeTimes.Length; i++)
+        if (hexMapActive)
         {
-            if (routeTimes[i] == null || !_isTraveled(routeTimes[i].fromCityId, routeTimes[i].toCityId) ||
-                !routeTrackImages.TryGetValue(i, out var images))
+            foreach (var edge in hexEdges)
             {
-                continue;
-            }
-            foreach (var image in images)
-            {
-                if (!image)
+                if (!edge.Line || !_isTraveled(edge.FromCityId, edge.ToCityId))
                 {
                     continue;
                 }
-                // 선분 이미지는 가로 길이 방향으로 놓여 있다. 양 끝 중앙을 안개 층 좌표로 옮긴다.
-                var segment = image.rectTransform;
+                var segment = edge.Line.rectTransform;
                 Rect r = segment.rect;
                 Vector2 from = fogRect.InverseTransformPoint(segment.TransformPoint(new Vector3(r.xMin, r.center.y, 0f)));
                 Vector2 to = fogRect.InverseTransformPoint(segment.TransformPoint(new Vector3(r.xMax, r.center.y, 0f)));
                 fogSegments.Add((from, to));
+            }
+        }
+        else
+        {
+            for (int i = 0; i < routeTimes.Length; i++)
+            {
+                if (routeTimes[i] == null || !_isTraveled(routeTimes[i].fromCityId, routeTimes[i].toCityId) ||
+                    !routeTrackImages.TryGetValue(i, out var images))
+                {
+                    continue;
+                }
+                foreach (var image in images)
+                {
+                    if (!image)
+                    {
+                        continue;
+                    }
+                    // 선분 이미지는 가로 길이 방향으로 놓여 있다. 양 끝 중앙을 안개 층 좌표로 옮긴다.
+                    var segment = image.rectTransform;
+                    Rect r = segment.rect;
+                    Vector2 from = fogRect.InverseTransformPoint(segment.TransformPoint(new Vector3(r.xMin, r.center.y, 0f)));
+                    Vector2 to = fogRect.InverseTransformPoint(segment.TransformPoint(new Vector3(r.xMax, r.center.y, 0f)));
+                    fogSegments.Add((from, to));
+                }
             }
         }
 

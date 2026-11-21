@@ -24,10 +24,13 @@ public sealed partial class PuzzleInventoryService
     internal WagonRewardSource? PendingWagonRewardSource =>
         HasPendingWagonRewardChoice ? pendingWagonRewardSource : (WagonRewardSource?)null;
 
-    // 선택 카드를 3장 뽑아 연다. 풀이 없거나 이미 선택이 남아 있으면 아무것도 하지 않는다.
+    // 화차 3택 1 보상 선택 창 비활성화(사용자 확정: 화차는 화차고 구매로만 획득).
+    internal static bool WagonRewardChoicesEnabled => false;
+
+    // 선택 카드를 3장 뽑아 연다. 비활성 상태이거나 풀이 없거나 이미 선택이 남아 있으면 아무것도 하지 않는다.
     void OpenWagonRewardChoices(WagonRewardSource _source)
     {
-        if (RunStatus != PuzzleRunStatus.InProgress || HasPendingWagonRewardChoice)
+        if (!WagonRewardChoicesEnabled || RunStatus != PuzzleRunStatus.InProgress || HasPendingWagonRewardChoice)
         {
             return;
         }
