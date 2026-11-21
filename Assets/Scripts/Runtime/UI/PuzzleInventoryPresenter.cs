@@ -1406,20 +1406,14 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         List<(PuzzlePlacement neighbor, decimal deltaPercent)> _results)
     {
         _results.Clear();
-        if (_destination == null || _candidatePose == null || _drag == null)
+        if (_destination == null || _candidatePose == null || _drag == null || !session.IsTrainWagon(_destination))
         {
             return;
         }
 
-        string wasteTag = TableManager.Instance.PuzzleSynergy?.animals?.wasteTag;
-        var scope = session.IsTrainWagon(_destination) ? PuzzleSynergyScope.Train : PuzzleSynergyScope.Market;
-        var rules = TableManager.Instance.SynergiesFor(scope);
-        var adjacentRules = rules.Where(r => r.spatialRange == nameof(PuzzleSynergyRange.Adjacent)).ToArray();
-        if (adjacentRules.Length == 0)
-        {
-            return;
-        }
-
+        var fit = _destination.Fit;
+        decimal faceStepPercent = PuzzleInventoryValuation.INTERLOCK_PERCENT_PER_FACE *
+            _destination.LoadBonusPercent / (decimal)PuzzleInventoryValuation.BASE_PERCENT;
         bool sameBoard = ReferenceEquals(_drag.Source, _destination);
         int draggedInstanceId = _drag.InstanceId;
 
@@ -1474,27 +1468,24 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
 
         foreach (var neighbor in neighborPlacements)
         {
-            decimal newPercent = 0;
+            if (!PuzzleInventoryValuation.CanInterlockWith(_drag.Definition, neighbor.Definition, fit))
+            {
+                continue;
+            }
+
+            decimal newPercent = 0m;
             foreach (var nCell in neighbor.Pose.Cells)
             {
                 foreach (var offset in ADJACENT_OFFSETS)
                 {
                     if (candidateCellSet.Contains(nCell.Position + offset))
                     {
-                        foreach (var rule in adjacentRules)
-                        {
-                            if (PuzzlePieceEffects.IsTarget(neighbor.Definition, rule, wasteTag) &&
-                                PuzzlePieceEffects.IsSource(_drag.Definition, rule))
-                            {
-                                newPercent += rule.multiplierPercent - PuzzleInventoryValuation.BASE_PERCENT +
-                                    session.SynergyComboBonusPercent(rule);
-                            }
-                        }
+                        newPercent += faceStepPercent;
                     }
                 }
             }
 
-            decimal oldPercent = 0;
+            decimal oldPercent = 0m;
             if (sameBoard && _drag.OriginalPose != null)
             {
                 var origCellSet = new HashSet<Vector2Int>(_drag.OriginalPose.Cells.Select(c => c.Position));
@@ -1504,22 +1495,14 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
                     {
                         if (origCellSet.Contains(nCell.Position + offset))
                         {
-                            foreach (var rule in adjacentRules)
-                            {
-                                if (PuzzlePieceEffects.IsTarget(neighbor.Definition, rule, wasteTag) &&
-                                    PuzzlePieceEffects.IsSource(_drag.Definition, rule))
-                                {
-                                    oldPercent += rule.multiplierPercent - PuzzleInventoryValuation.BASE_PERCENT +
-                                        session.SynergyComboBonusPercent(rule);
-                                }
-                            }
+                            oldPercent += faceStepPercent;
                         }
                     }
                 }
             }
 
             decimal delta = newPercent - oldPercent;
-            if (delta != 0)
+            if (delta != 0m)
             {
                 _results.Add((neighbor, delta));
             }
@@ -1636,9 +1619,16 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
                 targetView.HideDragBeam();
             }
 
-            // 화물끼리의 인접 시너지를 없애 드래그 중 인접 가치 미리보기도 끈다(로그라이크 피벗 1단계).
-            // 적합 화차 강조로 바꾸는 일은 화차 유물 단계에서 한다.
-            targetView.HideAdjacentSynergyPreview();
+            // A-정리형 맞물림 미리보기: 동종 계열·이형 화물과 맞닿는 면이 생기면 이웃 화물 위에 실시간 상승률을 표시한다.
+            if (preview.CanDrop && candidate != null && session.IsTrainWagon(destination))
+            {
+                CalculateAdjacentSynergyDeltas(destination, candidate, drag, cachedSynergyDeltas);
+                targetView.ShowAdjacentSynergyPreview(cachedSynergyDeltas);
+            }
+            else
+            {
+                targetView.HideAdjacentSynergyPreview();
+            }
             if (targetView != sourceView && sourceView)
             {
                 sourceView.HideAdjacentSynergyPreview();
