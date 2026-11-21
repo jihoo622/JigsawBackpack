@@ -625,7 +625,11 @@ public sealed class GameTableRules
         Check(rumor.refreshHours > 0, PATH + ".refreshHours", "소문 재생 주기는 양수여야 합니다.");
         CheckTurnHours(rumor.refreshHours, PATH + ".refreshHours");
         var firstPreference = rumor.firstPreference;
-        if (firstPreference != null)
+        // Unity JsonUtility는 JSON에서 생략된 [Serializable] 클래스 필드도 빈 인스턴스로 생성하므로
+        // cityId·tag가 모두 비어 있으면 미설정(비활성)으로 본다.
+        bool hasFirstPreference = firstPreference != null &&
+            (!string.IsNullOrWhiteSpace(firstPreference.cityId) || !string.IsNullOrWhiteSpace(firstPreference.tag));
+        if (hasFirstPreference)
         {
             string path = PATH + ".firstPreference";
             bool hasCity = _tables.HasCity(firstPreference.cityId);
