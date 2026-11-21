@@ -1,7 +1,7 @@
 {
   "status": "sample",
-  "note": "시작 자금·화차 상품(기본 상품은 PuzzleTableData.cities[].wagonProductIds, 특수 상품은 saleRegionId·randomSale로 회차별 추첨, 일반 특수 진열 수는 generalSpecialWagonsPerCity, 보드 모양이 다름)·목표 잔액·영업 기간 및 이동 연출 설정. 점수는 결산 잔액이다. 증차 상한은 maxWagonCount + 평판(1당 1칸)이고 maxWagonCountCap(객차 바 슬롯 수)을 넘지 않는다. 화차 판매가는 가치(상품 price, 시작 화차 startingWagonValue) × wagonSalePercent / 100(내림)이다. deadlineHours(336, 14일 = 56턴)가 지나면 이동·휴식·작업은 막히고 거래만 할 수 있으며, 결산하면 잔액이 targetFunds 이상일 때 승리한다. 상환·상환 도시는 없다. 도시별 거래 설정은 PuzzleTableData.cities가 원본이다. 화차 효과는 description(설명), board.zones(전용 구역: 구역 칸에는 받는 태그 화물만), freightExemptTags(운임 적재 칸 제외 태그), processId(TrainventoryWagonProcessTableData 가공)로 정한다. 화차 적합(fit): 화물이 fit.tags 중 하나를 가지면(allCargo면 모든 화물) 적합하며, 가치형(valuePercentPerTurn>0)은 정산(1턴)마다 적합 화물의 실제 가치를 기본 가치 × valuePercentPerTurn%만큼 올리고 기본 가치 × (100 + valueCapPercent)%에서 멈춘다. 사용 가능한 칸이 모두 찬 화차(만재)는 상승률에 wagonFullLoadValuePercent%를 곱한다. 폐기물과 기본 가치 0 이하 화물은 제외한다. valuePercentPerTurn이 0인 fit.tags는 표시용이다. 시작 화차(상품이 없는 기차 화차)의 적합은 startingWagonFit이다.",
-  "startingFunds": 200,
+  "note": "시작 자금·화차 상품(기본 상품은 PuzzleTableData.cities[].wagonProductIds, 특수 상품은 saleRegionId·randomSale로 회차별 추첨, 일반 특수 진열 수는 generalSpecialWagonsPerCity, 보드 모양이 다름)·목표 잔액·영업 기간 및 이동 연출 설정. 점수는 결산 잔액이다. 증차 상한은 maxWagonCount + 평판(1당 1칸)이고 maxWagonCountCap(객차 바 슬롯 수)을 넘지 않는다. 화차 판매가는 가치(상품 price, 시작 화차 startingWagonValue) × wagonSalePercent / 100(내림)이다. 빚 상환 결산으로 전환했다(로그라이크 피벗 7단계·계획 10장): deadlineHours·targetFunds는 14일 결산의 잔여 필드로 사용하지 않는다(deadlineHours는 0 = 마감 없음). 시작 자금 startingFunds(400)와 승패 규칙은 TrainventoryDebtTableData가 원본이다. 상환·상환 도시는 없다. 도시별 거래 설정은 PuzzleTableData.cities가 원본이다. 화차 효과는 description(설명), board.zones(전용 구역: 구역 칸에는 받는 태그 화물만), freightExemptTags(운임 적재 칸 제외 태그), processId(TrainventoryWagonProcessTableData 가공)로 정한다. 화차 적합(fit): 화물이 fit.tags 중 하나를 가지면(allCargo면 모든 화물) 적합하며, 가치형(valuePercentPerTurn>0)은 정산(1턴)마다 적합 화물의 실제 가치를 기본 가치 × valuePercentPerTurn%만큼 올리고 기본 가치 × (100 + valueCapPercent)%에서 멈춘다. 사용 가능한 칸이 모두 찬 화차(만재)는 상승률에 wagonFullLoadValuePercent%를 곱한다. 폐기물과 기본 가치 0 이하 화물은 제외한다. valuePercentPerTurn이 0인 fit.tags는 표시용이다. 시작 화차(상품이 없는 기차 화차)의 적합은 startingWagonFit이다.",
+  "startingFunds": 400,
   "maxWagonCount": 4,
   "maxWagonCountCap": 8,
   "wagonRefrigerationCost": 120,
@@ -442,7 +442,7 @@
   ],
   "wagonFullLoadValuePercent": 200,
   "targetFunds": 1500,
-  "deadlineHours": 336,
+  "deadlineHours": 0,
   "travelEffectSeconds": 1.25,
   "travelArrivalHoldSeconds": 0.35
 }

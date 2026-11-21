@@ -219,6 +219,59 @@ public sealed class PuzzleCityView : MonoBehaviour
         }
     }
 
+    // 남은 기한 카드 자리의 빚 표시(로그라이크 피벗 7단계). 옛 HUD와 상단 HUD에 같은 내용을 보인다.
+    internal void ShowDebt(PuzzleInventoryService _session)
+    {
+        if (topHudView)
+        {
+            topHudView.ShowDebt(_session);
+        }
+        if (_session == null || _session.Time == null)
+        {
+            return;
+        }
+        if (_session.IsBillDue)
+        {
+            if (deadlineTitle)
+            {
+                deadlineTitle.gameObject.SetActive(true);
+                deadlineTitle.text = Presentation.DebtHudDueTitle;
+                deadlineTitle.color = Presentation.PuzzleHeading;
+            }
+            if (deadlineLabel)
+            {
+                deadlineLabel.gameObject.SetActive(true);
+                deadlineLabel.text = Presentation.DebtHudBillDue(_session.CurrentDueTotal);
+                deadlineLabel.color = Presentation.PuzzleTooltipRed;
+            }
+            return;
+        }
+        if (!_session.HasDebtBillsRemaining)
+        {
+            if (deadlineTitle)
+            {
+                deadlineTitle.gameObject.SetActive(false);
+            }
+            if (deadlineLabel)
+            {
+                deadlineLabel.gameObject.SetActive(false);
+            }
+            return;
+        }
+        if (deadlineTitle)
+        {
+            deadlineTitle.gameObject.SetActive(true);
+            deadlineTitle.text = Presentation.DebtHudTitle;
+            deadlineTitle.color = Presentation.PuzzleHeading;
+        }
+        if (deadlineLabel)
+        {
+            deadlineLabel.gameObject.SetActive(true);
+            deadlineLabel.text = Presentation.DebtHudNextBill(_session.TurnsUntilNextBill, _session.NextBillEstimate);
+            deadlineLabel.color = Presentation.PuzzleHeading;
+        }
+    }
+
     internal void ShowFunds(long _funds, bool _canClear)
     {
         if (topHudView)

@@ -448,7 +448,7 @@
         },
         {
           "id": "clearButton",
-          "value": "결산 · 목표 {0:N0}$",
+          "value": "남은 빚 {0:N0}$",
           "arguments": 1
         },
         {
@@ -468,12 +468,12 @@
         },
         {
           "id": "clearTitle",
-          "value": "목표 달성",
+          "value": "빚 완납",
           "arguments": 0
         },
         {
           "id": "objectiveHint",
-          "value": "{0}일 동안 교역해 잔액을 불리세요.\n마지막 날이 끝나면 결산하고, 잔액이 목표 이상이면 승리합니다.",
+          "value": "빚 {0:N0}$를 지고 시작합니다.\n5턴마다 이자와 최소 원금을 청구합니다.\n원금을 모두 갚으면 승리하고, 끝내 납부하지 못하면 파산합니다.",
           "arguments": 1
         },
         {
@@ -533,7 +533,7 @@
         },
         {
           "id": "runStatusText",
-          "value": "목표 잔액 미달 · 패배",
+          "value": "파산",
           "arguments": 0
         },
         {
@@ -648,7 +648,7 @@
         },
         {
           "id": "travelStatusText9",
-          "value": "게임이 종료되었습니다"
+          "value": "청구를 납부해야 출발할 수 있습니다"
         },
         {
           "id": "valueTag",
@@ -868,17 +868,17 @@
         },
         {
           "id": "runEndFundsLabel",
-          "value": "최종 잔액",
+          "value": "남은 자금",
           "arguments": 0
         },
         {
           "id": "runEndGoalLabel",
-          "value": "목표 자금",
+          "value": "남은 원금",
           "arguments": 0
         },
         {
           "id": "runEndDiffLabel",
-          "value": "목표 차액",
+          "value": "청구 회차",
           "arguments": 0
         },
         {
@@ -1139,6 +1139,101 @@
           "id": "cityHallGoalFormat",
           "value": "목표 자금: {0:N0}$ / {1:N0}$ (남은 기한 {2}턴)",
           "arguments": 3
+        },
+        {
+          "id": "debtHudTitle",
+          "value": "빚",
+          "arguments": 0
+        },
+        {
+          "id": "debtHudDueTitle",
+          "value": "청구",
+          "arguments": 0
+        },
+        {
+          "id": "debtHudNextBill",
+          "value": "{0}턴 후 · {1:N0}$",
+          "arguments": 2
+        },
+        {
+          "id": "debtHudBillDue",
+          "value": "{0:N0}$ 납부 필요",
+          "arguments": 1
+        },
+        {
+          "id": "debtSummaryNext",
+          "value": "남은 빚 {0:N0}$ · 다음 청구 {1}턴 후 ({2:N0}$)",
+          "arguments": 3
+        },
+        {
+          "id": "debtSummaryDue",
+          "value": "청구 {0:N0}$ 납부 필요 · 출발·대기 불가",
+          "arguments": 1
+        },
+        {
+          "id": "debtWindowSummaryPrincipal",
+          "value": "남은 원금 {0:N0}$ · 조기 상환 충당금 {1:N0}$",
+          "arguments": 2
+        },
+        {
+          "id": "debtWindowSummaryBill",
+          "value": "다음 청구 {0}턴 후 · 예상 이자 {1:N0}$ + 최소 원금 {2:N0}$ = {3:N0}$",
+          "arguments": 4
+        },
+        {
+          "id": "debtWindowSummaryDue",
+          "value": "청구 {0}회차 · 이자 {1:N0}$ + 최소 원금 {2:N0}$ = {3:N0}$ 납부 필요",
+          "arguments": 4
+        },
+        {
+          "id": "debtWindowDueHint",
+          "value": "납부 전에는 출발·대기할 수 없습니다. 시장에서 팔아 자금을 마련하세요.",
+          "arguments": 0
+        },
+        {
+          "id": "debtWindowNoBills",
+          "value": "청구 예정 없음",
+          "arguments": 0
+        },
+        {
+          "id": "debtWindowPayButton",
+          "value": "청구 납부 ({0:N0}$)",
+          "arguments": 1
+        },
+        {
+          "id": "debtWindowRepay100",
+          "value": "+100 상환",
+          "arguments": 0
+        },
+        {
+          "id": "debtWindowRepay500",
+          "value": "+500 상환",
+          "arguments": 0
+        },
+        {
+          "id": "debtWindowRepayAll",
+          "value": "전액 상환 ({0:N0}$)",
+          "arguments": 1
+        },
+        {
+          "id": "debtWindowBankruptcy",
+          "value": "파산 선언",
+          "arguments": 0
+        },
+        {
+          "id": "bldgStatusCityHallDebt",
+          "value": "남은 빚 {0:N0}$ · 다음 청구 {1}턴 후",
+          "arguments": 2
+        },
+        {
+          "id": "bldgStatusCityHallDue",
+          "value": "청구 {0:N0}$ 납부 필요",
+          "arguments": 1
+        },
+        {
+          "id": "runEndValueBills",
+          "value": "{0} / {1}회차",
+          "arguments": 2
         },
         {
           "id": "travelBannerDepart",
@@ -3051,7 +3146,7 @@
         },
         {
           "id": "deadlineTitle",
-          "value": "남은 기한"
+          "value": "다음 청구"
         },
         {
           "id": "deadlineValue",

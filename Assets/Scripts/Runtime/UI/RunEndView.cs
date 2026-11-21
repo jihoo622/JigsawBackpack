@@ -58,10 +58,13 @@ public sealed class RunEndView : PanelBase
         }
     }
 
+    // 빚 상환 결과(로그라이크 피벗 7단계). 승리는 빚 완납(소요 턴·남은 자금), 패배는 파산(회차·남은 원금)이다.
     public void ShowResult(
         PuzzleRunStatus _status,
         long _funds,
-        long _targetFunds,
+        long _remainingPrincipal,
+        int _paidBills,
+        int _totalBills,
         long _elapsedTurns,
         int _completedQuests)
     {
@@ -81,18 +84,17 @@ public sealed class RunEndView : PanelBase
         if (fundsValueText) fundsValueText.text = Presentation.RunEndMoney(_funds);
 
         if (goalLabelText) goalLabelText.text = Presentation.RunEndGoalLabel;
-        if (goalValueText) goalValueText.text = Presentation.RunEndMoney(_targetFunds);
-
-        long diff = _funds - _targetFunds;
-        if (diffLabelText) diffLabelText.text = Presentation.RunEndDiffLabel;
-        if (diffValueText)
+        if (goalValueText)
         {
-            diffValueText.text = Presentation.RunEndSignedMoney(diff);
+            goalValueText.text = Presentation.RunEndMoney(_remainingPrincipal);
             if (source)
             {
-                diffValueText.color = diff >= 0 ? source.Positive : source.Negative;
+                goalValueText.color = _remainingPrincipal <= 0 ? source.Positive : source.Negative;
             }
         }
+
+        if (diffLabelText) diffLabelText.text = Presentation.RunEndDiffLabel;
+        if (diffValueText) diffValueText.text = Presentation.RunEndBills(_paidBills, _totalBills);
 
         if (turnsLabelText) turnsLabelText.text = Presentation.RunEndTurnsLabel;
         if (turnsValueText) turnsValueText.text = Presentation.RunEndTurns(_elapsedTurns);

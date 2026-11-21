@@ -8,10 +8,11 @@ public sealed partial class PuzzleInventoryService
     // 하위 호환: 과거 휴식 API(테스트·분석 도구)가 쓰는 상한. UI는 대기 1턴만 제공한다.
     internal static int MaxRestTurns => PuzzleTimeManager.TURNS_PER_DAY;
 
-    // 기한을 넘기는 대기는 막는다.
+    // 기한을 넘기는 대기는 막는다. 청구 미납 중에는 대기 자체가 막힌다(로그라이크 피벗 7단계·계획 3장).
     internal bool CanRest(int _turns)
     {
-        return Time != null && RunStatus == PuzzleRunStatus.InProgress && _turns > 0 && _turns <= MaxRestTurns &&
+        return Time != null && RunStatus == PuzzleRunStatus.InProgress && !IsBillDue &&
+            _turns > 0 && _turns <= MaxRestTurns &&
             Time.CanArriveBeforeDeadline(PuzzleTimeManager.HoursOf(_turns));
     }
 

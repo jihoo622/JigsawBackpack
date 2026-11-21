@@ -2914,10 +2914,10 @@ public static partial class Presentation
     internal static Color32 PuzzleObjectiveSurface => new Color32(28, 33, 42, 255);
     internal static string PuzzleObjectiveConfirm => BasicData.Text("presentation.inventory.travelConfirm");
 
-    // 시작 안내: 목표 잔액과 영업 기간(일).
-    internal static string PuzzleObjectiveHint(long _deadlineHours)
+    // 시작 안내: 시작 빚과 청구 규칙(로그라이크 피벗 7단계).
+    internal static string PuzzleObjectiveHint(long _startingPrincipal)
     {
-        return BasicData.Format("presentation.inventory.objectiveHint", _deadlineHours / PuzzleTimeManager.HOURS_PER_DAY);
+        return BasicData.Format("presentation.inventory.objectiveHint", _startingPrincipal);
     }
 
     // 결산 버튼. 목표 잔액을 함께 보인다.
@@ -3058,6 +3058,37 @@ public static partial class Presentation
         BasicData.Format("presentation.inventory.cityHallReputationFormat", _rep, _maxQuests);
     public static string CityHallGoalFormat(long _funds, long _target, long _remainingTurns) =>
         BasicData.Format("presentation.inventory.cityHallGoalFormat", _funds, _target, _remainingTurns);
+
+    // 빚 상환(로그라이크 피벗 7단계). HUD·창 공용 요약과 시청 빚 창의 문구다.
+    public static string DebtHudTitle => BasicData.Text("presentation.inventory.debtHudTitle");
+    public static string DebtHudDueTitle => BasicData.Text("presentation.inventory.debtHudDueTitle");
+    public static string DebtHudNextBill(long _turnsUntilBill, long _nextBillAmount) =>
+        BasicData.Format("presentation.inventory.debtHudNextBill", _turnsUntilBill, _nextBillAmount);
+    public static string DebtHudBillDue(long _dueTotal) =>
+        BasicData.Format("presentation.inventory.debtHudBillDue", _dueTotal);
+    public static string DebtSummaryNext(long _remainingPrincipal, long _turnsUntilBill, long _nextBillAmount) =>
+        BasicData.Format("presentation.inventory.debtSummaryNext", _remainingPrincipal, _turnsUntilBill, _nextBillAmount);
+    public static string DebtSummaryDue(long _dueTotal) =>
+        BasicData.Format("presentation.inventory.debtSummaryDue", _dueTotal);
+    public static string DebtWindowSummaryPrincipal(long _remainingPrincipal, long _credit) =>
+        BasicData.Format("presentation.inventory.debtWindowSummaryPrincipal", _remainingPrincipal, _credit);
+    public static string DebtWindowSummaryBill(long _turnsUntilBill, long _interest, long _minPrincipal, long _total) =>
+        BasicData.Format("presentation.inventory.debtWindowSummaryBill", _turnsUntilBill, _interest, _minPrincipal, _total);
+    public static string DebtWindowSummaryDue(int _billIndex, long _interest, long _minPrincipal, long _total) =>
+        BasicData.Format("presentation.inventory.debtWindowSummaryDue", _billIndex, _interest, _minPrincipal, _total);
+    public static string DebtWindowDueHint => BasicData.Text("presentation.inventory.debtWindowDueHint");
+    public static string DebtWindowNoBills => BasicData.Text("presentation.inventory.debtWindowNoBills");
+    public static string DebtWindowPayButton(long _dueTotal) =>
+        BasicData.Format("presentation.inventory.debtWindowPayButton", _dueTotal);
+    public static string DebtWindowRepay100 => BasicData.Text("presentation.inventory.debtWindowRepay100");
+    public static string DebtWindowRepay500 => BasicData.Text("presentation.inventory.debtWindowRepay500");
+    public static string DebtWindowRepayAll(long _remainingPrincipal) =>
+        BasicData.Format("presentation.inventory.debtWindowRepayAll", _remainingPrincipal);
+    public static string DebtWindowBankruptcy => BasicData.Text("presentation.inventory.debtWindowBankruptcy");
+    public static string BldgStatusCityHallDebt(long _remainingPrincipal, long _turnsUntilBill) =>
+        BasicData.Format("presentation.inventory.bldgStatusCityHallDebt", _remainingPrincipal, _turnsUntilBill);
+    public static string BldgStatusCityHallDue(long _dueTotal) =>
+        BasicData.Format("presentation.inventory.bldgStatusCityHallDue", _dueTotal);
     public static string TravelBannerDepart(string _dest, long _fare, long _turns) =>
         BasicData.Format("presentation.inventory.travelBannerDepart", _dest, _fare, _turns);
     public static string TravelBannerConfirm => BasicData.Text("presentation.inventory.travelBannerConfirm");
@@ -3104,6 +3135,12 @@ public static partial class Presentation
     internal static string RunEndQuests(int _count)
     {
         return BasicData.Format("presentation.inventory.runEndValueQuests", _count);
+    }
+
+    // 납부한 청구 회차 / 전체 회차.
+    internal static string RunEndBills(int _paidBills, int _totalBills)
+    {
+        return BasicData.Format("presentation.inventory.runEndValueBills", _paidBills, _totalBills);
     }
 
     internal static string PuzzleClearSummary(long _funds)

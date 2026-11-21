@@ -42,6 +42,7 @@ public sealed class TableManager
     public PuzzleTimeTableData PuzzleTime { get; }
     public TrainventoryQuestTableData Quest { get; }
     public TrainventoryProficiencyTableData Proficiency { get; }
+    public TrainventoryDebtTableData Debt { get; }
     // 숙련 대상 태그. 지역 생산 태그의 합집합이며 id 오름차순이다.
     public IReadOnlyList<string> ProficiencyTags { get; }
     public IReadOnlyList<TrainventoryCourierQuestData> CourierQuests { get; }
@@ -106,6 +107,7 @@ public sealed class TableManager
     readonly Dictionary<string, Dictionary<string, PuzzleRouteData>> routes;
     readonly Dictionary<string, IReadOnlyList<PuzzleRouteData>> routesFrom;
     readonly Dictionary<string, TrainventoryQuestPenaltyData> questPenalties;
+    readonly Dictionary<string, TrainventoryDebtScheduleData> debtSchedules;
 
     TableManager() : this(null, null)
     {
@@ -130,6 +132,7 @@ public sealed class TableManager
         PuzzleTime = Load<PuzzleTimeTableData>(ref loaded, _sources);
         Quest = Load<TrainventoryQuestTableData>(ref loaded, _sources);
         Proficiency = Load<TrainventoryProficiencyTableData>(ref loaded, _sources);
+        Debt = Load<TrainventoryDebtTableData>(ref loaded, _sources);
 
         var rules = _errors == null ? new GameTableRules() : new GameTableRules(_errors, _issues);
         var basicGroups = rules.Index(Basic.groups, _group => _group.id, "BasicDataTableData.groups");
@@ -149,6 +152,7 @@ public sealed class TableManager
         questPenalties = rules.Index(Quest.penalties, _row => _row.id, "TrainventoryQuestTableData.penalties");
         var courierQuests = rules.Index(Quest.courierQuests, _row => _row.id, "TrainventoryQuestTableData.courierQuests");
         CourierQuests = Array.AsReadOnly(courierQuests.Values.OrderBy(_row => _row.id, StringComparer.Ordinal).ToArray());
+        debtSchedules = rules.Index(Debt.schedules, _row => _row.id, "TrainventoryDebtTableData.schedules");
         ProficiencyTags = Array.AsReadOnly((Puzzle.regions ?? Array.Empty<PuzzleRegionData>())
             .Where(_region => _region != null)
             .SelectMany(_region => _region.productionTags ?? Array.Empty<string>())
@@ -472,6 +476,13 @@ public sealed class TableManager
     public bool HasBasicNumber(string _id) => basicNumbers.ContainsKey(_id);
     public bool HasBasicText(string _id) => basicTexts.ContainsKey(_id);
     public bool HasBasicColor(string _id) => basicColors.ContainsKey(_id);
+
+    // 빚 일정 행. 런은 DefaultDebtSchedule 하나를 쓰고, 난이도 변형은 다른 행으로 만든다.
+    public TrainventoryDebtScheduleData DebtSchedule(string _id)
+    {
+        return Find(debtSchedules, _id, "빚 일정");
+    }
+    public TrainventoryDebtScheduleData DefaultDebtSchedule => DebtSchedule(Debt.defaultScheduleId);
 
     public UpgradeData Upgrade(string _id)
     {

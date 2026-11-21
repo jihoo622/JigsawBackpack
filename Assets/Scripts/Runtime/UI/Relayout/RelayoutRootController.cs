@@ -74,6 +74,7 @@ public sealed class RelayoutRootController : MonoBehaviour
         GameEvents.MapFocusRequested += OnMapFocusRequested;
         GameEvents.RoutePlanRequested += OnRoutePlanRequested;
         GameEvents.NotebookOpenRequested += OnNotebookOpenRequested;
+        GameEvents.DebtBillIssued += OnDebtBillIssued;
         if (stationActionsPresenter)
         {
             stationActionsPresenter.ReturnedHome += OnStationReturnedHome;
@@ -97,6 +98,7 @@ public sealed class RelayoutRootController : MonoBehaviour
         GameEvents.MapFocusRequested -= OnMapFocusRequested;
         GameEvents.RoutePlanRequested -= OnRoutePlanRequested;
         GameEvents.NotebookOpenRequested -= OnNotebookOpenRequested;
+        GameEvents.DebtBillIssued -= OnDebtBillIssued;
         if (stationActionsPresenter)
         {
             stationActionsPresenter.ReturnedHome -= OnStationReturnedHome;
@@ -326,5 +328,18 @@ public sealed class RelayoutRootController : MonoBehaviour
             return;
         }
         notebookWindow.OpenTab(_tab);
+    }
+
+    // 청구 회차가 열리면 빚 상환 창(시청)을 자동으로 연다(로그라이크 피벗 7단계·계획 3장:
+    // 청구 회차의 턴에 도착한 역에서 납부 창이 열린다).
+    void OnDebtBillIssued(GameEvents.DebtBillInfo _info)
+    {
+        if (!RelayoutSettings.Enabled || !cityHallWindow || _info.session == null ||
+            SceneServices.For<PuzzleInventoryService>(gameObject.scene) != _info.session ||
+            _info.session.RunStatus != PuzzleRunStatus.InProgress)
+        {
+            return;
+        }
+        cityHallWindow.SetOpen(true, false);
     }
 }

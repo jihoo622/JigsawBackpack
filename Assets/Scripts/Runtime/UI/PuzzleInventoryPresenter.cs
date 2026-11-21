@@ -118,7 +118,8 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
             return;
         }
 
-        objectiveView.ShowObjective(session.TargetFunds, session.Time.DeadlineHours);
+        // 시작 안내는 목표 잔액·마감 대신 빚 상환 목표를 보인다(로그라이크 피벗 7단계).
+        objectiveView.ShowDebtObjective(session.RemainingPrincipal);
     }
 
     void OnEnable()
@@ -186,7 +187,7 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         {
             tavernWindowView.ResetCity(session.CityData?.displayName ?? string.Empty, session.CurrentTavernRumor);
         }
-        cityView.Initialize(session.TargetFunds);
+        cityView.Initialize(session.RemainingPrincipal);
         cityView.InitializeTown(GetTavernRumor);
         ShowCurrentCity();
         cityView.SetTown(session.CityData.displayName, session.RunStatus == PuzzleRunStatus.InProgress, session.CurrentTavernRumor);
@@ -889,7 +890,9 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
 
     void RefreshFunds()
     {
-        cityView.ShowFunds(session.Funds, session.CanFinishRun);
+        // 결산 버튼은 시청(빚 상환 창) 버튼으로 쓴다(로그라이크 피벗 7단계). 런 진행 중에는 늘 누를 수 있다.
+        cityView.ShowFunds(session.Funds, session.RunStatus == PuzzleRunStatus.InProgress);
+        cityView.ShowDebt(session);
     }
 
     void OnPanelVisibility(GameEvents.PanelInfo _info)

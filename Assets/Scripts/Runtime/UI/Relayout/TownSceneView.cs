@@ -265,11 +265,18 @@ public sealed class TownSceneView : MonoBehaviour
                 break;
 
             case TownBuildingButton.BuildingKind.CityHall:
-                int goalPct = Mathf.Clamp(
-                    Mathf.RoundToInt((float)_session.Funds * 100f / System.Math.Max(1L, _session.TargetFunds)),
-                    0, 999);
-                _button.SetChalkboard(Presentation.BldgStatusCityHall(_session.Reputation, goalPct));
-                _button.SetPersistentHighlight(false);
+                // 빚 상환 진행을 보인다(로그라이크 피벗 7단계). 청구 미납이면 납부 필요를 강조한다.
+                if (_session.IsBillDue)
+                {
+                    _button.SetChalkboard(Presentation.BldgStatusCityHallDue(_session.CurrentDueTotal));
+                    _button.SetPersistentHighlight(true);
+                }
+                else
+                {
+                    _button.SetChalkboard(Presentation.BldgStatusCityHallDebt(
+                        _session.RemainingPrincipal, System.Math.Max(0, _session.TurnsUntilNextBill)));
+                    _button.SetPersistentHighlight(false);
+                }
                 break;
         }
     }

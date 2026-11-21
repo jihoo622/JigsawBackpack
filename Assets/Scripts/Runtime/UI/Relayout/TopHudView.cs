@@ -88,26 +88,55 @@ public sealed class TopHudView : MonoBehaviour
             timeLabel.text = Presentation.PuzzleTime(_time);
         }
         ShowDayNight(_time);
+        // 남은 기한 카드는 빚 다음 청구 표시로 바뀌었다(로그라이크 피벗 7단계). 갱신은 ShowDebt가 맡는다.
+    }
 
-        if (deadlineTitle)
+    // HUD 다음 청구 카드. "다음 청구 N턴 후 (금액)" 또는 미납 청구액을 경고색으로 보인다.
+    public void ShowDebt(PuzzleInventoryService _session)
+    {
+        if (_session == null || _session.Time == null)
         {
-            deadlineTitle.text = Presentation.TimeDeadlineTitle;
-            deadlineTitle.gameObject.SetActive(_time.HasDeadline);
-            if (_time.HasDeadline)
+            return;
+        }
+        if (_session.IsBillDue)
+        {
+            if (deadlineTitle)
             {
+                deadlineTitle.gameObject.SetActive(true);
+                deadlineTitle.text = Presentation.DebtHudDueTitle;
                 deadlineTitle.color = Presentation.PuzzleHeading;
             }
+            if (deadlineLabel)
+            {
+                deadlineLabel.gameObject.SetActive(true);
+                deadlineLabel.text = Presentation.DebtHudBillDue(_session.CurrentDueTotal);
+                deadlineLabel.color = Presentation.PuzzleTooltipRed;
+            }
+            return;
+        }
+        if (!_session.HasDebtBillsRemaining)
+        {
+            if (deadlineTitle)
+            {
+                deadlineTitle.gameObject.SetActive(false);
+            }
+            if (deadlineLabel)
+            {
+                deadlineLabel.gameObject.SetActive(false);
+            }
+            return;
+        }
+        if (deadlineTitle)
+        {
+            deadlineTitle.gameObject.SetActive(true);
+            deadlineTitle.text = Presentation.DebtHudTitle;
+            deadlineTitle.color = Presentation.PuzzleHeading;
         }
         if (deadlineLabel)
         {
-            deadlineLabel.gameObject.SetActive(_time.HasDeadline);
-            if (_time.HasDeadline)
-            {
-                deadlineLabel.text = Presentation.TimeDeadlineValue(_time.RemainingHours);
-                deadlineLabel.color = Presentation.TimeDeadlineWarning(_time.RemainingHours)
-                    ? Presentation.PuzzleTooltipRed
-                    : Presentation.PuzzleHeading;
-            }
+            deadlineLabel.gameObject.SetActive(true);
+            deadlineLabel.text = Presentation.DebtHudNextBill(_session.TurnsUntilNextBill, _session.NextBillEstimate);
+            deadlineLabel.color = Presentation.PuzzleHeading;
         }
     }
 
@@ -231,8 +260,9 @@ public sealed class TopHudView : MonoBehaviour
 
     void OnClearClicked()
     {
-        var presenter = inventoryPresenter ? inventoryPresenter : SceneServices.Find<PuzzleInventoryPresenter>(gameObject.scene);
-        presenter?.ClearGame();
+        // 14일 결산 버튼을 시청(빚 상환 창) 버튼으로 바꿨다(로그라이크 피벗 7단계·계획 10장).
+        var controller = SceneServices.Find<RelayoutRootController>(gameObject.scene);
+        controller?.OpenStationBuilding(TownBuildingButton.BuildingKind.CityHall);
     }
 
     void OnPauseClicked()

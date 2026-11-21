@@ -431,8 +431,9 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
     // 낮밤은 연출 전용이다. 밤에도 시장은 언제든 열린다(계획 6장).
     public bool IsMarketOpen => Time != null && RunStatus == PuzzleRunStatus.InProgress;
     // 아침까지 기다리는 행동. 낮밤은 연출 전용이라 시장을 열기 위한 수단이 아니다(경쟁 분석·옛 UI 호환용).
+    // 청구 미납 중에는 대기도 막는다(계획 3장).
     public bool CanWaitForDaylight => Time != null && Time.IsNight && RunStatus == PuzzleRunStatus.InProgress &&
-        Time.CanArriveBeforeDeadline(Time.HoursUntilDaylight);
+        !IsBillDue && Time.CanArriveBeforeDeadline(Time.HoursUntilDaylight);
     // 마지막으로 들어간 역 시설. 시설 진입은 시간을 쓰지 않는다. 다른 역 행동을 고르거나(LeaveFacility) 역을 떠나면 사라진다.
     internal StationFacility EnteredFacility { get; private set; }
     // 시장 입장은 다른 시설 입장과 따로 기억한다. 마을 창을 여러 개 띄워도(술집·역사를 연 뒤에도) 시장 거래가 이어진다.
@@ -580,6 +581,8 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
 
         tables = validatedTables;
         InitializeWagonShops();
+        // 14일 결산을 빚 상환으로 대체했다(로그라이크 피벗 7단계·계획 10장). deadlineHours는 0(마감 없음)이어야 하고,
+        // 런 승패는 빚 완납(승리)·파산(패배)이 결정한다.
         Time = new PuzzleTimeManager(tables.PuzzleTrade.deadlineHours, tables.PuzzleTime);
         lastInstanceId = 0;
         var trainRules = validatedTables.SynergiesFor(PuzzleSynergyScope.Train);
@@ -616,6 +619,8 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         RoutePlan = null;
         IsPassingThrough = false;
         Funds = tables.PuzzleTrade.startingFunds;
+        // 빚 상환(로그라이크 피벗 7단계): 시작 빚과 청구 일정을 잡는다. 승패는 완납(승리)·파산(패배)이 결정한다.
+        ResetDebt();
         CityMoveCount = 0;
         RunStatus = PuzzleRunStatus.InProgress;
         trainWagons.Clear();
@@ -762,6 +767,12 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         if (!CanTravel)
         {
             return new PuzzleTravelResult(PuzzleTravelFailure.NotAvailable);
+        }
+
+        // 청구 미납 중에는 출발할 수 없다(로그라이크 피벗 7단계·계획 3장). 시장 판매로 자금을 마련한 뒤 납부한다.
+        if (IsBillDue)
+        {
+            return new PuzzleTravelResult(PuzzleTravelFailure.Blocked);
         }
 
         string fromCityId = CurrentCityId;
@@ -1816,6 +1827,8 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         lastInstanceId = _plan.lastInstanceId;
         // 재입고는 시간 경계가 아니라 역 입장(TravelLeg)에서만 일어난다. 대기로는 재입고하지 않는다.
         Time.Advance(_hours);
+        // 턴 경계 훅: 5턴 경계에 도달하면 빚 청구 회차를 연다(로그라이크 피벗 7단계·계획 4장).
+        DebtOnTimeAdvanced();
         if (_plan.fitSettlements != null && _plan.fitSettlements.Count > 0)
         {
             GameEvents.RaiseWagonFitSettled(this, _plan.fitSettlements.Values.ToArray(), Time.ElapsedHours);

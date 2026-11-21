@@ -80,6 +80,44 @@ public static class GameEvents
         Emit(PuzzleRunContinued, new PuzzleRunInfo(_session, null));
     }
 
+    // 빚 청구 회차(로그라이크 피벗 7단계·계획 3장). Issued는 청구가 열렸을 때(납부 창 자동 오픈·HUD 갱신용),
+    // Paid는 납부가 성공했을 때 발행한다. Paid는 청구 보상 훅이다(계획 3장: 회차를 내면 화차 3택 1 보상 — 8단계가 연결).
+    public readonly struct DebtBillInfo
+    {
+        public readonly PuzzleInventoryService session;
+        // 0부터 센 청구 회차.
+        public readonly int billIndex;
+        public readonly long interest, principalDue, totalDue, remainingPrincipal, elapsedTurns;
+
+        public DebtBillInfo(PuzzleInventoryService _session, int _billIndex, long _interest, long _principalDue,
+            long _totalDue, long _remainingPrincipal, long _elapsedTurns)
+        {
+            session = _session;
+            billIndex = _billIndex;
+            interest = _interest;
+            principalDue = _principalDue;
+            totalDue = _totalDue;
+            remainingPrincipal = _remainingPrincipal;
+            elapsedTurns = _elapsedTurns;
+        }
+    }
+    public static event Action<DebtBillInfo> DebtBillIssued;
+    public static event Action<DebtBillInfo> DebtBillPaid;
+
+    public static void RaiseDebtBillIssued(PuzzleInventoryService _session, int _billIndex, long _interest,
+        long _principalDue, long _totalDue, long _remainingPrincipal, long _elapsedTurns)
+    {
+        Emit(DebtBillIssued, new DebtBillInfo(_session, _billIndex, _interest, _principalDue, _totalDue,
+            _remainingPrincipal, _elapsedTurns));
+    }
+
+    public static void RaiseDebtBillPaid(PuzzleInventoryService _session, int _billIndex, long _interest,
+        long _principalDue, long _totalDue, long _remainingPrincipal, long _elapsedTurns)
+    {
+        Emit(DebtBillPaid, new DebtBillInfo(_session, _billIndex, _interest, _principalDue, _totalDue,
+            _remainingPrincipal, _elapsedTurns));
+    }
+
     public static void RaisePuzzleRunStarted(PuzzleInventoryService _session)
     {
         Emit(PuzzleRunStarted, new PuzzleRunInfo(_session, null));

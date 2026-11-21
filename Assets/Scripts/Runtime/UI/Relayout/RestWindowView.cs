@@ -96,8 +96,11 @@ public sealed class RestWindowView : MonoBehaviour
 
         if (settlementPreviewText)
         {
-            settlementPreviewText.text = Presentation.CityHallGoalFormat(
-                session.Funds, session.TargetFunds, session.Time.RemainingTurns);
+            // 목표 잔액 대신 빚 요약을 보인다(로그라이크 피벗 7단계). 미납 청구가 있으면 대기도 막힌다.
+            settlementPreviewText.text = session.IsBillDue
+                ? Presentation.DebtSummaryDue(session.CurrentDueTotal)
+                : Presentation.DebtSummaryNext(session.RemainingPrincipal, session.TurnsUntilNextBill,
+                    session.NextBillEstimate);
         }
         if (statusText)
         {

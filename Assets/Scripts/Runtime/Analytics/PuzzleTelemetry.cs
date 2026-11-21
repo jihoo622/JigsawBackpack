@@ -27,7 +27,11 @@ public enum PuzzleActionKind
     EnterMarket,
     EnterTavern,
     EnterWagonFacility,
-    CancelQuest
+    CancelQuest,
+    // 빚 상환(로그라이크 피벗 7단계).
+    PayDebtBill,
+    RepayDebtPrincipal,
+    DeclareBankruptcy
 }
 
 [Serializable]

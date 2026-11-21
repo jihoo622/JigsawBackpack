@@ -217,6 +217,7 @@ public sealed class GameTableRules
         ValidateRoutes(_tables);
         ValidateQuests(_tables);
         ValidateProficiency(_tables);
+        ValidateDebt(_tables);
     }
 
     void ValidateBasic(TableManager _tables)
@@ -318,9 +319,11 @@ public sealed class GameTableRules
         Check(_tables.PuzzleTrade.generalSpecialWagonsPerCity >= 0, PATH + ".generalSpecialWagonsPerCity",
             "마을별 일반 특수 화차 수는 0 이상이어야 합니다.");
         Check(_tables.PuzzleTrade.startingFunds >= 0, PATH + ".startingFunds", "시작 자금은 0 이상이어야 합니다.");
+        // targetFunds·deadlineHours는 14일 결산의 잔여 필드다(로그라이크 피벗 7단계·계획 10장).
+        // 결산은 빚 상환(TrainventoryDebtTableData)이 맡으므로 마감은 없어야 한다.
+        Check(_tables.PuzzleTrade.deadlineHours == 0, PATH + ".deadlineHours",
+            "14일 결산은 빚 상환으로 대체되었다. 영업 기간은 사용하지 않으므로 0(마감 없음)이어야 합니다.");
         Check(_tables.PuzzleTrade.targetFunds > 0, PATH + ".targetFunds", "목표 잔액은 0보다 커야 합니다.");
-        Check(_tables.PuzzleTrade.deadlineHours > 0, PATH + ".deadlineHours", "영업 기간은 양수여야 합니다. 결산은 기간이 끝나야 할 수 있습니다.");
-        CheckTurnHours(_tables.PuzzleTrade.deadlineHours, PATH + ".deadlineHours");
         Check(_tables.PuzzleTrade.wagonRefrigerationCost > 0, PATH + ".wagonRefrigerationCost",
             "객차 냉장 개조 비용은 양수여야 합니다.");
         Check(_tables.PuzzleTrade.startingWagonValue >= 0, PATH + ".startingWagonValue",
@@ -362,6 +365,41 @@ public sealed class GameTableRules
     {
         return !string.IsNullOrWhiteSpace(_tag) &&
             _tables.Pieces.Any(_piece => (_piece.tags ?? Array.Empty<string>()).Contains(_tag));
+    }
+
+    // 빚 일정. 조기 상환이 없을 때 마지막 회차에 원금이 0이 되려면 최소 원금의 합계가 시작 원금과 같아야 한다.
+    void ValidateDebt(TableManager _tables)
+    {
+        const string PATH = nameof(TrainventoryDebtTableData);
+        var schedules = Index(_tables.Debt.schedules, _row => _row.id, PATH + ".schedules");
+        Reference(_tables.Debt.defaultScheduleId, PATH + ".defaultScheduleId",
+            !string.IsNullOrEmpty(_tables.Debt.defaultScheduleId) && schedules.ContainsKey(_tables.Debt.defaultScheduleId),
+            "기본 빚 일정");
+        foreach (var schedule in schedules.Values)
+        {
+            string path = PATH + ".schedules." + schedule.id;
+            Check(schedule.startingPrincipal > 0, path + ".startingPrincipal", "시작 원금은 0보다 커야 합니다.");
+            Check(schedule.interestRatePercent >= 0, path + ".interestRatePercent", "이율은 0 이상이어야 합니다.");
+            Check(schedule.billingIntervalTurns >= 1, path + ".billingIntervalTurns", "청구 주기는 1턴 이상이어야 합니다.");
+            var minimums = schedule.minimumPrincipals ?? Array.Empty<long>();
+            Check(minimums.Length > 0, path + ".minimumPrincipals", "회차별 최소 원금이 필요합니다.");
+            long sum = 0;
+            bool allPositive = true;
+            foreach (long minimum in minimums)
+            {
+                allPositive &= minimum > 0;
+                sum += minimum;
+            }
+            if (allPositive)
+            {
+                Check(sum == schedule.startingPrincipal, path + ".minimumPrincipals",
+                    "최소 원금의 합계(" + sum + ")는 시작 원금(" + schedule.startingPrincipal + ")과 같아야 합니다.");
+            }
+            else
+            {
+                Check(false, path + ".minimumPrincipals", "최소 원금은 0보다 커야 합니다.");
+            }
+        }
     }
 
     // 전용 구역: id 고유, 보드 안 직사각형, 구역끼리 겹치지 않음, 받는 태그는 등록된 태그.

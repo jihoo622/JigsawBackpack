@@ -1,7 +1,12 @@
+using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
 
-// S6: 시청 부동 창(읽기 전용). 도시 물가/선호·풍부·희귀·산업, 평판, 결산 목표 진행을 표시한다.
+// S6: 시청 부동 창. 도시 물가·선호·산업·평판과 빚 상환(로그라이크 피벗 7단계·계획 3장)을 표시한다.
+// 창을 열면 남은 원금·다음 청구·예상 청구액 요약(SettlementText 자리)과 납부·조기 상환·파산 버튼을 보인다.
+// 버튼은 프리팹에 없으므로 첫 갱신 때 SettlementText 아래에 런타임으로 만든다(기존 프리팹 호환 유지).
 [DisallowMultipleComponent]
 public sealed class CityHallWindowView : MonoBehaviour
 {
@@ -14,6 +19,18 @@ public sealed class CityHallWindowView : MonoBehaviour
     [SerializeField] TextMeshProUGUI settlementText;
 
     PuzzleInventoryService session;
+    // 런타임으로 만드는 빚 조작 UI. 프리팹 직렬화 참조가 아니므로 프리팹 교체 없이 동작한다.
+    bool debtUiBuilt;
+    Button payButton;
+    Button bankruptcyButton;
+    readonly Button[] repayButtons = new Button[3];
+
+    // SettlementText(상단 318, 높이 60) 아래 두 줄 버튼. 창 크기의 단일 원본은 FloatingWindow다.
+    const float DebtPanelTopY = 386f;
+    const float DebtRowHeight = 32f;
+    const float DebtRowGap = 6f;
+    const float DebtWindowHeight = 440f;
+    const float DebtPanelMarginX = 16f;
 
     public FloatingWindow FloatingWindow => floatingWindow;
     public bool IsOpen => floatingWindow && floatingWindow.IsOpen;
@@ -32,6 +49,8 @@ public sealed class CityHallWindowView : MonoBehaviour
         GameEvents.FundsChanged += OnFundsChanged;
         GameEvents.TimeAdvanced += OnTimeAdvanced;
         GameEvents.QuestChanged += OnQuestChanged;
+        GameEvents.DebtBillIssued += OnDebtBillIssued;
+        GameEvents.DebtBillPaid += OnDebtBillPaid;
         Refresh();
     }
 
@@ -41,6 +60,8 @@ public sealed class CityHallWindowView : MonoBehaviour
         GameEvents.FundsChanged -= OnFundsChanged;
         GameEvents.TimeAdvanced -= OnTimeAdvanced;
         GameEvents.QuestChanged -= OnQuestChanged;
+        GameEvents.DebtBillIssued -= OnDebtBillIssued;
+        GameEvents.DebtBillPaid -= OnDebtBillPaid;
     }
 
     public void SetOpen(bool _open, bool _persist = true)
@@ -97,10 +118,206 @@ public sealed class CityHallWindowView : MonoBehaviour
             reputationText.text = Presentation.CityHallReputationFormat(
                 session.Reputation, session.MaxActiveQuests);
         }
+        // 14일 결산 목표 대신 빚 상환 요약을 보인다(로그라이크 피벗 7단계·계획 10장).
         if (settlementText && session.Time != null)
         {
-            settlementText.text = Presentation.CityHallGoalFormat(
-                session.Funds, session.TargetFunds, session.Time.RemainingTurns);
+            settlementText.text = BuildDebtSummary();
+        }
+        EnsureDebtUi();
+        RefreshDebtButtons();
+    }
+
+    // 빚 요약 두 줄. 청구 미납이면 청구 내역과 납부 전 제약을 보인다.
+    string BuildDebtSummary()
+    {
+        if (session.RunStatus != PuzzleRunStatus.InProgress)
+        {
+            return Presentation.PuzzleRunStatusText(session.RunStatus);
+        }
+        if (session.IsBillDue)
+        {
+            return Presentation.DebtWindowSummaryDue(session.CurrentBillIndex + 1, session.CurrentDueInterest,
+                session.CurrentDuePrincipal, session.CurrentDueTotal)
+                + "\n" + Presentation.DebtWindowDueHint;
+        }
+        if (!session.HasDebtBillsRemaining)
+        {
+            return Presentation.DebtWindowSummaryPrincipal(session.RemainingPrincipal, session.PrepaidPrincipalCredit)
+                + "\n" + Presentation.DebtWindowNoBills;
+        }
+        var estimate = session.NextBillBreakdown;
+        return Presentation.DebtWindowSummaryPrincipal(session.RemainingPrincipal, session.PrepaidPrincipalCredit)
+            + "\n" + Presentation.DebtWindowSummaryBill(session.TurnsUntilNextBill, estimate.Interest,
+                estimate.MinPrincipal, estimate.Total);
+    }
+
+    // 청구 납부. 자금이 모자라면 시장에서 팔아 마련해야 한다(미납 중에는 출발·대기가 막힌다).
+    void OnPayClicked()
+    {
+        if (session == null || !session.PayCurrentBill())
+        {
+            Refresh();
+            return;
+        }
+        Refresh();
+    }
+
+    // 파산 선언(패배). 청구를 끝내 납부하지 못하겠을 때 스스로 고른다.
+    void OnBankruptcyClicked()
+    {
+        session?.DeclareBankruptcy();
+        Refresh();
+    }
+
+    void OnRepay100Clicked()
+    {
+        RepayEarly(100);
+    }
+
+    void OnRepay500Clicked()
+    {
+        RepayEarly(500);
+    }
+
+    void OnRepayAllClicked()
+    {
+        if (session != null && session.RemainingPrincipal > 0)
+        {
+            session.RepayPrincipalEarly(session.RemainingPrincipal);
+        }
+        Refresh();
+    }
+
+    void RepayEarly(long _requested)
+    {
+        if (session == null || session.RemainingPrincipal <= 0)
+        {
+            return;
+        }
+        // 조기 상환 범위: 0 < 금액 <= min(자금, 남은 원금).
+        long amount = Math.Min(_requested, Math.Min(session.Funds, session.RemainingPrincipal));
+        if (amount > 0)
+        {
+            session.RepayPrincipalEarly(amount);
+        }
+        Refresh();
+    }
+
+    // 첫 갱신 때 SettlementText 아래에 납부·조기 상환·파산 버튼을 만들고 창을 늘린다.
+    void EnsureDebtUi()
+    {
+        if (debtUiBuilt || settlementText == null || session == null || session.Time == null)
+        {
+            return;
+        }
+        var parent = settlementText.transform.parent as RectTransform;
+        if (parent == null)
+        {
+            return;
+        }
+        debtUiBuilt = true;
+        if (floatingWindow)
+        {
+            var size = floatingWindow.DefaultSize;
+            if (size.y < DebtWindowHeight)
+            {
+                floatingWindow.SetDefaultSize(new Vector2(size.x, DebtWindowHeight));
+            }
+        }
+
+        var palette = Resources.Load<UIPalette>("UI/UIPalette");
+        float firstRowY = DebtPanelTopY;
+        payButton = CreateDebtButton(parent, "DebtPayButton", DebtPanelMarginX, firstRowY, 200f, palette, OnPayClicked);
+        bankruptcyButton = CreateDebtButton(parent, "DebtBankruptcyButton", DebtPanelMarginX + 208f, firstRowY, 140f,
+            palette, OnBankruptcyClicked);
+        float secondRowY = firstRowY + DebtRowHeight + DebtRowGap;
+        repayButtons[0] = CreateDebtButton(parent, "DebtRepay100Button", DebtPanelMarginX, secondRowY, 120f,
+            palette, OnRepay100Clicked);
+        repayButtons[1] = CreateDebtButton(parent, "DebtRepay500Button", DebtPanelMarginX + 128f, secondRowY, 120f,
+            palette, OnRepay500Clicked);
+        repayButtons[2] = CreateDebtButton(parent, "DebtRepayAllButton", DebtPanelMarginX + 256f, secondRowY, 232f,
+            palette, OnRepayAllClicked);
+    }
+
+    // SettlementText를 복제해 폰트·머티리얼을 유지하는 라벨 붙은 단색 버튼.
+    Button CreateDebtButton(RectTransform _parent, string _name, float _x, float _topY, float _width,
+        UIPalette _palette, UnityAction _onClick)
+    {
+        var go = new GameObject(_name, typeof(RectTransform), typeof(Image), typeof(Button));
+        var rect = (RectTransform)go.transform;
+        rect.SetParent(_parent, false);
+        // 창 내용과 같은 상단 기준 좌표계다(앵커 상단 왼쪽, 피벗 왼쪽 위).
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(0f, 1f);
+        rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = new Vector2(_x, -_topY);
+        rect.sizeDelta = new Vector2(_width, DebtRowHeight);
+        var image = go.GetComponent<Image>();
+        if (_palette)
+        {
+            image.color = _palette.Panel2;
+        }
+        var button = go.GetComponent<Button>();
+        var label = Instantiate(settlementText, rect);
+        label.name = "Label";
+        var binder = label.GetComponent<UIPaletteBinder>();
+        if (binder)
+        {
+            Destroy(binder);
+        }
+        label.rectTransform.anchorMin = Vector2.zero;
+        label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.offsetMin = Vector2.zero;
+        label.rectTransform.offsetMax = Vector2.zero;
+        label.text = string.Empty;
+        label.fontSize = 13;
+        label.alignment = TextAlignmentOptions.Center;
+        label.color = _palette ? _palette.Text : Color.white;
+        button.onClick.AddListener(_onClick);
+        return button;
+    }
+
+    // 런 상태·자금에 맞춰 버튼 문구와 활성화를 맞춘다. 납부는 청구 때만, 파산 선언은 청구 미납 때만 가능하다.
+    void RefreshDebtButtons()
+    {
+        if (!debtUiBuilt)
+        {
+            return;
+        }
+        bool inProgress = session != null && session.RunStatus == PuzzleRunStatus.InProgress && session.Time != null;
+        if (!inProgress)
+        {
+            SetButton(payButton, string.Empty, false);
+            SetButton(bankruptcyButton, string.Empty, false);
+            foreach (var button in repayButtons)
+            {
+                SetButton(button, string.Empty, false);
+            }
+            return;
+        }
+
+        bool due = session.IsBillDue;
+        SetButton(payButton, Presentation.DebtWindowPayButton(session.CurrentDueTotal),
+            due && session.Funds >= session.CurrentDueTotal);
+        SetButton(bankruptcyButton, Presentation.DebtWindowBankruptcy, due);
+        long repayable = Math.Min(session.Funds, session.RemainingPrincipal);
+        SetButton(repayButtons[0], Presentation.DebtWindowRepay100, session.RemainingPrincipal > 0 && repayable >= 100);
+        SetButton(repayButtons[1], Presentation.DebtWindowRepay500, session.RemainingPrincipal > 0 && repayable >= 500);
+        SetButton(repayButtons[2], Presentation.DebtWindowRepayAll(session.RemainingPrincipal),
+            session.RemainingPrincipal > 0 && repayable >= session.RemainingPrincipal);
+    }
+
+    static void SetButton(Button _button, string _label, bool _interactable)
+    {
+        if (!_button)
+        {
+            return;
+        }
+        _button.interactable = _interactable;
+        var label = _button.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (label)
+        {
+            label.text = _label;
         }
     }
 
@@ -108,4 +325,6 @@ public sealed class CityHallWindowView : MonoBehaviour
     void OnFundsChanged(GameEvents.FundsInfo _info) => Refresh();
     void OnTimeAdvanced(GameEvents.TimeAdvanceInfo _info) => Refresh();
     void OnQuestChanged(GameEvents.QuestInfo _info) => Refresh();
+    void OnDebtBillIssued(GameEvents.DebtBillInfo _info) => Refresh();
+    void OnDebtBillPaid(GameEvents.DebtBillInfo _info) => Refresh();
 }

@@ -68,7 +68,9 @@ public sealed class RunEndPresenter : MonoBehaviour
             : 0;
 
         PauseRuntimeState();
-        view.ShowResult(_session.RunStatus, _session.Funds, _session.TargetFunds, elapsedTurns, completedQuests);
+        // 빚 상환 결과(로그라이크 피벗 7단계): 남은 원금과 납부 회차를 함께 보인다.
+        view.ShowResult(_session.RunStatus, _session.Funds, _session.RemainingPrincipal,
+            _session.CurrentBillIndex, _session.DebtBillCount, elapsedTurns, completedQuests);
         SelectDefaultButton();
     }
 

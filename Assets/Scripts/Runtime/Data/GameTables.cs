@@ -219,6 +219,30 @@ public sealed class TrainventoryProficiencyTableData
     public float bonusPercentPerLevel = -1;
 }
 
+// 빚 상환 일정(계획 3장·11장). 난이도 변형은 schedules에 행 하나를 더해 만든다.
+[Serializable]
+public sealed class TrainventoryDebtTableData
+{
+    public string status, note;
+    // 런이 사용할 일정 행의 id. VS는 "vs" 하나다.
+    public string defaultScheduleId;
+    public TrainventoryDebtScheduleData[] schedules = Array.Empty<TrainventoryDebtScheduleData>();
+}
+
+[Serializable]
+public sealed class TrainventoryDebtScheduleData
+{
+    public string id, displayName;
+    // 시작할 때 빚지는 원금. 시작 자금은 PuzzleTradeTableData.startingFunds다.
+    public long startingPrincipal = -1;
+    // 청구 회차마다 남은 원금에 곱하는 이율(%). 소수점은 반올림(AwayFromZero)한다.
+    public int interestRatePercent = -1;
+    // 청구 회차가 열리는 턴 주기. 5턴마다 청구 6회 = 30턴 런이다.
+    public int billingIntervalTurns = -1;
+    // 회차별 최소 원금. 합계가 startingPrincipal과 같아야 마지막 회차에 원금이 0이 된다.
+    public long[] minimumPrincipals = Array.Empty<long>();
+}
+
 [Serializable]
 public sealed class PuzzleTimeTableData
 {
