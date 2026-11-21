@@ -323,7 +323,54 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         {
             return "saleLastWagon";
         }
-        return trainWagons[_index].OccupiedCells > 0 ? "saleLoaded" : null;
+        var wagon = trainWagons[_index];
+        if (wagon.OccupiedCells > 0)
+        {
+            if (!CanTradeInMarket || !tables.CityPrice(CurrentCityId).sellEnabled)
+            {
+                return "saleUnavailable";
+            }
+            if (!TryCalculateWagonCargoSalePrice(wagon, out long cargoPrice))
+            {
+                return "saleUnavailable";
+            }
+            long totalSale = checked(wagon.WagonSalePrice + cargoPrice);
+            if (totalSale < 0 && Funds < -totalSale)
+            {
+                return "saleUnavailable";
+            }
+        }
+        return null;
+    }
+
+    // 화차 자체 판매가 + 그 안에 담긴 모든 화물의 현재 역 시장 판매가(숙련 반영) 합계.
+    internal long WagonTotalSalePrice(int _index)
+    {
+        if (_index < 0 || _index >= trainWagons.Count)
+        {
+            return 0;
+        }
+        var wagon = trainWagons[_index];
+        long cargoPrice = TryCalculateWagonCargoSalePrice(wagon, out long sum) ? sum : 0;
+        return checked(wagon.WagonSalePrice + cargoPrice);
+    }
+
+    bool TryCalculateWagonCargoSalePrice(PuzzleInventory _wagon, out long _totalCargoPrice)
+    {
+        _totalCargoPrice = 0;
+        if (_wagon == null)
+        {
+            return false;
+        }
+        foreach (var item in _wagon.Placements)
+        {
+            if (!TryQuoteTrade(item, PuzzleTradeDirection.Sell, out long itemPrice))
+            {
+                return false;
+            }
+            _totalCargoPrice = checked(_totalCargoPrice + itemPrice);
+        }
+        return true;
     }
 
     internal bool TrySellWagon(int _index, out string _failure)
@@ -338,7 +385,20 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         var wagon = trainWagons[_index];
         string board = BoardId(wagon);
         long previousFunds = Funds;
-        long saleFunds = checked(Funds + wagon.WagonSalePrice);
+        var itemsToSell = wagon.Placements.ToArray();
+        long saleFunds = Funds;
+        foreach (var item in itemsToSell)
+        {
+            if (TryQuoteTrade(item, PuzzleTradeDirection.Sell, out long itemPrice))
+            {
+                saleFunds = checked(saleFunds + itemPrice);
+                GrantSaleProficiency(item, itemPrice);
+                GameEvents.RaiseTradeCompleted(new GameEvents.TradeInfo(CurrentCityId, item.Definition.Id,
+                    item.InstanceId, PuzzleTradeDirection.Sell, itemPrice, saleFunds, item.Pose.Origin,
+                    item.Pose.ClockwiseTurns));
+            }
+        }
+        saleFunds = checked(saleFunds + wagon.WagonSalePrice);
         trainWagons.RemoveAt(_index);
         if (CurrentWagonIndex >= _index)
         {
@@ -347,6 +407,11 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
                 : CurrentWagonIndex - 1;
         }
         Funds = saleFunds;
+        if (itemsToSell.Length > 0)
+        {
+            PruneAnimalStates();
+            CheckQuestFailures();
+        }
         ReceivePendingQuestWagons();
         GameEvents.RaiseFundsChanged(this, previousFunds);
         RecordAction(PuzzleActionKind.SellWagon, _productId: wagon.WagonProduct?.id, _board: board,
@@ -687,8 +752,9 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         IsButcheryOpen = false;
         IsModificationOpen = false;
         IsRefiningOpen = false;
+        // 런 시작 시 가장 가까운 화차고 진열 소문 1건을 확정으로 지급한다.
+        DrawInitialWagonShopRumor();
         GameEvents.RaisePuzzleRunStarted(this);
-        // 시작 보너스: 첫 행동 전에 화차 3택 1을 골라 무료로 증차한다(계획 9장).
         pendingWagonRewardChoices.Clear();
         OpenWagonRewardChoices(WagonRewardSource.RunStart);
     }

@@ -4187,7 +4187,7 @@
       "slots": [
         {
           "id": "random.0",
-          "x": 2,
+          "x": 3,
           "y": 8,
           "width": 3,
           "height": 2
@@ -4212,6 +4212,27 @@
           "y": 4,
           "width": 4,
           "height": 3
+        },
+        {
+          "id": "random.4",
+          "x": 0,
+          "y": 8,
+          "width": 3,
+          "height": 2
+        },
+        {
+          "id": "random.5",
+          "x": 9,
+          "y": 6,
+          "width": 4,
+          "height": 2
+        },
+        {
+          "id": "random.6",
+          "x": 9,
+          "y": 1,
+          "width": 4,
+          "height": 2
         }
       ]
     },
@@ -4231,6 +4252,20 @@
           "y": 5,
           "width": 4,
           "height": 3
+        },
+        {
+          "id": "region.1",
+          "x": 0,
+          "y": 5,
+          "width": 4,
+          "height": 3
+        },
+        {
+          "id": "region.2",
+          "x": 5,
+          "y": 2,
+          "width": 4,
+          "height": 3
         }
       ]
     },
@@ -4248,6 +4283,20 @@
           "y": 5,
           "width": 4,
           "height": 3
+        },
+        {
+          "id": "region.1",
+          "x": 0,
+          "y": 5,
+          "width": 4,
+          "height": 3
+        },
+        {
+          "id": "region.2",
+          "x": 5,
+          "y": 2,
+          "width": 4,
+          "height": 3
         }
       ]
     },
@@ -4263,6 +4312,20 @@
           "id": "region",
           "x": 5,
           "y": 5,
+          "width": 4,
+          "height": 3
+        },
+        {
+          "id": "region.1",
+          "x": 0,
+          "y": 5,
+          "width": 4,
+          "height": 3
+        },
+        {
+          "id": "region.2",
+          "x": 5,
+          "y": 2,
           "width": 4,
           "height": 3
         }
@@ -4286,7 +4349,21 @@
       "slots": [
         {
           "id": "region",
+          "x": 5,
+          "y": 5,
+          "width": 4,
+          "height": 3
+        },
+        {
+          "id": "region.1",
           "x": 0,
+          "y": 5,
+          "width": 4,
+          "height": 3
+        },
+        {
+          "id": "region.2",
+          "x": 5,
           "y": 2,
           "width": 4,
           "height": 3

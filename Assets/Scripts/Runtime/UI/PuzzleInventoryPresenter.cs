@@ -2805,7 +2805,7 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         wagonSalePreviewIndex = _index;
         string failure = session.WagonSaleFailure(_index);
         string msg = failure == null
-            ? BasicData.Format("rules.wagon.salePreview", Presentation.WagonSaleAmount(session.TrainWagons[_index].WagonSalePrice))
+            ? BasicData.Format("rules.wagon.salePreview", Presentation.WagonSaleAmount(session.WagonTotalSalePrice(_index)))
             : Presentation.WagonSaleNotice(failure);
         statusBannerView?.ShowStatus(msg);
         cityView.ShowTradeStatus(msg);
@@ -2820,6 +2820,7 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         }
 
         var wagon = _index < session.WagonCount ? session.TrainWagons[_index] : null;
+        long totalSalePrice = session.WagonTotalSalePrice(_index);
         if (!session.TrySellWagon(_index, out string failure))
         {
             string failMsg = Presentation.WagonSaleNotice(failure);
@@ -2831,7 +2832,7 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         HideWagonTooltip();
         RefreshSelectedWagon();
         string okMsg = BasicData.Format("rules.wagon.saleComplete", wagon.WagonNumber,
-            Presentation.WagonSaleAmount(wagon.WagonSalePrice, _showPlus: true));
+            Presentation.WagonSaleAmount(totalSalePrice, _showPlus: true));
         statusBannerView?.ShowStatus(okMsg);
         cityView.ShowTradeStatus(okMsg);
     }
@@ -2936,7 +2937,7 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         wagonSalePreviewIndex = _index;
         string failure = session.WagonSaleFailure(_index);
         cityView.ShowTradeStatus(failure == null
-            ? BasicData.Format("rules.wagon.salePreview", Presentation.WagonSaleAmount(session.TrainWagons[_index].WagonSalePrice))
+            ? BasicData.Format("rules.wagon.salePreview", Presentation.WagonSaleAmount(session.WagonTotalSalePrice(_index)))
             : Presentation.WagonSaleNotice(failure));
     }
 
@@ -2962,6 +2963,7 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         }
 
         var wagon = _index >= 0 && _index < session.WagonCount ? session.TrainWagons[_index] : null;
+        long totalSalePrice = session.WagonTotalSalePrice(_index);
         if (!session.TrySellWagon(_index, out string failure))
         {
             cityView.ShowTradeStatus(Presentation.WagonSaleNotice(failure));
@@ -2971,7 +2973,7 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         HideWagonTooltip();
         RefreshSelectedWagon();
         cityView.ShowTradeStatus(BasicData.Format("rules.wagon.saleComplete", wagon.WagonNumber,
-            Presentation.WagonSaleAmount(wagon.WagonSalePrice, _showPlus: true)));
+            Presentation.WagonSaleAmount(totalSalePrice, _showPlus: true)));
     }
 
     void OnWagonProductDropped(PuzzleWagonProductData _product)

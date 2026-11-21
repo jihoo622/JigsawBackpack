@@ -490,7 +490,8 @@ public static class PuzzleRunGenerator
         return bestRegionOf;
     }
 
-    // 낮을수록 좋다: 같은 지역 이웃 간선 페널티(주 목표) + 흔함·희귀 3역 이상 후보가 있는 역 보너스(보조 목표).
+    // 낮을수록 좋다: 2~3역 단위의 소규모 권역(미니 클러스터)을 선호하고, 1역 고립이나 4역 이상 거대 군집을 벌점으로 막는다.
+    // 보조 목표로 흔함·희귀 3역 이상 거리 조건을 만족하는 역이 생기도록 보너스를 준다.
     static int ScoreRegionLayout(
         Dictionary<(int Q, int R), TrainventoryRunRegionTemplateData> _regionOf,
         List<(int Q, int R)> _cells,
@@ -498,14 +499,60 @@ public static class PuzzleRunGenerator
         Dictionary<((int Q, int R) From, (int Q, int R) To), int> _distances,
         Dictionary<TrainventoryRunRegionTemplateData, HashSet<string>> _commonSets)
     {
-        int sameRegionEdges = 0;
-        foreach (var (a, b) in _edges)
+        int penalty = 0;
+        var visited = new HashSet<(int Q, int R)>();
+        var queue = new Queue<(int Q, int R)>();
+        foreach (var start in _cells)
         {
-            if (_regionOf[a] == _regionOf[b])
+            if (!visited.Add(start))
             {
-                sameRegionEdges++;
+                continue;
+            }
+            var region = _regionOf[start];
+            if (region == null || region.tradeHub)
+            {
+                continue;
+            }
+            int clusterSize = 0;
+            queue.Clear();
+            queue.Enqueue(start);
+            while (queue.Count > 0)
+            {
+                var cell = queue.Dequeue();
+                clusterSize++;
+                for (int i = 0; i < _edges.Count; i++)
+                {
+                    var edge = _edges[i];
+                    (int Q, int R) neighbor;
+                    if (edge.A == cell)
+                    {
+                        neighbor = edge.B;
+                    }
+                    else if (edge.B == cell)
+                    {
+                        neighbor = edge.A;
+                    }
+                    else
+                    {
+                        continue;
+                    }
+                    if (_regionOf[neighbor] == region && visited.Add(neighbor))
+                    {
+                        queue.Enqueue(neighbor);
+                    }
+                }
+            }
+            // 2~3역 소권역이 이상적(0점). 1역 단독 고립은 +30, 4역 이상 거대 뭉침은 초과 역마다 +80 벌점.
+            if (clusterSize == 1)
+            {
+                penalty += 30;
+            }
+            else if (clusterSize >= 4)
+            {
+                penalty += (clusterSize - 3) * 80;
             }
         }
+
         int validRareCells = 0;
         foreach (var cell in _cells)
         {
@@ -524,7 +571,7 @@ public static class PuzzleRunGenerator
                 }
             }
         }
-        return sameRegionEdges * 100 - validRareCells * 3;
+        return penalty - validRareCells * 8;
     }
 
     // 역 _cell이 태그 _tag의 모든 흔함 역과 최단 간선 거리 MIN_COMMON_RARE_DISTANCE(3) 이상 떨어져 있는지.

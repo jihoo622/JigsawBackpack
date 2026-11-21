@@ -9,7 +9,7 @@
   "startingWagonFit": {
     "tags": [],
     "allCargo": true,
-    "valuePercentPerTurn": 2,
+    "valuePercentPerTurn": 4,
     "valueCapPercent": 20
   },
   "wagonSalePercent": 40,
@@ -19,7 +19,7 @@
     {
       "id": "beginner",
       "displayName": "초심자용 화차",
-      "price": 150,
+      "price": 90,
       "board": {
         "width": 5,
         "height": 4,
@@ -32,7 +32,7 @@
       "id": "hopper",
       "randomSale": true,
       "displayName": "광석 호퍼",
-      "price": 200,
+      "price": 120,
       "board": {
         "width": 7,
         "height": 7,
@@ -53,14 +53,14 @@
         ],
         "startingPlacements": []
       },
-      "description": "이 화차에 실린 광석·금속은 턴마다 가치가 +5%씩 올라 최대 +50%가 된다",
+      "description": "이 화차에 실린 광석·금속은 턴마다 가치가 +10%씩 올라 최대 +50%가 된다",
       "fit": {
         "tags": [
           "Ore",
           "Metal"
         ],
         "allCargo": false,
-        "valuePercentPerTurn": 5,
+        "valuePercentPerTurn": 10,
         "valueCapPercent": 50
       }
     },
@@ -68,7 +68,7 @@
       "id": "flatbed",
       "randomSale": true,
       "displayName": "장물 평판 화차",
-      "price": 350,
+      "price": 190,
       "board": {
         "width": 5,
         "height": 7,
@@ -93,18 +93,18 @@
     {
       "id": "standard",
       "displayName": "일반 화차",
-      "price": 300,
+      "price": 160,
       "board": {
         "width": 6,
         "height": 5,
         "blockedCells": [],
         "startingPlacements": []
       },
-      "description": "이 화차에 실린 모든 화물은 턴마다 가치가 +2%씩 올라 최대 +20%가 된다",
+      "description": "이 화차에 실린 모든 화물은 턴마다 가치가 +4%씩 올라 최대 +20%가 된다",
       "fit": {
         "tags": [],
         "allCargo": true,
-        "valuePercentPerTurn": 2,
+        "valuePercentPerTurn": 4,
         "valueCapPercent": 20
       }
     },
@@ -112,7 +112,7 @@
       "id": "coldbox",
       "randomSale": true,
       "displayName": "소형 냉장 화차",
-      "price": 320,
+      "price": 170,
       "modificationId": "refrigeration",
       "board": {
         "width": 3,
@@ -134,7 +134,7 @@
       "id": "livestock",
       "saleRegionId": "region.ranch",
       "displayName": "가축 화차",
-      "price": 330,
+      "price": 180,
       "board": {
         "width": 5,
         "height": 7,
@@ -169,7 +169,7 @@
       "id": "granary",
       "randomSale": true,
       "displayName": "짐칸 화차",
-      "price": 200,
+      "price": 120,
       "board": {
         "width": 6,
         "height": 7,
@@ -189,13 +189,13 @@
         ],
         "startingPlacements": []
       },
-      "description": "이 화차에 실린 화물(Cargo)은 턴마다 가치가 +5%씩 올라 최대 +50%가 된다",
+      "description": "이 화차에 실린 화물(Cargo)은 턴마다 가치가 +10%씩 올라 최대 +50%가 된다",
       "fit": {
         "tags": [
           "Cargo"
         ],
         "allCargo": false,
-        "valuePercentPerTurn": 5,
+        "valuePercentPerTurn": 10,
         "valueCapPercent": 50
       }
     },
@@ -203,7 +203,7 @@
       "id": "refrigerated",
       "saleRegionId": "region.coast",
       "displayName": "냉장 화차",
-      "price": 420,
+      "price": 230,
       "modificationId": "refrigeration",
       "board": {
         "width": 6,
@@ -224,18 +224,18 @@
     {
       "id": "boxcar",
       "displayName": "대형 유개 화차",
-      "price": 540,
+      "price": 300,
       "board": {
         "width": 6,
         "height": 8,
         "blockedCells": [],
         "startingPlacements": []
       },
-      "description": "이 화차에 실린 모든 화물은 턴마다 가치가 +2%씩 올라 최대 +20%가 된다",
+      "description": "이 화차에 실린 모든 화물은 턴마다 가치가 +4%씩 올라 최대 +20%가 된다",
       "fit": {
         "tags": [],
         "allCargo": true,
-        "valuePercentPerTurn": 2,
+        "valuePercentPerTurn": 4,
         "valueCapPercent": 20
       }
     },
@@ -243,7 +243,7 @@
       "id": "garden",
       "saleRegionId": "region.farm",
       "displayName": "텃밭 화차",
-      "price": 360,
+      "price": 200,
       "description": "이 화차의 텃밭 3×3에서 곡물 1·물 1·똥 1을 묶어 2턴 뒤 그 자리에 곡물 3개를 심는다(동시 3세트)",
       "processId": "process.garden",
       "board": {
@@ -282,7 +282,7 @@
       "id": "smelter",
       "saleRegionId": "region.industry",
       "displayName": "제련 화차",
-      "price": 450,
+      "price": 250,
       "description": "이 화차에서 나무 1칸과 광석 조각 2개로 3턴 뒤 금속 주괴 3개를 제련한다",
       "processId": "process.smelt",
       "board": {
@@ -353,7 +353,7 @@
       "id": "crusher",
       "saleRegionId": "region.mine",
       "displayName": "분쇄 화차",
-      "price": 300,
+      "price": 210,
       "description": "이 화차에서 여러 칸 광석을 칸당 1턴에 광석 조각으로 분쇄한다",
       "processId": "process.crush",
       "board": {
@@ -388,7 +388,7 @@
       "id": "salting",
       "randomSale": true,
       "displayName": "염장 화차",
-      "price": 340,
+      "price": 190,
       "description": "이 화차에서 소금 1개로 물고기 1개를 2턴 뒤 절인 물고기로 바꾼다",
       "processId": "process.salting",
       "board": {

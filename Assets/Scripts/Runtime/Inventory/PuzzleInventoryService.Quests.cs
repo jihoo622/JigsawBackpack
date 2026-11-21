@@ -7,10 +7,8 @@ using UnityEngine;
 // 규칙 수치는 TrainventoryQuestTableData가 원본이고, 여기에는 진행 상태만 둔다.
 public sealed partial class PuzzleInventoryService
 {
-    // 로그라이크 피벗 2단계(Docs/로그라이크 덱빌딩 피벗 계획.md 10장·12장): 술집 의뢰를 없앴다.
-    // 의뢰 오퍼 생성을 꺼 오퍼가 항상 빈 목록이고, 오퍼가 없으면 의뢰는 수락·진행·완료되지 않는다.
-    // 메서드 시그니처와 빈 목록 반환은 유지해 컴파일 호환성을 지킨다(코드·테이블 삭제는 VS 정리 단계(11장)).
-    internal static bool QuestGenerationEnabled => false;
+    // 술집 의뢰 활성. 의뢰 보상으로 자금·숙련 경험치·보상 화차를 얻을 수 있다.
+    internal static bool QuestGenerationEnabled => true;
 
     readonly List<TrainventoryQuest> quests = new List<TrainventoryQuest>();
     readonly List<TrainventoryQuestOffer> questOffers = new List<TrainventoryQuestOffer>();

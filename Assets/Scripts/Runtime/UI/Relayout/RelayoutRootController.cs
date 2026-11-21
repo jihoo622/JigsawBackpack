@@ -231,8 +231,10 @@ public sealed class RelayoutRootController : MonoBehaviour
                 return;
 
             case TownBuildingButton.BuildingKind.Tavern when tavernWindow:
-                // 술집 의뢰·소문을 없앴다(로그라이크 피벗 2단계·계획 10장): 창을 열지 않는다.
-                // case를 남겨 두지 않으면 옛 역 패널(TryOpenFromRelayout)로 빠진다. 마을 버튼 숨김은 TownSceneView.
+                if (session.TryEnterTavern())
+                {
+                    tavernWindow.SetOpen(true);
+                }
                 return;
 
             case TownBuildingButton.BuildingKind.Rest when restWindow:

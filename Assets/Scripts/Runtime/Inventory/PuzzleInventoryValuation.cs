@@ -112,9 +112,10 @@ internal sealed class PuzzleInventoryValuation
     {
         var fit = _board.Fit;
         bool hasValueFit = fit != null && fit.valuePercentPerTurn > 0;
-        bool fullLoad = hasValueFit && _board.IsFullyLoaded;
+        int loadBonusPercent = hasValueFit ? _board.LoadBonusPercent : BASE_PERCENT;
+        bool fullLoad = hasValueFit && loadBonusPercent > BASE_PERCENT;
         decimal percent = hasValueFit
-            ? fit.valuePercentPerTurn * (fullLoad ? FullLoadPercent : BASE_PERCENT) / (decimal)BASE_PERCENT
+            ? fit.valuePercentPerTurn * loadBonusPercent / (decimal)BASE_PERCENT
             : 0m;
 
         items.Clear();

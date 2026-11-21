@@ -51,8 +51,34 @@ public sealed class PuzzleInventory
             RecalculateValue();
         }
     }
-    // 사용 가능한 칸이 모두 찼는지(만재). 적합 가치 상승 배율에 쓴다.
+    // 사용 가능한 칸이 모두 찼는지(100% 완전 만재).
     internal bool IsFullyLoaded => UsableCellCount > 0 && occupancy.Count >= UsableCellCount;
+    // 구간별 적재율 보너스 배율(%). 50% 이상 125%, 75% 이상 150%, 100%(빈칸 0) wagonFullLoadValuePercent(200%).
+    internal int LoadBonusPercent
+    {
+        get
+        {
+            int usable = UsableCellCount;
+            int occupied = occupancy.Count;
+            if (usable <= 0 || occupied <= 0)
+            {
+                return PuzzleInventoryValuation.BASE_PERCENT;
+            }
+            if (occupied >= usable)
+            {
+                return Math.Max(PuzzleInventoryValuation.BASE_PERCENT, TableManager.Instance.PuzzleTrade.wagonFullLoadValuePercent);
+            }
+            if (occupied * 4 >= usable * 3)
+            {
+                return 150;
+            }
+            if (occupied * 2 >= usable)
+            {
+                return 125;
+            }
+            return PuzzleInventoryValuation.BASE_PERCENT;
+        }
+    }
     internal long WagonSalePrice { get; set; }
     public IReadOnlyCollection<PuzzlePlacement> Placements => placements.Values;
     internal IReadOnlyCollection<PuzzleWagonModification> WagonModifications => wagonModifications.Values;

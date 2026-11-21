@@ -200,10 +200,15 @@ public sealed class PuzzleStationActionsPresenter : MonoBehaviour
                 return true;
 
             case TownBuildingButton.BuildingKind.Tavern:
-                // 술집을 없앴다(로그라이크 피벗 2단계·계획 10장): 마을 버튼이 숨겨져 있지만
-                // 옛 역 패널로라도 열리지 않게 진입을 막는다. 창을 열면 안 되므로 false를 돌려준다.
+                if (!session.TryEnterTavern())
+                {
+                    _reason = Presentation.PuzzleRunStatusText(session.RunStatus);
+                    return false;
+                }
+                if (view) view.SetOpen(true);
+                view.ShowTavern();
                 _reason = string.Empty;
-                return false;
+                return true;
 
             case TownBuildingButton.BuildingKind.Rest:
                 if (view) view.SetOpen(true);

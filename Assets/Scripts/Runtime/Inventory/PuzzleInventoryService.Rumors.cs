@@ -34,6 +34,30 @@ public sealed partial class PuzzleInventoryService
         RecordRumor(selected, Presentation.TavernRumor(selected));
     }
 
+    // 런 시작 시 화차고 진열 소문 1건을 확정으로 지급한다(초반 화차 엔진 설계 방향 제시).
+    internal void DrawInitialWagonShopRumor()
+    {
+        if (RunStatus != PuzzleRunStatus.InProgress || tables == null)
+        {
+            return;
+        }
+        var candidates = new List<PuzzleRumorCandidate>();
+        CollectWagonShopCandidates(candidates);
+        var sorted = PuzzleRumorCandidate.SortDistinct(candidates)
+            .Where(_candidate => !string.Equals(_candidate.CityId, CurrentCityId, StringComparison.Ordinal) &&
+                !HeardRumorAbout(_candidate))
+            .OrderBy(_candidate => CityDepthOf(_candidate.CityId))
+            .ToList();
+        if (sorted.Count == 0)
+        {
+            return;
+        }
+        int minDepth = CityDepthOf(sorted[0].CityId);
+        var nearestGroup = sorted.Where(_candidate => CityDepthOf(_candidate.CityId) == minDepth).ToList();
+        var selected = nearestGroup[rumorRandom.Next(nearestGroup.Count)];
+        RecordRumor(selected, Presentation.TavernRumor(selected));
+    }
+
     // 켜진 소문 종류 행별로 추첨 가능한 후보를 묶는다. 후보가 남은 종류만 추첨에 참여한다(6장).
     Dictionary<PuzzleRumorKind, List<PuzzleRumorCandidate>> CollectArrivalRumorCandidates()
     {
