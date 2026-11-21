@@ -74,14 +74,37 @@ public static partial class Presentation
         string city = CityLink(_candidate.CityId);
         return _candidate.Kind switch
         {
-            PuzzleRumorKind.Specialty => BasicData.Format("presentation.station.specialtyRumor", city,
+            PuzzleRumorKind.Specialty => RumorText(_candidate.Kind, "presentation.station.specialtyRumor", city,
                 ItemLink(_candidate.ItemId, tables.Piece(_candidate.ItemId).displayName)),
             PuzzleRumorKind.RareDemand or PuzzleRumorKind.Preference => TavernDemandRumor(_candidate, city),
             PuzzleRumorKind.Action => TavernActionRumor(city, tables.WorkshopById(_candidate.ActionId)),
-            PuzzleRumorKind.Wagon => BasicData.Format("presentation.station.wagonRumor", city,
+            PuzzleRumorKind.Wagon => RumorText(_candidate.Kind, "presentation.station.wagonRumor", city,
                 WagonRewardName(_candidate.WagonProductId)),
+            // 6단계(도착 소문): 역 타입 행의 시설 이름, 시세 소문의 태그를 문구에 섞는다.
+            PuzzleRumorKind.StationType => RumorText(_candidate.Kind, "presentation.station.stationTypeRumor", city,
+                StationFacilityName(_candidate.StationTypeId)),
+            PuzzleRumorKind.Price => RumorText(_candidate.Kind, "presentation.station.priceRumor", city,
+                TagLink(_candidate.Tag)),
             _ => throw new ArgumentOutOfRangeException(nameof(_candidate), _candidate.Kind, "지원하지 않는 소문 종류입니다.")
         };
+    }
+
+    // 소문 문구는 종류 행의 textKey가 원본(계획 5장: 소문 종류는 테이블 행). 행이 없으면 여기 기본 키를 쓴다.
+    static string RumorText(PuzzleRumorKind _kind, string _defaultKey, params object[] _args)
+    {
+        var row = TableManager.Instance.RumorKindRow(_kind);
+        return BasicData.Format(row != null && !string.IsNullOrEmpty(row.textKey) ? row.textKey : _defaultKey, _args);
+    }
+
+    // 역 타입 소문이 말하는 시설("{0}에 {1}이(가) 있다던데…"의 {1}). facilityName이 원본이고 역 타입 이름을 대용한다.
+    static string StationFacilityName(string _stationTypeId)
+    {
+        if (string.IsNullOrEmpty(_stationTypeId) ||
+            !TableManager.Instance.TryGetRunStationType(_stationTypeId, out var type) || type == null)
+        {
+            return string.Empty;
+        }
+        return !string.IsNullOrWhiteSpace(type.facilityName) ? type.facilityName : type.displayName;
     }
 
     static string TavernDemandRumor(PuzzleRumorCandidate _candidate, string _city)
@@ -98,18 +121,14 @@ public static partial class Presentation
             return BasicData.Format("presentation.station.preferenceRumor", _city, TagLink(_candidate.Tag),
                 HasFinalConsonant(PuzzleTagLabel(_candidate.Tag)) ? "을" : "를");
         }
-        return BasicData.Format("presentation.station.rareRumor", _city, TagLink(_candidate.Tag));
+        return RumorText(_candidate.Kind, "presentation.station.rareRumor", _city, TagLink(_candidate.Tag));
     }
 
     // 저장된 수요 소문도 종류·마을·태그로 문구를 만들어 현재 표시 원본을 사용한다.
     internal static string TavernRumorMessage(PuzzleInventoryService.TavernRumor _rumor)
     {
-        if (_rumor.Kind == PuzzleRumorKind.RareDemand || _rumor.Kind == PuzzleRumorKind.Preference || _rumor.Kind == PuzzleRumorKind.Wagon)
-        {
-            return TavernRumor(new PuzzleRumorCandidate(_rumor.Kind, _rumor.TargetCityId, _rumor.ItemId,
-                _rumor.Tag, _rumor.ActionId, _rumor.WagonProductId));
-        }
-        return _rumor.Message;
+        return TavernRumor(new PuzzleRumorCandidate(_rumor.Kind, _rumor.TargetCityId, _rumor.ItemId,
+            _rumor.Tag, _rumor.ActionId, _rumor.WagonProductId, _rumor.StationTypeId));
     }
 
     static string TavernActionRumor(string _city, TrainventoryWorkshopData _cityAction)

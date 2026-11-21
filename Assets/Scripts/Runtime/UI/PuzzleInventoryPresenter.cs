@@ -625,50 +625,11 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         }
     }
 
+    // 소문은 역에 도착할 때마다 자동으로 늘어난다(로그라이크 피벗 6단계·계획 10장).
+    // 술집을 없앴으므로 마을 창은 이 역에서 들은 가장 최근 소식(아직 없으면 빈 문구)을 보여주기만 하고 새로 추첨하지 않는다.
     string GetTavernRumor()
     {
-        string heardRumor = session.CurrentTavernRumor;
-        if (heardRumor != null)
-        {
-            return heardRumor;
-        }
-        var candidates = session.CollectRumorCandidates().ToArray();
-        var preferenceCandidates = candidates.Where(_candidate => _candidate.Kind == PuzzleRumorKind.Preference).ToArray();
-        if (preferenceCandidates.Length > 0)
-        {
-            return PickRumor(preferenceCandidates);
-        }
-
-        var priorityKinds = candidates.Where(_candidate => _candidate.Kind == PuzzleRumorKind.RareDemand ||
-                _candidate.Kind == PuzzleRumorKind.Wagon)
-            .GroupBy(_candidate => _candidate.Kind).Select(_group => _group.ToArray()).ToArray();
-        if (priorityKinds.Length > 0)
-        {
-            return PickRumor(priorityKinds[Random.Range(0, priorityKinds.Length)]);
-        }
-
-        var candidatesByKind = candidates
-            .Where(_candidate => _candidate.Kind != PuzzleRumorKind.Preference &&
-                _candidate.Kind != PuzzleRumorKind.RareDemand)
-            .GroupBy(_candidate => _candidate.Kind)
-            .Select(_group => _group.ToArray())
-            .ToArray();
-        if (candidatesByKind.Length == 0)
-        {
-            string message = Presentation.TavernNoRumor;
-            session.RecordTavernRumor(null, message);
-            return message;
-        }
-
-        return PickRumor(candidatesByKind[Random.Range(0, candidatesByKind.Length)]);
-    }
-
-    string PickRumor(PuzzleRumorCandidate[] _candidates)
-    {
-        var selected = _candidates[Random.Range(0, _candidates.Length)];
-        string message = Presentation.TavernRumor(selected);
-        session.RecordTavernRumor(selected, message);
-        return message;
+        return session.CurrentTavernRumor ?? Presentation.TavernNoRumor;
     }
 
     #endregion

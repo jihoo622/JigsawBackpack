@@ -49,6 +49,8 @@ public sealed class TableManager
     public TrainventoryRunContentSetData DefaultRunContentSet => Find(runContentSets, defaultRunContentSetId, "런 콘텐츠 세트");
     public IReadOnlyList<TrainventoryRunRegionTemplateData> RunRegionTemplates { get; }
     public IReadOnlyList<TrainventoryRunStationTypeData> RunStationTypes { get; }
+    // 소문 종류 행(계획 5장·6장). 켜진 행만 종류별로 하나씩 가지며 문구 키와 공개 대상을 여기서 조회한다.
+    public IReadOnlyList<PuzzleRumorKindRowData> RumorKinds { get; }
     // 숙련 대상 태그. 지역 생산 태그의 합집합이며 id 오름차순이다.
     public IReadOnlyList<string> ProficiencyTags { get; }
     public IReadOnlyList<TrainventoryCourierQuestData> CourierQuests { get; }
@@ -117,6 +119,7 @@ public sealed class TableManager
     readonly Dictionary<string, TrainventoryRunContentSetData> runContentSets;
     readonly Dictionary<string, TrainventoryRunRegionTemplateData> runRegionTemplates;
     readonly Dictionary<string, TrainventoryRunStationTypeData> runStationTypes;
+    readonly Dictionary<PuzzleRumorKind, PuzzleRumorKindRowData> rumorKinds;
     readonly string defaultRunContentSetId;
 
     TableManager() : this(null, null)
@@ -164,6 +167,19 @@ public sealed class TableManager
         runContentSets = rules.Index(Run.contentSets, _row => _row.id, "TrainventoryRunTableData.contentSets");
         runRegionTemplates = rules.Index(Run.regionTemplates, _row => _row.id, "TrainventoryRunTableData.regionTemplates");
         runStationTypes = rules.Index(Run.stationTypes, _row => _row.id, "TrainventoryRunTableData.stationTypes");
+        // 소문 종류 행은 켜진 것만, id 오름차순으로 첫 행을 쓴다(검증이 같은 종류의 중복 행을 막는다).
+        rumorKinds = new Dictionary<PuzzleRumorKind, PuzzleRumorKindRowData>();
+        RumorKinds = Array.AsReadOnly((PuzzleRumor.kinds ?? Array.Empty<PuzzleRumorKindRowData>())
+            .Where(_row => _row != null && _row.enabled && PuzzleRumorKindIds.TryParse(_row.reveals, out var kind))
+            .OrderBy(_row => _row.id, StringComparer.Ordinal)
+            .ToArray());
+        foreach (var row in RumorKinds)
+        {
+            if (PuzzleRumorKindIds.TryParse(row.reveals, out var kind))
+            {
+                rumorKinds.TryAdd(kind, row);
+            }
+        }
         defaultRunContentSetId = Run.defaultContentSetId ?? string.Empty;
         RunContentSets = Array.AsReadOnly(runContentSets.Values.OrderBy(_row => _row.id, StringComparer.Ordinal).ToArray());
         RunRegionTemplates = Array.AsReadOnly(runRegionTemplates.Values.OrderBy(_row => _row.id, StringComparer.Ordinal).ToArray());
@@ -651,6 +667,12 @@ public sealed class TableManager
     {
         _type = null;
         return !string.IsNullOrEmpty(_id) && runStationTypes.TryGetValue(_id, out _type);
+    }
+
+    // 소문 종류 행(문구 키·공개 대상의 단일 원본). 꺼진 종류는 null이다.
+    internal PuzzleRumorKindRowData RumorKindRow(PuzzleRumorKind _kind)
+    {
+        return rumorKinds.TryGetValue(_kind, out var row) ? row : null;
     }
 
     // 런 생성기가 만든 지도·역 데이터로 전역 테이블 세트를 갈아끼운다(피벗 4단계).

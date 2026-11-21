@@ -1880,7 +1880,7 @@
         },
         {
           "id": "empty",
-          "value": "아직 들은 소문이 없습니다.\n술집에서 들은 이야기가 여기에 기록됩니다."
+          "value": "아직 들은 소문이 없습니다.\n역에 도착하면 들은 이야기가 여기에 기록됩니다."
         },
         {
           "id": "count",
@@ -2356,6 +2356,21 @@
       ],
       "texts": [
         {
+          "id": "stationTypeRumor",
+          "value": "{0}에 {1}이(가) 있다던데…",
+          "arguments": 2
+        },
+        {
+          "id": "wagonShopRumor",
+          "value": "{0} 화차고에 {1}이(가) 들어왔대.",
+          "arguments": 2
+        },
+        {
+          "id": "priceRumor",
+          "value": "{0}에선 요즘 {1} 값이 꽤 좋다더라.",
+          "arguments": 2
+        },
+        {
           "id": "actionRumor",
           "value": "{0}에서 {1}{2} 가능하다던데...",
           "arguments": 3
@@ -2409,7 +2424,7 @@
         },
         {
           "id": "rareRumor",
-          "value": "{0}에서는 {1}이(가) 비싸게 거래된데요.",
+          "value": "{0}에서 {1}을(를) 아주 비싸게 산다더군.",
           "arguments": 2
         },
         {

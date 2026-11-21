@@ -619,6 +619,8 @@ public sealed class GameTableRules
     void ValidateRumor(TableManager _tables)
     {
         const string PATH = nameof(PuzzleRumorTableData);
+        // 소문 문구는 "{0} 역"과 "{1} 공개 정보" 두 칸을 받는다.
+        const int RUMOR_TEXT_ARGUMENTS = 2;
         var rumor = _tables.PuzzleRumor;
         Check(rumor.refreshHours > 0, PATH + ".refreshHours", "소문 재생 주기는 양수여야 합니다.");
         CheckTurnHours(rumor.refreshHours, PATH + ".refreshHours");
@@ -639,6 +641,30 @@ public sealed class GameTableRules
                         TableManager.SellGradeKindOf(_rule) == PuzzleSellGradeKind.Expensive),
                     path + ".tag", "첫 선호 소문의 태그는 해당 마을에서 Expensive 판매 등급이어야 합니다.");
             }
+        }
+        // 소문 종류(계획 5장 확장성 원칙·6장). 무엇을 공개하는지와 문구를 행이 정하므로 참조와 종류 중복을 본다.
+        var kindRows = rumor.kinds ?? Array.Empty<PuzzleRumorKindRowData>();
+        Check(kindRows.Length > 0, PATH + ".kinds", "소문 종류 행이 하나 이상 필요합니다.");
+        var kindIds = new HashSet<string>(StringComparer.Ordinal);
+        var kindKinds = new HashSet<PuzzleRumorKind>();
+        foreach (var row in kindRows)
+        {
+            if (row == null)
+            {
+                continue;
+            }
+            string path = PATH + ".kinds[" + row.id + "]";
+            Check(!string.IsNullOrWhiteSpace(row.id) && kindIds.Add(row.id), path + ".id",
+                "소문 종류 행 id는 비어 있지 않고 중복되지 않아야 합니다.");
+            Check(PuzzleRumorKindIds.TryParse(row.reveals, out var kind), path + ".reveals",
+                "알 수 없는 소문 종류입니다. PuzzleRumorKindIds에 등록된 식별자여야 합니다.");
+            Check(kindKinds.Add(kind), path + ".reveals", "같은 소문 종류가 중복되었습니다.");
+            // 문구는 기초데이터가 원본이다. 역과 공개 정보를 묶는 두 칸 문구만 쓸 수 있다.
+            bool hasText = !string.IsNullOrWhiteSpace(row.textKey) && _tables.HasBasicText(row.textKey);
+            Check(hasText, path + ".textKey", "소문 문구는 기초데이터에 있는 문구 키여야 합니다.");
+            Check(!row.enabled || hasText && _tables.BasicTexts[row.textKey].arguments >= RUMOR_TEXT_ARGUMENTS,
+                path + ".textKey", "소문 문구는 역과 공개 정보 두 칸을 받아야 합니다.");
+            Check(row.minOffsetPercent >= 0, path + ".minOffsetPercent", "시세 소문의 보정 임계는 0 이상이어야 합니다.");
         }
         var excludedIds = new HashSet<string>(StringComparer.Ordinal);
         var excludedItemIds = rumor.excludedItemIds ?? Array.Empty<string>();
@@ -756,6 +782,9 @@ public sealed class GameTableRules
             string path = PATH + "." + type.id;
             Check(!string.IsNullOrWhiteSpace(type.displayName), path + ".displayName", "역 타입 이름이 필요합니다.");
             var facilities = type.workshopIds ?? Array.Empty<string>();
+            // 소문(6단계)은 시설을 이름으로 말한다("{0}에 {1}이(가) 있다던데…"). 시설이 있는 타입은 표기할 이름이 필요하다.
+            Check(facilities.Length == 0 && !type.wagonShopStock || !string.IsNullOrWhiteSpace(type.facilityName),
+                path + ".facilityName", "시설이 있는 역 타입은 소문 문구에 쓸 시설 이름이 필요합니다.");
             Check(facilities.Distinct(StringComparer.Ordinal).Count() == facilities.Length,
                 path + ".workshopIds", "시설 id가 중복되었습니다.");
             foreach (string workshopId in facilities)

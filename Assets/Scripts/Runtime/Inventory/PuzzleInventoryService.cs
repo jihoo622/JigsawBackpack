@@ -23,6 +23,8 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
     readonly Dictionary<string, string> tavernRumorResults = new Dictionary<string, string>(StringComparer.Ordinal);
     System.Random stockRandom = new System.Random();
     System.Random wagonShopRandom = new System.Random();
+    // 도착 자동 소문(6단계)의 추첨. 런 시드에서 이어 받으므로 같은 시드는 같은 소문 순서를 낳는다.
+    System.Random rumorRandom = new System.Random();
     readonly Dictionary<string, IReadOnlyList<PuzzleWagonProductData>> wagonShops = new(StringComparer.Ordinal);
 
     // 런 생성 결과(피벗 4단계). 같은 RunSeed면 같은 지도·역 타입·가격 보정·화차 진열이 나온다(재현·검증용).
@@ -54,10 +56,13 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         public readonly string Tag;
         public readonly string ActionId;
         public readonly string WagonProductId;
+        // 역 타입 소문이 밝힌 역 타입 id(6단계). 문구는 세션 없이도 되살린다.
+        public readonly string StationTypeId;
         public readonly long RecordedHours;
 
         public TavernRumor(PuzzleRumorKind _kind, string _targetCityId, string _sourceCityId, string _message,
-            string _itemId, string _tag, string _actionId, long _recordedHours, string _wagonProductId = null)
+            string _itemId, string _tag, string _actionId, long _recordedHours, string _wagonProductId = null,
+            string _stationTypeId = null)
         {
             Kind = _kind;
             TargetCityId = _targetCityId;
@@ -67,6 +72,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
             Tag = _tag ?? string.Empty;
             ActionId = _actionId ?? string.Empty;
             WagonProductId = _wagonProductId ?? string.Empty;
+            StationTypeId = _stationTypeId ?? string.Empty;
             RecordedHours = _recordedHours;
         }
     }
@@ -83,20 +89,6 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
     internal bool HasUnvisitedRumorForCity(string _cityId)
     {
         return HasRumorForCity(_cityId) && !HasVisitedCity(_cityId);
-    }
-
-    // 한 판에 들은 마을마다 한 번만 확인한다. 후보가 없었던 결과도 보관하되 소문 이력에는 넣지 않는다.
-    internal void RecordTavernRumor(PuzzleRumorCandidate? _candidate, string _message)
-    {
-        if (!tavernRumorResults.TryAdd(CurrentCityId, _message) || !_candidate.HasValue)
-        {
-            return;
-        }
-        var candidate = _candidate.Value;
-        tavernRumors.Add(new TavernRumor(candidate.Kind, candidate.CityId, CurrentCityId, _message,
-            candidate.ItemId, candidate.Tag, candidate.ActionId, Time.ElapsedHours, candidate.WagonProductId));
-        GameEvents.RaiseTavernRumorRecorded(this, CurrentCityId, candidate.CityId, _message,
-            Time.ElapsedHours, candidate.Tag, candidate.Kind, candidate.ItemId, candidate.ActionId, candidate.WagonProductId);
     }
 
     internal bool HasVisitedCity(string _cityId)
@@ -587,6 +579,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         stockRandom = new System.Random(_seed);
         questRandom = new System.Random(_seed);
         wagonShopRandom = new System.Random(_seed);
+        rumorRandom = new System.Random(_seed);
     }
 
     public void Initialize()
@@ -635,6 +628,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         stockRandom = new System.Random(seed);
         questRandom = new System.Random(seed);
         wagonShopRandom = new System.Random(seed);
+        rumorRandom = new System.Random(seed);
         wagonRewardRandom = new System.Random(seed);
         // 14일 결산을 빚 상환으로 대체했다(로그라이크 피벗 7단계·계획 10장). deadlineHours는 0(마감 없음)이어야 하고,
         // 런 승패는 빚 완납(승리)·파산(패배)이 결정한다.
@@ -1973,6 +1967,9 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         if (!_passThrough)
         {
             visitedCities.Add(CurrentCityId);
+            // 도착 자동 소문(계획 6장·10장): 이동을 끝내고 역에 들어올 때마다 소문 하나를 얻는다.
+            // 통과역은 방문이 아니라 소문을 치지 않고, 대기는 도착이 아니므로 어디에서도 치지 않는다.
+            DrawArrivalRumor();
             GameEvents.RaiseCityArrived(CurrentCityId, CityMoveCount);
         }
 

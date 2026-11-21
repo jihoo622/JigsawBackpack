@@ -1,6 +1,6 @@
 {
   "status": "provisional",
-  "note": "firstPreference는 시작 마을의 첫 술집 대화에서 제공하는 선호(Expensive) 소문 한 건이다. 현재 라센턴·기계만 등록하며 방문한 라센턴은 제외한다. 첫 선호 소문 이후에는 희귀 수요·지역 특수 화차 종류를 같은 확률로 고른 뒤 해당 종류 안에서 후보를 무작위 선택한다. 둘 다 없으면 특산·행동 소문을 고른다. 화차 소문은 현재 회차 실제 판매처를 사용하며 일반 특수 화차와 보상 화차는 제외한다. excludedItemIds는 특산 소문 후보에서 제외할 품목이다. refreshHours는 소문 재생 주기로, 같은 마을 소문을 들은 지 이 시간이 지나면 그 마을 소문을 다시 들을 수 있다(잠정 48시간 = 8턴 = 2일).",
+  "note": "kinds가 이번 판에서 쓰는 소문 종류다(계획 5장 확장성 원칙·6장). 행은 무엇을 공개하는지(reveals)와 문구 키(textKey)를 담고, 역에 도착할 때마다 켜진 종류 중에서 균등하게 하나를 고른 뒤 그 종류 안에서 대상 하나를 균등하게 고른다(시세는 보정이 큰 쪽 우선). VS는 역 타입·희귀 수요·화차 진열·시세 4종이고, 술집 소문은 도착 자동 소문으로 바꿨다(10장). price.minOffsetPercent는 시세 소문 후보가 되는 역별 가격 보정 임계(%p)다. firstPreference는 고정 지도의 시작 마을 첫 대화용 선호(Expensive) 소문 한 건으로, 런에서는 지도가 매 판 바뀌므로 쓰지 않는다(4단계). excludedItemIds는 특산 소문 후보에서 제외할 품목이다. refreshHours는 소문 재생 주기로, 같은 마을 소문을 들은 지 이 시간이 지나면 그 마을 소문을 다시 들을 수 있다(잠정 48시간 = 8턴 = 2일).",
   "refreshHours": 48,
   "firstPreference": {
     "cityId": "city.rasenton",
@@ -8,5 +8,32 @@
   },
   "excludedItemIds": [
     "piece.oreCross"
+  ],
+  "kinds": [
+    {
+      "id": "stationType",
+      "reveals": "stationType",
+      "enabled": true,
+      "textKey": "presentation.station.stationTypeRumor"
+    },
+    {
+      "id": "rare",
+      "reveals": "rare",
+      "enabled": true,
+      "textKey": "presentation.station.rareRumor"
+    },
+    {
+      "id": "wagonShop",
+      "reveals": "wagonShop",
+      "enabled": true,
+      "textKey": "presentation.station.wagonShopRumor"
+    },
+    {
+      "id": "price",
+      "reveals": "price",
+      "enabled": true,
+      "textKey": "presentation.station.priceRumor",
+      "minOffsetPercent": 15
+    }
   ]
 }

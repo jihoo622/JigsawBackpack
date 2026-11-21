@@ -807,15 +807,18 @@ public static class PuzzleRunGenerator
         };
     }
 
-    // firstPreference를 뺀 소문 테이블 원본. 나머지 값(재생 주기·제외 품목)은 원본을 따른다.
+    // firstPreference를 뺀 소문 테이블 원본. 나머지 값(소문 종류 행·재생 주기·제외 품목)은 원본을 따른다.
+    // 종류 행(6단계)은 행마다 JsonUtility로 직렬화한다. 필드를 손으로 나열하면 나중에 새 필드가 조용히 빠진다.
     static string BuildRumorSource(TableManager _tables)
     {
         var rumor = JsonUtility.FromJson<PuzzleRumorTableData>(JsonUtility.ToJson(_tables.PuzzleRumor));
         var excludedIds = (rumor.excludedItemIds ?? Array.Empty<string>())
             .Select(_id => "\"" + _id.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"");
+        var kinds = (rumor.kinds ?? Array.Empty<PuzzleRumorKindRowData>()).Select(JsonUtility.ToJson);
         return "{\"status\":\"run\",\"note\":\"런마다 지도가 달라 고정 시작 마을의 선호 소문(firstPreference)은 쓰지 않는다(피벗 4단계).\"" +
             ",\"excludedItemIds\":[" + string.Join(",", excludedIds) + "]" +
-            ",\"refreshHours\":" + rumor.refreshHours.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}";
+            ",\"refreshHours\":" + rumor.refreshHours.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+            ",\"kinds\":[" + string.Join(",", kinds) + "]}";
     }
 
     static IEnumerable<T> Shuffled<T>(System.Random _rng, IEnumerable<T> _source)

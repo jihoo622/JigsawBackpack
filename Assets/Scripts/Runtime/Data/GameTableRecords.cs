@@ -178,6 +178,21 @@ public sealed class PuzzleRumorPreferenceData
     public string cityId, tag;
 }
 
+// 소문 종류 한 행(계획 5장 확장성 원칙·6장). 무엇을 공개하는지(reveals)와 문구 템플릿(textKey)을 이 행이 정한다.
+// 새 소문 종류는 행 추가와 PuzzleRumorKindIds 한 줄로 붙인다. enabled를 끄면 후보·문구·표식에서 사라진다.
+[Serializable]
+public sealed class PuzzleRumorKindRowData
+{
+    public string id;
+    // 이 소문 종류가 공개하는 정보. PuzzleRumorKind의 식별자 문자열과 묶인다(stationType·rare·wagonShop·price 등).
+    public string reveals;
+    public bool enabled = true;
+    // BasicData 문구 키. "{0}"에 대상 역, "{1}"에 공개되는 정보(시설·태그·화차)가 들어간다.
+    public string textKey;
+    // 시세(price) 소문만 쓰는 보정 임계(%p). 이 값 이상 보정이 좋은 태그만 후보가 된다. 그 외 종류는 쓰지 않는다.
+    public int minOffsetPercent;
+}
+
 [Serializable]
 public sealed class PuzzleBoardData
 {
@@ -522,6 +537,8 @@ public sealed class TrainventoryRunStationTypeData
     public string[] workshopIds = Array.Empty<string>();
     // 화차고 시설 여부. true면 런 시작에 세트의 화차 상품에서 진열을 추첨해 런 동안 고정한다.
     public bool wagonShopStock;
+    // 소문(6단계)이 밝히는 시설 이름. "{0}에 {1}이(가) 있다던데…"의 {1}이며 없으면 displayName을 쓴다.
+    public string facilityName;
     // 지도 표식 메타데이터(5단계 육각 지도 UI가 읽는다). markerText는 표식에 쓰는 짧은 글자다.
     public string markerText;
     public float markerR = -1f, markerG = -1f, markerB = -1f, markerA = 1f;

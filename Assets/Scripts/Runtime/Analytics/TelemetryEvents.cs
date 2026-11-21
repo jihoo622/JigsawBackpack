@@ -219,6 +219,8 @@ public static partial class TelemetryPayload
                 PuzzleRumorKind.Action => "action",
                 PuzzleRumorKind.Preference => "preference",
                 PuzzleRumorKind.Wagon => "wagon",
+                PuzzleRumorKind.StationType => "stationType",
+                PuzzleRumorKind.Price => "price",
                 _ => throw new ArgumentOutOfRangeException(nameof(_info), _info.kind, "알 수 없는 소문 종류입니다.")
             },
             targetCityId = _info.targetCityId,

@@ -81,6 +81,9 @@ public sealed class PuzzleRumorTableData
     public string[] excludedItemIds = Array.Empty<string>();
     // 소문 재생 주기(게임 시간). 마을 소문을 들은 지 이 시간이 지나면 같은 마을 소문을 다시 들을 수 있다.
     public long refreshHours = -1;
+    // 소문 종류(계획 5장 확장성 원칙·6장). 이 런에 있는 종류와 그 문구를 이 행들이 정한다.
+    // VS는 역 타입·희귀 수요·화차 진열·시세 4종. 행을 빼거나 enabled를 끄면 후보에서 빠진다.
+    public PuzzleRumorKindRowData[] kinds = Array.Empty<PuzzleRumorKindRowData>();
 }
 
 // 작업(WorksData)의 원본. 입력·작업 시간·산출·비용을 이 표만 안다.

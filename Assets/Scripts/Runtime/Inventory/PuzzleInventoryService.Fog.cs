@@ -67,14 +67,15 @@ public sealed partial class PuzzleInventoryService
     }
 
     // 6장 표: 역 타입은 방문한 역, 지금 역의 이웃, 소문으로 들은 역에서만 안다.
-    // 소문 중 시설을 밝혀 주는 것은 작업장(도축장·정제소)과 화차고 소문이다. 6단계에서 역 타입 소문이 추가되면 그 종류를 더한다.
+    // 시설을 밝혀 주는 소문은 역 타입(6단계)·작업장·화차고 소문이고, 시세와 희귀 수요는 각각 다른 조회로 공개된다.
     internal bool IsStationTypeKnown(string _cityId)
     {
         return IsCityVisitedOrCurrent(_cityId) || IsCityNeighbor(_cityId) ||
-            HasRumorOfKinds(_cityId, PuzzleRumorKind.Action, PuzzleRumorKind.Wagon);
+            HasRumorOfKinds(_cityId, PuzzleRumorKind.StationType, PuzzleRumorKind.Action, PuzzleRumorKind.Wagon);
     }
 
     // 6장 표: 시세(태그별 배율)는 방문한 역, 지금 역의 이웃, 소문으로 들은 태그 하나에서만 안다.
+    // 시세 소문(6단계)과 희귀 수요·선호·특산 소문은 태그를 이름으로 꼽으므로 그 태그의 시세를 드러낸다.
     internal bool IsPriceKnown(string _cityId, string _tag)
     {
         return IsCityVisitedOrCurrent(_cityId) || IsCityNeighbor(_cityId) ||

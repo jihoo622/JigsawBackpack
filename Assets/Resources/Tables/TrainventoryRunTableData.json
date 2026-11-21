@@ -218,6 +218,7 @@
       "id": "normal",
       "displayName": "일반역",
       "workshopIds": [],
+      "facilityName": "",
       "markerText": "",
       "markerR": 0.8,
       "markerG": 0.8,
@@ -229,6 +230,7 @@
       "displayName": "화차고역",
       "workshopIds": [],
       "wagonShopStock": true,
+      "facilityName": "화차고",
       "markerText": "차",
       "markerR": 0.85,
       "markerG": 0.55,
@@ -241,6 +243,7 @@
       "workshopIds": [
         "workshop.darpolButchery"
       ],
+      "facilityName": "도축장",
       "markerText": "육",
       "markerR": 0.8,
       "markerG": 0.3,
@@ -253,6 +256,7 @@
       "workshopIds": [
         "workshop.nornovaRefinery"
       ],
+      "facilityName": "정제소",
       "markerText": "제",
       "markerR": 0.35,
       "markerG": 0.65,
