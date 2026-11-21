@@ -139,6 +139,7 @@ public sealed class StationHallWindowView : MonoBehaviour
         EnsureProductListLayout();
 
         currentProducts = session.WagonProductsHere ?? Array.Empty<PuzzleWagonProductData>();
+        selectedRow = null;
         EnsureRowCount(currentProducts.Count);
 
         for (int i = 0; i < spawnedRows.Count; i++)
@@ -402,8 +403,12 @@ public sealed class StationHallWindowView : MonoBehaviour
         }
     }
 
+    PuzzleWagonProductRow selectedRow;
+
     void OnProductClicked(PuzzleWagonProductRow _row)
     {
+        bool wasSelected = selectedRow == _row && _row != null && _row.Product != null;
+        selectedRow = _row;
         for (int i = 0; i < spawnedRows.Count; i++)
         {
             if (spawnedRows[i])
@@ -411,11 +416,27 @@ public sealed class StationHallWindowView : MonoBehaviour
                 spawnedRows[i].SetSelected(spawnedRows[i] == _row);
             }
         }
+        // 이미 선택된 행을 한 번 더 클릭하면(더블클릭 포함) 하단 선로로 드래그하지 않아도 바로 구매해 기차 뒤에 붙인다.
+        if (wasSelected)
+        {
+            inventoryPresenter ??= SceneServices.Find<PuzzleInventoryPresenter>(gameObject.scene);
+            if (inventoryPresenter && inventoryPresenter.TryPurchaseWagonFromShop(_row.Product))
+            {
+                Refresh();
+            }
+        }
     }
 
     void OnProductDragStarted(PuzzleWagonProductRow _row)
     {
-        OnProductClicked(_row);
+        selectedRow = _row;
+        for (int i = 0; i < spawnedRows.Count; i++)
+        {
+            if (spawnedRows[i])
+            {
+                spawnedRows[i].SetSelected(spawnedRows[i] == _row);
+            }
+        }
     }
 
     void OnProductDragged(PuzzleWagonProductRow _row, PointerEventData _eventData)

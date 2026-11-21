@@ -429,7 +429,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
             RecordAction(PuzzleActionKind.AddWagon, "unknown_wagon_product", _productId: _productId);
             return false;
         }
-        if (!WagonProductsHere.Contains(product))
+        if (!WagonProductsHere.Any(_item => _item != null && string.Equals(_item.id, _productId, StringComparison.Ordinal)))
         {
             _failureReason = BasicData.Text("rules.wagon.notSoldHere");
             RecordAction(PuzzleActionKind.AddWagon, "not_sold_here", _productId: _productId);
@@ -773,10 +773,15 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
     void InitializeWagonShops(PuzzleRunGenerator.Generation _generation)
     {
         wagonShops.Clear();
+        var productById = (tables.PuzzleTrade.wagonProducts ?? Array.Empty<PuzzleWagonProductData>())
+            .Where(_product => _product != null && !string.IsNullOrEmpty(_product.id))
+            .ToDictionary(_product => _product.id, StringComparer.Ordinal);
         foreach (var city in tables.Cities)
         {
             var stock = _generation.WagonShopStock.TryGetValue(city.id, out var products)
                 ? products
+                    .Where(_product => _product != null && productById.ContainsKey(_product.id))
+                    .Select(_product => productById[_product.id])
                 : Array.Empty<PuzzleWagonProductData>();
             wagonShops.Add(city.id, stock
                 .OrderBy(GetWagonCategoryOrder)

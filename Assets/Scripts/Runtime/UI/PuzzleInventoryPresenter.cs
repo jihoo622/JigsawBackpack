@@ -2861,6 +2861,21 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         {
             return false;
         }
+        return TryPurchaseWagonAtSlot(_product, insertionIndex);
+    }
+
+    // 역사 창에서 클릭/더블클릭으로 화차를 바로 구매해 기차 맨 뒤에 붙인다.
+    public bool TryPurchaseWagonFromShop(PuzzleWagonProductData _product)
+    {
+        if (MarketOperationsBlocked || session == null || _product == null)
+        {
+            return false;
+        }
+        return TryPurchaseWagonAtSlot(_product, session.WagonCount);
+    }
+
+    bool TryPurchaseWagonAtSlot(PuzzleWagonProductData _product, int _insertionIndex)
+    {
         if (!session.TryPurchaseWagon(_product.id, out string failureReason))
         {
             statusBannerView?.ShowStatus(failureReason);
@@ -2869,7 +2884,7 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         }
         int newIndex = session.WagonCount - 1;
         var purchasedWagon = session.TrainWagons[newIndex];
-        int clampedTarget = Mathf.Clamp(insertionIndex, 0, newIndex);
+        int clampedTarget = Mathf.Clamp(_insertionIndex, 0, newIndex);
         if (clampedTarget != newIndex && !session.TryMoveWagon(newIndex, clampedTarget))
         {
             const string moveFail = "화차 위치를 옮기지 못했습니다.";
@@ -2880,7 +2895,11 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         {
             trainWindowManager.OpenOrFocusWagon(purchasedWagon, session);
         }
+        RefreshFunds();
         RefreshSelectedWagon();
+        string okMsg = Presentation.PuzzleWagonPurchaseStatus(purchasedWagon.WagonNumber, _product.price);
+        statusBannerView?.ShowStatus(okMsg);
+        cityView.ShowTradeStatus(okMsg);
         return true;
     }
 
