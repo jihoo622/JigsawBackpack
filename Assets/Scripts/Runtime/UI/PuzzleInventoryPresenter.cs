@@ -1392,122 +1392,7 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         }
     }
 
-    static readonly Vector2Int[] ADJACENT_OFFSETS =
-    {
-        Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left
-    };
-
     readonly List<(PuzzlePlacement neighbor, decimal deltaPercent)> cachedSynergyDeltas = new();
-
-    void CalculateAdjacentSynergyDeltas(
-        PuzzleInventory _destination,
-        PuzzlePose _candidatePose,
-        PuzzleInventoryDrag _drag,
-        List<(PuzzlePlacement neighbor, decimal deltaPercent)> _results)
-    {
-        _results.Clear();
-        if (_destination == null || _candidatePose == null || _drag == null || !session.IsTrainWagon(_destination))
-        {
-            return;
-        }
-
-        var fit = _destination.Fit;
-        decimal faceStepPercent = PuzzleInventoryValuation.INTERLOCK_PERCENT_PER_FACE *
-            _destination.LoadBonusPercent / (decimal)PuzzleInventoryValuation.BASE_PERCENT;
-        bool sameBoard = ReferenceEquals(_drag.Source, _destination);
-        int draggedInstanceId = _drag.InstanceId;
-
-        var neighborPlacements = new HashSet<PuzzlePlacement>();
-        var candidateCellSet = new HashSet<Vector2Int>();
-        foreach (var cell in _candidatePose.Cells)
-        {
-            candidateCellSet.Add(cell.Position);
-        }
-
-        foreach (var cellPos in candidateCellSet)
-        {
-            foreach (var offset in ADJACENT_OFFSETS)
-            {
-                var neighborPos = cellPos + offset;
-                if (candidateCellSet.Contains(neighborPos))
-                {
-                    continue;
-                }
-                if (_destination.TryGetCell(neighborPos, out var neighbor, out _) &&
-                    neighbor.InstanceId != draggedInstanceId)
-                {
-                    neighborPlacements.Add(neighbor);
-                }
-            }
-        }
-
-        if (sameBoard && _drag.OriginalPose != null)
-        {
-            var origCellSet = new HashSet<Vector2Int>();
-            foreach (var cell in _drag.OriginalPose.Cells)
-            {
-                origCellSet.Add(cell.Position);
-            }
-            foreach (var cellPos in origCellSet)
-            {
-                foreach (var offset in ADJACENT_OFFSETS)
-                {
-                    var neighborPos = cellPos + offset;
-                    if (origCellSet.Contains(neighborPos))
-                    {
-                        continue;
-                    }
-                    if (_destination.TryGetCell(neighborPos, out var neighbor, out _) &&
-                        neighbor.InstanceId != draggedInstanceId)
-                    {
-                        neighborPlacements.Add(neighbor);
-                    }
-                }
-            }
-        }
-
-        foreach (var neighbor in neighborPlacements)
-        {
-            if (!PuzzleInventoryValuation.CanInterlockWith(_drag.Definition, neighbor.Definition, fit))
-            {
-                continue;
-            }
-
-            decimal newPercent = 0m;
-            foreach (var nCell in neighbor.Pose.Cells)
-            {
-                foreach (var offset in ADJACENT_OFFSETS)
-                {
-                    if (candidateCellSet.Contains(nCell.Position + offset))
-                    {
-                        newPercent += faceStepPercent;
-                    }
-                }
-            }
-
-            decimal oldPercent = 0m;
-            if (sameBoard && _drag.OriginalPose != null)
-            {
-                var origCellSet = new HashSet<Vector2Int>(_drag.OriginalPose.Cells.Select(c => c.Position));
-                foreach (var nCell in neighbor.Pose.Cells)
-                {
-                    foreach (var offset in ADJACENT_OFFSETS)
-                    {
-                        if (origCellSet.Contains(nCell.Position + offset))
-                        {
-                            oldPercent += faceStepPercent;
-                        }
-                    }
-                }
-            }
-
-            decimal delta = newPercent - oldPercent;
-            if (delta != 0m)
-            {
-                _results.Add((neighbor, delta));
-            }
-        }
-    }
 
     void RefreshDrag()
     {
@@ -1619,16 +1504,8 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
                 targetView.HideDragBeam();
             }
 
-            // A-정리형 맞물림 미리보기: 동종 계열·이형 화물과 맞닿는 면이 생기면 이웃 화물 위에 실시간 상승률을 표시한다.
-            if (preview.CanDrop && candidate != null && session.IsTrainWagon(destination))
-            {
-                CalculateAdjacentSynergyDeltas(destination, candidate, drag, cachedSynergyDeltas);
-                targetView.ShowAdjacentSynergyPreview(cachedSynergyDeltas);
-            }
-            else
-            {
-                targetView.HideAdjacentSynergyPreview();
-            }
+            // 물품 간 인접 시너지 미리보기(+N% 말풍선)는 표시하지 않는다. 적합 화차 창 테두리 강조만 사용한다.
+            targetView.HideAdjacentSynergyPreview();
             if (targetView != sourceView && sourceView)
             {
                 sourceView.HideAdjacentSynergyPreview();
@@ -2164,12 +2041,10 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         }
     }
 
-    // 냉장은 기차 객차에서만 적용되므로 객차의 접촉 관계만 표시한다. 판정은 시간 경과 계산과 같은 함수를 쓴다.
+    // 물품 간 인접 냉장 화살표는 사용하지 않는다(냉장은 냉장 화차 유물 전체 효과로만 작동).
     IReadOnlyList<PuzzleRefrigerationContact> RefrigerationContacts(PuzzleInventory _wagon)
     {
-        return session.IsTrainWagon(_wagon)
-            ? PuzzleRefrigeration.Contacts(_wagon.Placements, TableManager.Instance.PuzzleSynergy.freshness)
-            : null;
+        return null;
     }
 
     string MarketPriceLabel(PuzzlePlacement _placement)

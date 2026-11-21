@@ -392,10 +392,9 @@
     {
       "id": "piece.refrigeratedFrame",
       "displayName": "냉장 프레임",
-      "description": "기계 프레임을 냉장 용도로 개조한 화물. 같은 객차에서 상하좌우로 맞닿은 음식의 유통기한 소모를 늦춘다.",
+      "description": "기계 프레임을 개조한 화물.",
       "tags": [
-        "Machinery",
-        "Fresh"
+        "Machinery"
       ],
       "visualKey": "cargo.machineFrame",
       "slotCount": 5,
@@ -457,8 +456,8 @@
         }
       ],
       "preservationEffect": {
-        "enabled": true,
-        "reductionPercent": 50
+        "enabled": false,
+        "reductionPercent": 0
       },
       "iconWidth": 3.44999981,
       "iconHeight": 2.3
@@ -599,11 +598,10 @@
     {
       "id": "piece.saltSack",
       "displayName": "소금 자루",
-      "description": "한 칸을 차지하는 소금 자루.",
+      "description": "한 칸을 차지하는 소금 자루. 염장 화차에서 생선을 절일 때 쓰인다.",
       "tags": [
         "Salt",
-        "Supply",
-        "Fresh"
+        "Supply"
       ],
       "visualKey": "cargo.saltSack",
       "slotCount": 1,
@@ -632,8 +630,8 @@
         }
       ],
       "preservationEffect": {
-        "enabled": true,
-        "reductionPercent": 10
+        "enabled": false,
+        "reductionPercent": 0
       },
       "iconWidth": 1.2,
       "iconHeight": 1.2
@@ -1191,7 +1189,7 @@
     {
       "id": "piece.poo",
       "displayName": "똥",
-      "description": "한 칸을 차지하는 불쾌한 화물. 근처의 다른 화물 가치를 떨어뜨린다. 농업 지역에서는 값을 받고 팔 수 있다.",
+      "description": "한 칸을 차지하는 거름 화물. 텃밭 화차의 재료로 쓰이며 농업 지역에서는 값을 받고 팔 수 있다.",
       "tags": [
         "Waste"
       ],
@@ -1418,7 +1416,7 @@
     {
       "id": "piece.foodWaste",
       "displayName": "폐기물",
-      "description": "유통기한이 지난 식품. 근처의 다른 화물 가치를 떨어뜨린다. 농업 지역에서는 값을 받고 팔 수 있다.",
+      "description": "유통기한이 지난 식품. 농업 지역에서는 값을 받고 팔 수 있다.",
       "tags": [
         "Waste"
       ],

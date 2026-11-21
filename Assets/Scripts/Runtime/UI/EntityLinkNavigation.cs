@@ -14,7 +14,7 @@ public enum EntityLinkAction
 // 고유명사 링크의 이동 규칙. 상태 없이 GameEvents 요청만 보낸다(라우터·우클릭 메뉴가 같이 쓴다).
 public static class EntityLinkNavigation
 {
-    // 종류별 대표 화면: 도시·지역 → 지도, 품목·태그 → 수첩 상성표, 의뢰 → 수첩 의뢰.
+    // 종류별 대표 화면: 도시·지역 → 지도, 품목 → 수첩 소문, 태그 → 수첩 숙련, 의뢰·화차 → 수첩 의뢰.
     public static EntityLinkAction DefaultAction(EntityLinkKind _kind)
     {
         switch (_kind)
@@ -25,12 +25,14 @@ public static class EntityLinkNavigation
             case EntityLinkKind.Quest:
             case EntityLinkKind.Wagon:
                 return EntityLinkAction.Quests;
+            case EntityLinkKind.Tag:
+                return EntityLinkAction.Proficiency;
             default:
-                return EntityLinkAction.Synergy;
+                return EntityLinkAction.Rumors;
         }
     }
 
-    // 우클릭 메뉴에 보일 행동(대표 화면 먼저).
+    // 우클릭 메뉴에 보일 행동(대표 화면 먼저). 상성표(Synergy)는 로그라이크 피벗에서 사용하지 않는다.
     public static EntityLinkAction[] Actions(EntityLinkKind _kind)
     {
         switch (_kind)
@@ -40,12 +42,12 @@ public static class EntityLinkNavigation
             case EntityLinkKind.Region:
                 return new[] { EntityLinkAction.Map };
             case EntityLinkKind.Tag:
-                return new[] { EntityLinkAction.Synergy, EntityLinkAction.Proficiency };
+                return new[] { EntityLinkAction.Proficiency, EntityLinkAction.Rumors };
             case EntityLinkKind.Quest:
             case EntityLinkKind.Wagon:
                 return new[] { EntityLinkAction.Quests };
             default:
-                return new[] { EntityLinkAction.Synergy };
+                return new[] { EntityLinkAction.Rumors, EntityLinkAction.Proficiency };
         }
     }
 

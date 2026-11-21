@@ -108,7 +108,7 @@ public sealed partial class PuzzleInventoryPresenter
         trainWindowManager?.SetLensSummary(lensTrade, lensSpotText);
     }
 
-    // L2: 현재 화차·현재 회전의 상위 후보. 누름·회전·화차 전환 때만 계산한다.
+    // 물품 간 인접 시너지를 제거했으므로 보드 칸별 1·2·3순위 배지(① +X$)는 표시하지 않는다(화차 안 모든 유효 칸의 화차 정산 Δ가 동일).
     void UpdateLensRanking()
     {
         lensMarkers.Clear();
@@ -121,48 +121,6 @@ public sealed partial class PuzzleInventoryPresenter
         else if (ActiveTrainView)
         {
             ActiveTrainView.HidePlacementCandidates();
-        }
-        var targetTrain = session.Train;
-        TrainWindowView targetWindow = null;
-        if (UseMultiTrainWindows && trainWindowManager.TryGetWindowAtScreenPosition(pointerPosition, null, out targetWindow, out var hoveredInv, out _) && hoveredInv != null)
-        {
-            targetTrain = hoveredInv;
-        }
-        if (drag == null || targetTrain == null || !PuzzleLensSettings.ShowCandidates || lensRankingTooSlow)
-        {
-            return;
-        }
-
-        var ranking = session.RankPlacements(drag.OriginalPlacement, targetTrain, drag.GrabbedCell, drag.ClockwiseTurns);
-        if (ranking.ElapsedMilliseconds > LENS_RANKING_BUDGET_MS)
-        {
-            lensRankingTooSlow = true;
-            Debug.LogWarning($"배치 후보 계산이 {ranking.ElapsedMilliseconds:0.0}ms 걸려 이번 판에서는 상위 후보 표시를 끕니다.", this);
-        }
-
-        for (int i = 0; i < ranking.Top.Count; i++)
-        {
-            var top = ranking.Top[i];
-            lensTopDeltas.Add(top.SettlementDelta);
-            if (!RelayoutSettings.Enabled || top.SettlementDelta > 0m)
-            {
-                lensMarkers.Add((top.Pose, top.TargetCell, Presentation.RouteLensCandidateBadge(i + 1, top.SettlementDelta)));
-            }
-        }
-        lensRankingText = (RelayoutSettings.Enabled && lensMarkers.Count == 0)
-            ? string.Empty
-            : Presentation.RouteLensRanking(lensTopDeltas);
-        if (UseMultiTrainWindows)
-        {
-            var markerView = targetWindow ? targetWindow.InventoryView : trainWindowManager.GetViewForInventory(targetTrain, session)?.InventoryView;
-            if (markerView && markerView.gameObject.activeInHierarchy)
-            {
-                markerView.ShowPlacementCandidates(lensMarkers);
-            }
-        }
-        else if (ActiveTrainView && ActiveTrainView.gameObject.activeInHierarchy)
-        {
-            ActiveTrainView.ShowPlacementCandidates(lensMarkers);
         }
     }
 

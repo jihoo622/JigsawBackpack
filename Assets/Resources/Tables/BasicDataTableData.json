@@ -502,7 +502,7 @@
         },
         {
           "id": "itemDetailsText2",
-          "value": "{0}\n인접 시너지 없음",
+          "value": "{0}\n적용 중인 화차 효과 없음",
           "arguments": 1
         },
         {
@@ -512,7 +512,7 @@
         },
         {
           "id": "itemDetailsText4",
-          "value": "{0}\n인접 시너지\n{1}",
+          "value": "{0}\n현재 화차 효과\n{1}",
           "arguments": 2
         },
         {
@@ -669,7 +669,7 @@
         },
         {
           "id": "synergySettlementNotice",
-          "value": "시너지 정산"
+          "value": "화차 정산"
         },
         {
           "id": "boardActualValue",
@@ -743,7 +743,7 @@
         },
         {
           "id": "routeLensSpot",
-          "value": "이 자리: 다음 정산 {0}$ · 영향 이웃 {1}",
+          "value": "이 화차 배치 시: 턴당 화차 정산 {0}$",
           "arguments": 2
         },
         {
@@ -2433,7 +2433,7 @@
         },
         {
           "id": "restHint",
-          "value": "고른 턴만큼 쉬며 시간을 보냅니다(1턴 = 6시간).\n{0}마다 시너지를 정산하고, 이동 요금과 시장 재고는 변하지 않습니다.",
+          "value": "고른 턴만큼 쉬며 시간을 보냅니다(1턴 = 6시간).\n{0}마다 화차 효과를 정산하고, 이동 요금과 시장 재고는 변하지 않습니다.",
           "arguments": 1
         },
         {
@@ -2879,7 +2879,7 @@
         },
         {
           "id": "previewNoSynergy",
-          "value": "받는 시너지 없음"
+          "value": "일반·유개 화차에 적재 가능"
         },
         {
           "id": "previewQuestRoute",
@@ -2981,7 +2981,7 @@
         },
         {
           "id": "synergyHeader",
-          "value": "옆에 두면 (맞닿은 면마다)"
+          "value": "적합 화차 (유물 효과)"
         },
         {
           "id": "synergyLine",
@@ -2990,7 +2990,7 @@
         },
         {
           "id": "noSynergy",
-          "value": "받는 상성 없음"
+          "value": "일반·유개 화차 적합"
         },
         {
           "id": "more",
@@ -3368,7 +3368,7 @@
         },
         {
           "id": "futureValueLabel",
-          "value": "<color=#{0}>{1} · {2} 후 가치\n시너지 정산 {3:N0}회</color>",
+          "value": "<color=#{0}>{1} · {2} 후 가치\n화차 정산 {3:N0}회</color>",
           "arguments": 4
         },
         {
@@ -3403,7 +3403,7 @@
         },
         {
           "id": "appliedPreservationEffect",
-          "value": "신선도 유지 +{0}%",
+          "value": "냉장 화차 보존 +{0}%",
           "arguments": 1
         },
         {
@@ -3413,7 +3413,7 @@
         },
         {
           "id": "marketNoSettlement",
-          "value": "· 시장에서는 인접 효과가 적용되지 않습니다.",
+          "value": "· 시장에서는 화차 효과가 적용되지 않습니다.",
           "arguments": 0
         },
         {
@@ -3423,12 +3423,12 @@
         },
         {
           "id": "activeEffectsTitle",
-          "value": "현재 적용 효과",
+          "value": "현재 화차 효과",
           "arguments": 0
         },
         {
           "id": "activeEffectsHeader",
-          "value": "현재 적용 효과 <size=70%>(정산 1회 기준)</size>",
+          "value": "현재 화차 효과 <size=70%>(1턴 정산 기준)</size>",
           "arguments": 0
         },
         {
@@ -3453,7 +3453,7 @@
         },
         {
           "id": "wagonFitFullLoad",
-          "value": " (만재)",
+          "value": " (적재 보너스)",
           "arguments": 0
         }
       ]

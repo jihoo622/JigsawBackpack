@@ -528,7 +528,8 @@ public static partial class Presentation
                     _statRows?.Add((BasicData.Text("presentation.quest.wagonValueLabel"),
                         BasicData.Format("presentation.quest.wagonValue", wagon.price)));
                     bool hasEffect = !string.IsNullOrEmpty(wagon.modificationId) || !string.IsNullOrEmpty(wagon.processId) ||
-                        (wagon.freightExemptTags?.Length ?? 0) > 0 || (board.zones?.Length ?? 0) > 0;
+                        (wagon.freightExemptTags?.Length ?? 0) > 0 || (board.zones?.Length ?? 0) > 0 ||
+                        (wagon.fit != null && wagon.fit.valuePercentPerTurn > 0) || wagon.enablesBreeding;
                     _lines.Add(BasicData.Format("presentation.quest.wagonEffectLine",
                         hasEffect && !string.IsNullOrWhiteSpace(wagon.description) ? wagon.description : "특수 기능 없음"));
                 }
@@ -602,29 +603,26 @@ public static partial class Presentation
 
     static void PreviewTag(string _tag, List<string> _lines)
     {
-        var chart = PuzzleSynergyChart.ForTrain(TableManager.Instance);
-        int row = -1;
-        for (int i = 0; i < chart.Rows.Count; i++)
-        {
-            if (chart.Rows[i] == _tag)
-            {
-                row = i;
-                break;
-            }
-        }
+        var tables = TableManager.Instance;
         int added = 0;
-        if (row >= 0)
+        foreach (var wagon in tables.PuzzleTrade.wagonProducts ?? Array.Empty<PuzzleWagonProductData>())
         {
-            for (int column = 0; column < chart.Columns.Count && added < 4; column++)
+            if (wagon == null || string.IsNullOrWhiteSpace(wagon.description))
             {
-                int percent = chart.PercentAt(row, column);
-                if (percent == 0)
-                {
-                    continue;
-                }
-                _lines.Add(BasicData.Format("presentation.link.previewSynergy", PuzzleTagLabel(chart.Columns[column]),
-                    percent > 0 ? "+" + percent : percent.ToString()));
-                added++;
+                continue;
+            }
+            bool fitsSpec = wagon.fit != null && !wagon.fit.allCargo &&
+                (wagon.fit.tags ?? Array.Empty<string>()).Contains(_tag);
+            bool exempt = (wagon.freightExemptTags ?? Array.Empty<string>()).Contains(_tag);
+            if (!fitsSpec && !exempt)
+            {
+                continue;
+            }
+            _lines.Add($"• {wagon.displayName}: {wagon.description}");
+            added++;
+            if (added >= 4)
+            {
+                break;
             }
         }
         if (added == 0)
@@ -674,18 +672,34 @@ public static partial class Presentation
         }
     }
 
-    // 이 품목이 기차 화물칸에서 받는 인접 상성(맞닿은 면 하나당). 품목 태그가 대상인 행과, 제외 조건에 걸리지 않는 '!' 행을 합친다.
+    // 이 품목과 맞물리는 특화·가공 화차 유물 목록. 물품 간 인접 상성은 제거되었으므로 화차 유물만 안내한다.
     internal static void ItemInfoSynergies(PuzzlePieceData _piece, List<string> _lines)
     {
         _lines.Clear();
-        int[] totals = ComputeTrainSynergyTotals(_piece, out var chart);
-        string positive = ColorUtility.ToHtmlStringRGB(BasicData.Color("presentation.itemInfo.positive"));
-        string negative = ColorUtility.ToHtmlStringRGB(BasicData.Color("presentation.itemInfo.negative"));
-        foreach (int column in OrderedSynergyColumns(totals, chart))
+        if (_piece == null)
         {
-            int percent = totals[column];
-            _lines.Add(BasicData.Format("presentation.itemInfo.synergyLine", PuzzleTagLabel(chart.Columns[column]),
-                percent > 0 ? positive : negative, percent > 0 ? "+" + percent : percent.ToString()));
+            return;
+        }
+        var tables = TableManager.Instance;
+        var tags = _piece.tags ?? Array.Empty<string>();
+        foreach (var wagon in tables.PuzzleTrade.wagonProducts ?? Array.Empty<PuzzleWagonProductData>())
+        {
+            if (wagon == null || string.IsNullOrWhiteSpace(wagon.description))
+            {
+                continue;
+            }
+            bool matchesTag = wagon.fit != null && !wagon.fit.allCargo &&
+                (wagon.fit.tags ?? Array.Empty<string>()).Any(tags.Contains);
+            bool matchesExempt = (wagon.freightExemptTags ?? Array.Empty<string>()).Any(tags.Contains);
+            bool matchesRefrigeration = !string.IsNullOrEmpty(wagon.modificationId) && _piece.shelfLifeHours > 0;
+            bool matchesProcess = !string.IsNullOrEmpty(wagon.processId) &&
+                tables.TryGetWagonProcess(wagon.processId, out var proc) &&
+                ((!string.IsNullOrEmpty(proc.primaryTag) && tags.Contains(proc.primaryTag)) ||
+                 (proc.inputs ?? Array.Empty<TrainventoryWagonProcessInputData>()).Any(_in => _in != null && tags.Contains(_in.tag)));
+            if (matchesTag || matchesExempt || matchesRefrigeration || matchesProcess)
+            {
+                _lines.Add($"• {wagon.displayName}");
+            }
         }
     }
 
@@ -2443,13 +2457,7 @@ public static partial class Presentation
 
         bool isTrain = _scope == PuzzleSynergyScope.Train;
         var general = new List<PuzzleEffectDisplay>();
-        var synergies = new List<(bool isTarget, bool isPenalty, PuzzleTooltipEffectEntry entry)>();
         var tables = TableManager.Instance;
-        int preservation = PuzzleRefrigeration.SourceReductionPercent(_item, tables.PuzzleSynergy.freshness);
-        if (preservation > 0)
-        {
-            synergies.Add((false, false, PuzzleRefrigerationEffect(preservation)));
-        }
 
         var animals = tables.PuzzleSynergy.animals;
         if (_item.Tags.Contains(animals.animalTag))
@@ -2502,51 +2510,9 @@ public static partial class Presentation
             }
         }
 
-        // 인접 조합은 입력으로 등록된 품목 양쪽에 같은 규칙 설명을 보인다. 진행도는 객차에서 실제로
-        // 맺힌 쌍의 설명에만 붙이고, 결과 품목은 입력 목록에 없으므로 설명이 붙지 않는다.
-        foreach (var combination in tables.Combinations)
-        {
-            bool isInput = string.Equals(combination.sourcePieceId, _item.Id, StringComparison.Ordinal) ||
-                string.Equals(combination.partnerPieceId, _item.Id, StringComparison.Ordinal);
-            if (!isInput)
-            {
-                continue;
-            }
-
-            var product = tables.Piece(combination.resultPieceId);
-            long combinationHours = (long)combination.requiredHours;
-            PuzzleProgressDisplay? combinationProgress = null;
-            if (isTrain && _placement != null && _session != null
-                && _session.TryGetCombinationProgress(_placement, out var activeCombination,
-                    out long combinationElapsed) && ReferenceEquals(activeCombination, combination))
-            {
-                combinationProgress = new PuzzleProgressDisplay(combinationElapsed, combinationHours, false);
-            }
-
-            general.Add(new PuzzleEffectDisplay(PuzzleCombinationEffect(combination.description,
-                combinationHours, product.displayName), combinationProgress));
-        }
-
-
-        foreach (var rule in tables.SynergiesFor(_scope))
-        {
-            bool isPenalty = rule.multiplierPercent < 100;
-            if (PuzzlePieceEffects.IsSource(_item, rule))
-            {
-                synergies.Add((false, isPenalty, PuzzleTooltipSynergyEffect(rule.sourceDescription)));
-            }
-            if (PuzzlePieceEffects.IsTarget(_item, rule, animals.wasteTag))
-            {
-                synergies.Add((true, isPenalty, PuzzleTooltipSynergyEffect(rule.targetDescription)));
-            }
-        }
-
-        var orderedSynergies = synergies
-            .OrderBy(_entry => _entry.isTarget)
-            .ThenBy(_entry => _entry.isPenalty)
-            .Select(_entry => _entry.entry)
-            .ToList();
-        return (general.Select(_effect => PuzzleTooltipGeneralEffect(_effect)).ToList(), orderedSynergies);
+        // 물품 간 인접 시너지 규칙은 전부 제거했으므로 Synergies 목록은 항상 비운다.
+        return (general.Select(_effect => PuzzleTooltipGeneralEffect(_effect)).ToList(),
+            Array.Empty<PuzzleTooltipEffectEntry>());
     }
 
     internal static string PuzzleTooltipNoEffect()
@@ -3154,8 +3120,22 @@ public static partial class Presentation
 
     internal static string TrainWindowTitle(PuzzleInventory _wagon)
     {
-        return BasicData.Format("presentation.inventory.trainWindowTitle",
+        string title = BasicData.Format("presentation.inventory.trainWindowTitle",
             _wagon.WagonNumber, WagonName(_wagon), _wagon.OccupiedCells, _wagon.UsableCellCount);
+        int bonus = _wagon.LoadBonusPercent;
+        if (bonus >= 200)
+        {
+            return title + " · 만재 ×2";
+        }
+        if (bonus >= 150)
+        {
+            return title + " · 적재 75% ×1.5";
+        }
+        if (bonus >= 125)
+        {
+            return title + " · 적재 50% ×1.25";
+        }
+        return title;
     }
 
     // 객차 이름. 상품 이름, 보드 이름, 기본 이름 순으로 쓴다.

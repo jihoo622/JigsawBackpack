@@ -1331,10 +1331,8 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
 
     static PuzzleShelfLifePreservation CreatePreservation(PuzzleFreshnessData _freshness)
     {
-        return new PuzzleShelfLifePreservation(new IPuzzlePreservationEffect[]
-        {
-            new PuzzleAdjacentPreservation(_freshness)
-        });
+        // 물품 간 인접 냉장(소금 자루·냉장 프레임 인접 보존)은 제거하고 오직 냉장 화차(유물)만 보존 효과를 준다.
+        return new PuzzleShelfLifePreservation(Array.Empty<IPuzzlePreservationEffect>());
     }
 
     // 화차 하나의 번식 진행. 번식 효과(enablesBreeding)가 있는 화차 안에서 성체 2마리가 인접 조건 없이
