@@ -398,6 +398,9 @@ public static partial class TelemetryPayload
                 PuzzleActionKind.EnterTavern => "enter_tavern",
                 PuzzleActionKind.EnterWagonFacility => "enter_wagon_facility",
                 PuzzleActionKind.CancelQuest => "cancel_quest",
+                PuzzleActionKind.PayDebtBill => "pay_debt_bill",
+                PuzzleActionKind.RepayDebtPrincipal => "repay_debt_principal",
+                PuzzleActionKind.DeclareBankruptcy => "declare_bankruptcy",
                 _ => throw new ArgumentOutOfRangeException(nameof(_info))
             };
         }
