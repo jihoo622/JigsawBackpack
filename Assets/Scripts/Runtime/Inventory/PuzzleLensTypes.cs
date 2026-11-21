@@ -67,21 +67,25 @@ internal sealed class PuzzlePlacementRanking
 internal enum PuzzleLensLevel
 {
     Current,
+    // 지금 역과 간선 하나로 붙어 시세를 아는 역. 가 보지는 않았지만 견적을 계산할 수 있다(계획 6장).
+    Neighbor,
     Visited,
     Rumor,
     Unknown
 }
 
 // 렌즈 탭 순서. View의 탭 버튼 인덱스와 같다.
+// 5단계에서 현재 · 이웃 · 방문 세 갈래로 단순화했다. 소문은 수첩 소문 기록이 맡고, 렌즈에서는 목록의 한 줄 정보로만 남긴다.
 internal enum PuzzleLensTab
 {
     Current = 0,
-    Visited = 1,
-    Rumor = 2
+    Neighbor = 1,
+    Visited = 2
 }
 
-// 행선지 한 곳의 공개 정보. 수준별로 채우는 필드가 다르다(계획 §7).
+// 행선지 한 곳의 공개 정보. 수준별로 채우는 필드가 다르다(계획 §7·5단계 정보 공개).
 //   Visited: SellGrade·SellPercent·RegionPercent·Quote(현재 가치 기준 공식 견적)
+//   Neighbor: 이웃이라 시세를 알아 SellGrade·SellPercent·RegionPercent·Quote. 희귀 수요는 방문·소문으로만 안다.
 //   Rumor:   RumorMessage·RumorHoursAgo·RumorStale (견적·등급 수치 없음)
 //   Unknown: 운임·이동 턴만
 // Planned는 지도에서 경로를 계획한 목적지다(직결이 아니어도 포함). 공개 수준은 위 규칙을 그대로 따른다.

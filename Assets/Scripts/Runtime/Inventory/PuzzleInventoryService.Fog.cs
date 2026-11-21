@@ -2,33 +2,27 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-// 지도의 전장의 안개. 들른 역(정차·통과)과 그 역에 연결된 역만 지도에 보이고, 노선은 한쪽 끝을 들렀을 때만 보인다.
-// 핵심 도시(cities[].landmark)와 소문·의뢰로 알게 된 역은 위치(표식·이름)만 보이고 가는 길은 보이지 않는다.
-// 의뢰를 수락하면 목적지까지의 최단 경로 노선만 드러난다. 경유역은 드러나지 않는다. 경로 계획도 아는 노선만 쓴다.
+// 지도의 정보 공개(로그라이크 피벗 5단계·계획 6장·10장).
+// 전장의 안개는 정보 공개 규칙으로 대체됐다. 고지도 덮개·마스킹은 끄고(FogOfWarEnabled),
+// 지도 구조(역 위치·간선)·지역 색·뎁스는 처음부터 모두 공개한다. 숨기는 것은 역 타입·시세·희귀 수요·화차고 진열뿐이다.
+// 공개 기준은 4곳: 지금 역 / 지금 역의 이웃(간선 1) / 방문한 역 / 소문으로 들은 역.
+// 6단계(도착 소문)는 아래 Is*Known 조회에 소문 종류만 잇으면 그대로 공개가 확장된다.
 public sealed partial class PuzzleInventoryService
 {
-    // 기차로 들른 역. 정차하지 않고 통과한 역도 포함한다(교역 정보 공개 기준인 visitedCities와 별개).
-    readonly HashSet<string> exploredCities = new HashSet<string>(StringComparer.Ordinal);
-    // 의뢰로 위치를 알게 된 역. 소문으로 알게 된 역은 소문 기록에서 바로 판정한다.
-    readonly HashSet<string> locatedCities = new HashSet<string>(StringComparer.Ordinal);
-    // 의뢰로 드러난 노선(양방향, 역 ID 오름차순 쌍). 끝 역을 들르지 않아도 선로와 경로 계획에 쓴다.
-    readonly HashSet<(string First, string Second)> revealedRoutes = new HashSet<(string First, string Second)>();
-    // 기차로 실제로 달린 노선(양방향). 지도에서 이 노선만 제 색으로 그리고 주변 안개를 걷는다.
+    // 10장: 고지도 안개 덮개는 제거했다. 지도는 항상 전체 구조를 그리고, 안개 판정은 공개 규칙으로 바꾼다.
+    internal static bool FogOfWarEnabled => false;
+
+    // 기차로 실제로 달린 노선(양방향). 안개와 무관하게 "달려 본 길" 연출에만 쓴다.
     readonly HashSet<(string First, string Second)> traveledRoutes = new HashSet<(string First, string Second)>();
 
     void ResetFog()
     {
-        exploredCities.Clear();
-        locatedCities.Clear();
-        revealedRoutes.Clear();
         traveledRoutes.Clear();
-        exploredCities.Add(CurrentCityId);
     }
 
     // 노선을 달려 _cityId에 왔다.
     void ExploreCity(string _fromCityId, string _cityId)
     {
-        exploredCities.Add(_cityId);
         traveledRoutes.Add(RoutePair(_fromCityId, _cityId));
     }
 
@@ -37,70 +31,111 @@ public sealed partial class PuzzleInventoryService
         return traveledRoutes.Contains(RoutePair(_fromCityId, _toCityId));
     }
 
-    void LocateCity(string _cityId)
-    {
-        if (!string.IsNullOrEmpty(_cityId))
-        {
-            locatedCities.Add(_cityId);
-        }
-    }
-
     static (string First, string Second) RoutePair(string _a, string _b)
     {
         return string.CompareOrdinal(_a, _b) <= 0 ? (_a, _b) : (_b, _a);
     }
 
-    // 지금 역에서 목적지까지 최단 경로의 노선을 드러낸다. 목적지는 위치만 드러나고 경유역은 숨긴 채 둔다.
+    // 의뢰로 위치·노선을 드러내던 경로(옛 전장의 안개). 안개를 없앤 지금은 드러낼 것이 없어 흘리기만 한다(계획 6장).
     void RevealRouteTo(string _targetCityId)
     {
-        LocateCity(_targetCityId);
-        var path = PuzzleRoutePlanner.FindFastestPath(tables, CurrentCityId, _targetCityId);
-        if (path == null)
-        {
-            return;
-        }
-        for (int i = 0; i < path.Count - 1; i++)
-        {
-            revealedRoutes.Add(RoutePair(path[i], path[i + 1]));
-        }
     }
 
+    // 안개 제거(5단계): 모르는 역이 없다. 런에 있는 역은 모두 지도에 보인다.
     internal bool IsCityExplored(string _cityId)
     {
-        return exploredCities.Contains(_cityId);
+        return tables == null || tables.HasCity(_cityId);
     }
 
-    // 한쪽 끝을 들른 노선과 의뢰로 드러난 노선만 안다.
+    // 안개 제거(5단계): 런 생성 간선은 처음부터 모두 보인다.
     internal bool IsRouteKnown(string _fromCityId, string _toCityId)
     {
-        return tables.HasRoute(_fromCityId, _toCityId) &&
-            (exploredCities.Contains(_fromCityId) || exploredCities.Contains(_toCityId) ||
-             revealedRoutes.Contains(RoutePair(_fromCityId, _toCityId)));
+        return tables != null && tables.HasRoute(_fromCityId, _toCityId);
     }
 
     internal PuzzleMapVisibility CityVisibility(string _cityId)
     {
-        if (string.IsNullOrEmpty(_cityId) || !tables.HasCity(_cityId))
+        return tables != null && tables.HasCity(_cityId) ? PuzzleMapVisibility.Known : PuzzleMapVisibility.Hidden;
+    }
+
+    // 지금 역과 간선 하나로 이어진 역(6장 공개 규칙의 "지금 역의 이웃").
+    internal bool IsCityNeighbor(string _cityId)
+    {
+        return tables != null && !string.IsNullOrEmpty(_cityId) &&
+            !string.Equals(_cityId, CurrentCityId, StringComparison.Ordinal) &&
+            tables.RoutesFrom(CurrentCityId).Any(_route => string.Equals(_route.toCityId, _cityId, StringComparison.Ordinal));
+    }
+
+    // 6장 표: 역 타입은 방문한 역, 지금 역의 이웃, 소문으로 들은 역에서만 안다.
+    // 소문 중 시설을 밝혀 주는 것은 작업장(도축장·정제소)과 화차고 소문이다. 6단계에서 역 타입 소문이 추가되면 그 종류를 더한다.
+    internal bool IsStationTypeKnown(string _cityId)
+    {
+        return IsCityVisitedOrCurrent(_cityId) || IsCityNeighbor(_cityId) ||
+            HasRumorOfKinds(_cityId, PuzzleRumorKind.Action, PuzzleRumorKind.Wagon);
+    }
+
+    // 6장 표: 시세(태그별 배율)는 방문한 역, 지금 역의 이웃, 소문으로 들은 태그 하나에서만 안다.
+    internal bool IsPriceKnown(string _cityId, string _tag)
+    {
+        return IsCityVisitedOrCurrent(_cityId) || IsCityNeighbor(_cityId) ||
+            tavernRumors.Any(_rumor => string.Equals(_rumor.TargetCityId, _cityId, StringComparison.Ordinal) &&
+                _rumor.Tag.Length > 0 && string.Equals(_rumor.Tag, _tag, StringComparison.Ordinal));
+    }
+
+    // 역의 시세가 하나라도 공개됐는지. 툴팁·렌즈의 역 단위 공개 판정(태그별 상세 판정은 IsPriceKnown).
+    internal bool AreCityPricesKnown(string _cityId)
+    {
+        if (IsCityVisitedOrCurrent(_cityId) || IsCityNeighbor(_cityId))
         {
-            return PuzzleMapVisibility.Hidden;
+            return true;
         }
-        if (exploredCities.Contains(_cityId) ||
-            tables.RoutesFrom(_cityId).Any(_route => exploredCities.Contains(_route.toCityId)))
+        return CityTagIdsOf(_cityId).Any(_tag => IsPriceKnown(_cityId, _tag));
+    }
+
+    // 6장 표: 희귀 수요는 방문한 역, 소문으로 들은 역에서만 안다(이웃만으로는 알 수 없다).
+    internal bool IsRareDemandKnown(string _cityId)
+    {
+        return IsCityVisitedOrCurrent(_cityId) || HasRumorOfKinds(_cityId, PuzzleRumorKind.RareDemand);
+    }
+
+    // 6장 표: 화차고 진열은 방문한 화차고, 소문으로 들은 화차고에서만 안다.
+    internal bool IsWagonShopKnown(string _cityId)
+    {
+        return IsCityVisitedOrCurrent(_cityId) || HasRumorOfKinds(_cityId, PuzzleRumorKind.Wagon);
+    }
+
+    // 지금 역 또는 방문한 역인지. 공개 판정의 "방문한 역" 조건(현재 역은 항상 포함).
+    bool IsCityVisitedOrCurrent(string _cityId)
+    {
+        return !string.IsNullOrEmpty(_cityId) &&
+            (string.Equals(_cityId, CurrentCityId, StringComparison.Ordinal) || HasVisitedCity(_cityId));
+    }
+
+    bool HasRumorOfKinds(string _cityId, params PuzzleRumorKind[] _kinds)
+    {
+        return tavernRumors.Any(_rumor => string.Equals(_rumor.TargetCityId, _cityId, StringComparison.Ordinal) &&
+            _kinds.Contains(_rumor.Kind));
+    }
+
+    // 그 역 태그 규칙에 등장하는 태그 목록. 시세 공개 판정을 태그별로 묻기 위한 원본 목록이다.
+    IEnumerable<string> CityTagIdsOf(string _cityId)
+    {
+        if (tables == null || !tables.HasCity(_cityId))
         {
-            return PuzzleMapVisibility.Known;
+            return Array.Empty<string>();
         }
-        return locatedCities.Contains(_cityId) || HasRumorForCity(_cityId) || tables.CityPrice(_cityId).landmark
-            ? PuzzleMapVisibility.Located
-            : PuzzleMapVisibility.Hidden;
+        return (tables.CityPrice(_cityId).tagPrices ?? Array.Empty<PuzzleCityTagPriceData>())
+            .Where(_rule => _rule != null && !string.IsNullOrEmpty(_rule.tag))
+            .Select(_rule => _rule.tag);
     }
 }
 
 internal enum PuzzleMapVisibility
 {
-    // 지도에 보이지 않는다.
+    // 지도에 보이지 않는다. 안개 제거(5단계) 이후에는 런에 없는 역.id만 해당한다.
     Hidden,
-    // 위치(표식·이름)만 안다. 연결 노선은 보이지 않는다.
+    // 위치(표식·이름)만 안다. 연결 노선은 보이지 않는다. 안개 제거 이후에는 쓰지 않는다.
     Located,
-    // 들렀거나 들른 역과 이어져 있어 위치와 연결을 안다.
+    // 지도 구조가 공개돼 위치와 연결을 모두 안다(5단계부터 모든 역이 해당).
     Known
 }

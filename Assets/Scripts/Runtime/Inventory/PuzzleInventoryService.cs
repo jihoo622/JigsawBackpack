@@ -27,6 +27,9 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
 
     // 런 생성 결과(피벗 4단계). 같은 RunSeed면 같은 지도·역 타입·가격 보정·화차 진열이 나온다(재현·검증용).
     public int RunSeed { get; private set; }
+    // 역 id → 육각 축 좌표(q, r). 5단계 육각 지도가 역 자리와 직선 간선을 배치하는 근거다(계획 6장).
+    internal IReadOnlyDictionary<string, UnityEngine.Vector2Int> RunHexCells { get; private set; } =
+        new Dictionary<string, UnityEngine.Vector2Int>(StringComparer.Ordinal);
     // 역 id → 역 타입 id(런 동안 고정). 5단계 지도 UI의 역 타입 표식이 읽는다.
     internal IReadOnlyDictionary<string, string> RunStationTypeOf { get; private set; } =
         new Dictionary<string, string>(StringComparer.Ordinal);
@@ -614,6 +617,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
         TableManager.ActivateRunTables(runTables);
 
         RunSeed = seed;
+        RunHexCells = generation.HexCells;
         RunStationTypeOf = generation.StationTypeOf;
         RunDepths = generation.Depths;
         RunTagPriceOffsets = generation.PriceOffsets;

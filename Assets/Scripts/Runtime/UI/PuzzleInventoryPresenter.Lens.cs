@@ -283,11 +283,12 @@ public sealed partial class PuzzleInventoryPresenter
         {
             return JoinLensLines(lensTrade, JoinLensLines(lensSpotText, lensRankingText));
         }
-        if (lensTab == PuzzleLensTab.Rumor)
-        {
-            return Presentation.RouteLensRumors(session.LensRumors(lensDefinition), session.ElapsedTime);
-        }
-        return Presentation.RouteLensDestinations(session.LensVisitedDestinations(lensDefinition, lensValue, lensItemOnTrain), lensTab);
+        // 이웃 탭은 지금 역에서 간선 하나로 닿는 역, 방문 탭은 가 본 역을 보여 준다(5단계 렌즈 단순화).
+        return Presentation.RouteLensDestinations(
+            lensTab == PuzzleLensTab.Neighbor
+                ? session.LensDestinations(lensDefinition, lensValue, lensItemOnTrain)
+                : session.LensVisitedDestinations(lensDefinition, lensValue, lensItemOnTrain),
+            lensTab);
     }
 
     void OnLensRumorRecorded(GameEvents.TavernRumorInfo _info)
@@ -308,7 +309,8 @@ public sealed partial class PuzzleInventoryPresenter
 
     void RefreshLensRumors()
     {
-        if (lensTab != PuzzleLensTab.Rumor || lensDefinition == null || !RouteLens || !RouteLens.IsShowing)
+        // 소문은 이웃·방문 목록의 한 줄에 섞여 나온다. 지금은 현재 탭이 아니면 목록을 다시 그린다.
+        if (lensTab == PuzzleLensTab.Current || lensDefinition == null || !RouteLens || !RouteLens.IsShowing)
         {
             return;
         }

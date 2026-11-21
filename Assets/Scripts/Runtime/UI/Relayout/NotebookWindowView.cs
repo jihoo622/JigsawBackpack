@@ -375,6 +375,7 @@ public sealed class NotebookWindowView : MonoBehaviour
         for (int i = 0; i < destinations.Count; i++)
         {
             var dest = destinations[i];
+            // 안개를 없앤 지금은 지도에 있는 역은 모두 안다. 운임조차 없는 후보는 표식을 달지 않는다.
             if (dest.Level == PuzzleLensLevel.Unknown)
             {
                 continue;
@@ -391,13 +392,15 @@ public sealed class NotebookWindowView : MonoBehaviour
                 continue;
             }
 
-            string text = dest.Level == PuzzleLensLevel.Visited
+            // 견적이 계산된 역(방문·이웃)은 금액을, 그 외는 소문 문구를 표식에 쓴다.
+            bool quoted = dest.Level == PuzzleLensLevel.Visited || dest.Level == PuzzleLensLevel.Neighbor;
+            string text = quoted
                 ? Presentation.NotebookMapPinVisited(dest.SellPercent ?? 100, dest.Quote, dest.Fare)
                 : Presentation.NotebookMapPinRumor(dest.RumorMessage, dest.Fare);
 
             var pin = pinPool[pinIdx++];
             Color bgCol = pal ? pal.Panel : new Color(0.06f, 0.09f, 0.14f, 0.96f);
-            Color borderCol = dest.Level == PuzzleLensLevel.Visited
+            Color borderCol = quoted
                 ? (pal ? pal.GoldAccent : Color.yellow)
                 : (pal ? pal.BorderBright : Color.cyan);
             Color textCol = pal ? pal.Text : Color.white;

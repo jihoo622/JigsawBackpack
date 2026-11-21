@@ -1162,8 +1162,8 @@ public static partial class Presentation
     {
         return _tab switch
         {
+            PuzzleLensTab.Neighbor => BasicData.Text("presentation.inventory.routeLensTabNeighbor"),
             PuzzleLensTab.Visited => BasicData.Text("presentation.inventory.routeLensTabVisited"),
-            PuzzleLensTab.Rumor => BasicData.Text("presentation.inventory.routeLensTabRumor"),
             _ => BasicData.Text("presentation.inventory.routeLensTabCurrent"),
         };
     }
@@ -1239,31 +1239,7 @@ public static partial class Presentation
         return mark + " " + RouteLensSignedAmount(_delta);
     }
 
-    internal static string RouteLensRumors(IReadOnlyList<PuzzleInventoryService.TavernRumor> _rumors, long _elapsedHours)
-    {
-        if (_rumors.Count == 0)
-        {
-            return BasicData.Text("presentation.inventory.routeLensNoRumor");
-        }
-        var lines = new List<string>();
-        foreach (var rumor in _rumors)
-        {
-            long hoursAgo = _elapsedHours - rumor.RecordedHours;
-            var parts = new List<string>
-            {
-                TavernRumorMessage(rumor),
-                BasicData.Format("presentation.inventory.routeLensRumorHours", hoursAgo)
-            };
-            if (hoursAgo >= TableManager.Instance.PuzzleRumor.refreshHours)
-            {
-                parts.Add(BasicData.Text("presentation.inventory.routeLensRumorStale"));
-            }
-            lines.Add(BasicData.Format("presentation.rumorLog.entry", GameTimestamp(rumor.RecordedHours),
-                CityLink(rumor.SourceCityId), string.Join(" · ", parts)));
-        }
-        return string.Join(BasicData.Text("presentation.rumorLog.separator"), lines);
-    }
-
+    // 행선지 목록을 한 줄씩 그린다. 소문 도시간 별도 탭은 5단계에서 없앴고, 소문 문구는 각 행의 공개 정보로 섞여 들어간다.
     // 현재 탭 목록은 비운다. 현재 도시 견적은 TradeStatus가 맡는다.
     internal static string RouteLensDestinations(IReadOnlyList<PuzzleLensDestination> _list, PuzzleLensTab _tab)
     {
@@ -1272,31 +1248,31 @@ public static partial class Presentation
             return string.Empty;
         }
 
-        var level = _tab == PuzzleLensTab.Visited ? PuzzleLensLevel.Visited : PuzzleLensLevel.Rumor;
+        // 받은 목록을 그대로 그린다. 이웃 탭은 지금 역에 붙은 역, 방문 탭은 가 본 역을 이미 골라 보내 준다.
         var lines = new List<string>();
         if (_list != null)
         {
             foreach (var destination in _list)
             {
-                if (destination.Level != level)
+                lines.Add(destination.Level switch
                 {
-                    continue;
-                }
-                lines.Add(level == PuzzleLensLevel.Visited
-                    ? RouteLensVisitedLine(destination)
-                    : RouteLensRumorLine(destination));
+                    PuzzleLensLevel.Visited or PuzzleLensLevel.Neighbor => RouteLensVisitedLine(destination),
+                    PuzzleLensLevel.Rumor => RouteLensRumorLine(destination),
+                    _ => RouteLensUnknownLine(destination)
+                });
             }
         }
 
         if (lines.Count == 0)
         {
-            return BasicData.Text(level == PuzzleLensLevel.Visited
-                ? "presentation.inventory.routeLensNoVisited"
-                : "presentation.inventory.routeLensNoRumor");
+            return BasicData.Text(_tab == PuzzleLensTab.Neighbor
+                ? "presentation.inventory.routeLensNoNeighbor"
+                : "presentation.inventory.routeLensNoVisited");
         }
         return string.Join("\n", lines);
     }
 
+    // 시세를 아는 역의 행. 견적·등급에 더해 소문을 들었다면 그 문구도 한 줄에 잇는다.
     static string RouteLensVisitedLine(PuzzleLensDestination _destination)
     {
         var parts = CreateRouteDestinationParts(_destination);
@@ -1312,6 +1288,18 @@ public static partial class Presentation
         {
             parts.Add(BasicData.Format("presentation.inventory.routeLensVisitedQuote", quote));
         }
+        if (!string.IsNullOrEmpty(_destination.RumorMessage))
+        {
+            parts.Add(_destination.RumorMessage);
+        }
+        AppendRouteCommonParts(parts, _destination);
+        return string.Join(" · ", parts);
+    }
+
+    // 아무 정보 없는 역의 행. 운임과 걸리는 시간만 안다.
+    static string RouteLensUnknownLine(PuzzleLensDestination _destination)
+    {
+        var parts = CreateRouteDestinationParts(_destination);
         AppendRouteCommonParts(parts, _destination);
         return string.Join(" · ", parts);
     }
@@ -1377,8 +1365,8 @@ public static partial class Presentation
     {
         return _tab switch
         {
+            PuzzleLensTab.Neighbor => BasicData.Text("presentation.inventory.routeLensFootnoteNeighbor"),
             PuzzleLensTab.Visited => BasicData.Text("presentation.inventory.routeLensFootnoteVisited"),
-            PuzzleLensTab.Rumor => BasicData.Text("presentation.inventory.routeLensFootnoteRumor"),
             _ => BasicData.Text("presentation.inventory.routeLensFootnoteCurrent"),
         };
     }
@@ -1856,6 +1844,78 @@ public static partial class Presentation
     internal static string PuzzleCityTitle(PuzzleCityData _city, PuzzleRegionData _region)
     {
         return BasicData.Format("presentation.trade.cityTitle", CityLink(_city.id), RegionLink(_region));
+    }
+
+    // ------------------------------------------------------------ Run Hex Map -------
+
+    // 런 시드를 화면에 쓰는 모양. 같은 시드를 넣으면 같은 지도·역 타입·시세·진열이 재현된다(계획 5장).
+    public static string RunSeedLabel(int _seed)
+    {
+        return $"SEED {_seed}";
+    }
+
+    // 시작 역에서 몇 칸 떨어져 있는지(뎁스). 안개를 없앤 대신 처음부터 다 보이는 정보다(계획 6장).
+    public static string RunDepthLabel(int _depth)
+    {
+        return $"D{_depth}";
+    }
+
+    // 육각 지도의 역 타입 표식(계획 6장). 시설을 알지 못하는 역은 ?, 시설 없는 일반역은 표식을 비운다.
+    public static string RunStationTypeMarker(PuzzleInventoryService _session, string _cityId, out Color _color)
+    {
+        if (!_session.IsStationTypeKnown(_cityId))
+        {
+            // 모르는 역은 글자만 흐리게 해 Difference를 둔다.
+            _color = PuzzleMapUnknownStation;
+            return StationTypeUnknownMarker;
+        }
+        var row = _session.StationTypeRowOf(_cityId);
+        if (row == null || string.IsNullOrEmpty(row.markerText))
+        {
+            _color = PuzzleHeading;
+            return string.Empty;
+        }
+        _color = new Color(row.markerR < 0f ? 0.8f : row.markerR, row.markerG < 0f ? 0.8f : row.markerG,
+            row.markerB < 0f ? 0.8f : row.markerB, row.markerA);
+        return row.markerText;
+    }
+
+    // 역 타입을 모르는 대신 붙이는 표식. 툴팁과 지도 노드가 같은 글자를 쓴다.
+    public const string StationTypeUnknownMarker = "?";
+
+    // 모르는 역 타입 표식의 색. 지도 글자색보다 흐려서 "아직 모름"이 느껴진다.
+    static Color PuzzleMapUnknownStation
+    {
+        get
+        {
+            Color color = PuzzleHeading;
+            color.a = 0.6f;
+            return color;
+        }
+    }
+
+    // 6장 정보 공개: 아는 태그만 실어 낸 시세표. 시세를 전혀 모르는 역은 빈 데이터(표시 없음)를 준다.
+    // 태그별 시세는 방문·이웃·그 태그의 소문으로 알고, 희귀 수요는 방문·소문으로만 안다.
+    // 역 전체 구매·판매 배율은 시세가 하나라도 알려진 역의 안내 라인이라 함께 보인다.
+    internal static PuzzleCityTradePreferencesData GetKnownCityTradePreferences(PuzzleCityData _city,
+        PuzzleInventoryService _session)
+    {
+        if (_city == null || !_session.AreCityPricesKnown(_city.id))
+        {
+            return default;
+        }
+        var buckets = ClassifyTagRulesBySellGrade(_city);
+        bool rareKnown = _session.IsRareDemandKnown(_city.id);
+        bool hasWaste = string.Equals(_city.regionId, "region.farm", StringComparison.Ordinal);
+        IReadOnlyList<string> wasteTags = hasWaste ? new[] { "Waste" } : Array.Empty<string>();
+        return new PuzzleCityTradePreferencesData(
+            PrioritizeTags(buckets.common.Where(_tag => _session.IsPriceKnown(_city.id, _tag)).ToList()),
+            PrioritizeTags(buckets.expensive.Where(_tag => _session.IsPriceKnown(_city.id, _tag)).ToList()),
+            rareKnown ? PrioritizeTags(buckets.rare) : Array.Empty<string>(),
+            wasteTags,
+            hasWaste,
+            _city.buyPercentOfBaseValue,
+            _city.sellPercentOfFinalValue);
     }
 
     public static Color PuzzleItemIcon(float _alpha)

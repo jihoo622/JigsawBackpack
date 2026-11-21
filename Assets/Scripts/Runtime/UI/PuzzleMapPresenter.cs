@@ -65,15 +65,15 @@ public sealed class PuzzleMapPresenter : MonoBehaviour
     {
         session = SceneServices.For<PuzzleInventoryService>(gameObject.scene);
         session.Initialize();
+        // 런 생성 육각 지도를 먼저 깔아야 새 역 노드에도 클릭·호버를 연결할 수 있다(계획 5단계).
+        if (view.BuildRunMap(session))
+        {
+            BindNodes(true);
+        }
         closeButton.onClick.AddListener(CloseMap);
         // 지도 열기/닫기 토글은 고정 UI의 지도 버튼(GameEvents.MapToggleRequested)이 요청한다.
         GameEvents.MapToggleRequested += OnMapToggleRequested;
-        foreach (var node in view.Nodes)
-        {
-            node.Hovered += ShowCity;
-            node.Exited += OnNodeExited;
-            node.Clicked += OnNodeClicked;
-        }
+        BindNodes(true);
         GameEvents.CityArrived += OnCityArrived;
         GameEvents.TavernRumorRecorded += OnRumorRecorded;
         GameEvents.QuestChanged += OnQuestChanged;
@@ -106,12 +106,7 @@ public sealed class PuzzleMapPresenter : MonoBehaviour
     {
         closeButton.onClick.RemoveListener(CloseMap);
         GameEvents.MapToggleRequested -= OnMapToggleRequested;
-        foreach (var node in view.Nodes)
-        {
-            node.Hovered -= ShowCity;
-            node.Exited -= OnNodeExited;
-            node.Clicked -= OnNodeClicked;
-        }
+        BindNodes(false);
         GameEvents.CityArrived -= OnCityArrived;
         GameEvents.TavernRumorRecorded -= OnRumorRecorded;
         GameEvents.QuestChanged -= OnQuestChanged;
@@ -141,6 +136,34 @@ public sealed class PuzzleMapPresenter : MonoBehaviour
         UpdateTravelAnimatingState();
         hoveredCityId = null;
         view.Close();
+    }
+
+    // 역 노드에 클릭·호버를 잇거나 끈다. 런 육각 지도는 판이 바뀔 때마다 노드를 새로 만들므로 다시 불러야 한다.
+    void BindNodes(bool _bind)
+    {
+        foreach (var node in view.Nodes)
+        {
+            if (!node)
+            {
+                continue;
+            }
+            if (_bind)
+            {
+                // 이미 연결된 노드를 다시 만나도 중복 구독하지 않는다.
+                node.Hovered -= ShowCity;
+                node.Exited -= OnNodeExited;
+                node.Clicked -= OnNodeClicked;
+                node.Hovered += ShowCity;
+                node.Exited += OnNodeExited;
+                node.Clicked += OnNodeClicked;
+            }
+            else
+            {
+                node.Hovered -= ShowCity;
+                node.Exited -= OnNodeExited;
+                node.Clicked -= OnNodeClicked;
+            }
+        }
     }
 
     internal void OpenFromNotebook() => OpenMap();
@@ -451,13 +474,19 @@ public sealed class PuzzleMapPresenter : MonoBehaviour
     void Refresh()
     {
         view.ShowGuide(Presentation.PuzzleMapGuide(session.ElapsedTime));
+        // 런 생성 육각 지도(계획 5단계). 새 판이면 노드·간선을 다시 그리고 시드를 화면에 보인다.
+        if (view.BuildRunMap(session))
+        {
+            BindNodes(true);
+        }
+        view.ShowRunSeed(session.RunSeed);
         string targetCityId = TableManager.Instance.Puzzle.planningTargetCityId;
         PuzzleMapNodeView currentNode = null;
         string currentCityId = session.CurrentCityId;
         foreach (var node in view.Nodes)
         {
             string cityId = node.CityId;
-            // 전장의 안개: 모르는 역은 숨긴다. 위치만 아는 역(소문·의뢰)은 미방문 역처럼 보인다.
+            // 안개를 없앤 지금은 런 생성에 있는 역이 모두 지도에 나오는다(계획 10장).
             var visibility = session.CityVisibility(cityId);
             node.gameObject.SetActive(visibility != PuzzleMapVisibility.Hidden);
             if (visibility == PuzzleMapVisibility.Hidden)
@@ -481,6 +510,8 @@ public sealed class PuzzleMapPresenter : MonoBehaviour
                 }
             }
 
+            node.ShowRunInfo(Presentation.RunStationTypeMarker(session, cityId, out Color typeColor), typeColor,
+                Presentation.RunDepthLabel(session.CityDepthOf(cityId)));
             node.Show(TableManager.Instance.CityPrice(cityId),
                 session.HasVisitedCity(cityId),
                 isCurrent,

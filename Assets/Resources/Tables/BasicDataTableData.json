@@ -702,6 +702,11 @@
           "arguments": 0
         },
         {
+          "id": "routeLensTabNeighbor",
+          "value": "이웃 역",
+          "arguments": 0
+        },
+        {
           "id": "routeLensTabRumor",
           "value": "소문 도시",
           "arguments": 0
@@ -832,6 +837,11 @@
           "arguments": 0
         },
         {
+          "id": "routeLensNoNeighbor",
+          "value": "바로 닿는 역이 없습니다",
+          "arguments": 0
+        },
+        {
           "id": "routeLensNoRumor",
           "value": "이 화물에 대한 소문이 없습니다",
           "arguments": 0
@@ -844,6 +854,11 @@
         {
           "id": "routeLensFootnoteVisited",
           "value": "방문한 역의 공개 등급으로 계산 · 도착 때 가치는 신선도·정산으로 달라질 수 있음",
+          "arguments": 0
+        },
+        {
+          "id": "routeLensFootnoteNeighbor",
+          "value": "간선 하나로 닿는 역 · 가 보지 않아도 세부 시세는 공개 · 견적은 현재 가치 기준",
           "arguments": 0
         },
         {

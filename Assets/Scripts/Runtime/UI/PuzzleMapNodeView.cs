@@ -19,6 +19,10 @@ public sealed class PuzzleMapNodeView : MonoBehaviour, IPointerEnterHandler, IPo
     [Header("Badges")]
     [SerializeField] TMPro.TextMeshProUGUI rumorBadge;
     [SerializeField] TMPro.TextMeshProUGUI questBadge;
+    // 런 육각 지도의 역 타입 표식(차·육·제, 미공개는 ?). 고정 프리팹에는 없고 런 노드만 만든다(계획 6장).
+    [SerializeField] TMPro.TextMeshProUGUI stationTypeBadge;
+    // 시작 역에서 몇 칸인지(뎁스). 안개를 없앤 대신 처음부터 공개하는 정보다(계획 6장).
+    [SerializeField] TMPro.TextMeshProUGUI depthBadge;
 
     bool isCurrent;
     bool isTarget;
@@ -26,6 +30,11 @@ public sealed class PuzzleMapNodeView : MonoBehaviour, IPointerEnterHandler, IPo
     bool isQuestTarget;
     bool hasRumor;
     bool isConnected;
+    // 런 육각 지도 노드면 참. 정사각 표식과 역 타입·뎁스 표식을 쓴다.
+    bool runStyle;
+    // 역 타입 표식과 뎁스 표식 문자. Show()가 이름 배치 전에 받아 두었다가 표식 줄에 섞는다.
+    string stationTypeText;
+    string depthText;
     bool layoutPrepared;
     Vector2 preferredLabelDirection;
     float nameOffsetY, badgeOffsetY;
@@ -202,6 +211,8 @@ public sealed class PuzzleMapNodeView : MonoBehaviour, IPointerEnterHandler, IPo
         labelConnector.gameObject.SetActive(false);
         if (rumorBadge) rumorBadge.gameObject.SetActive(false);
         if (questBadge) questBadge.gameObject.SetActive(false);
+        if (stationTypeBadge) stationTypeBadge.gameObject.SetActive(false);
+        if (depthBadge) depthBadge.gameObject.SetActive(false);
     }
 
     internal void PlaceLabel(Rect _footprint, Vector2 _start, Vector2 _end, RectTransform _viewport, Vector2 _direction, float _connectorThickness)
@@ -230,6 +241,8 @@ public sealed class PuzzleMapNodeView : MonoBehaviour, IPointerEnterHandler, IPo
         if (IsEmphasized && currentBadge) activeBadges.Add(currentBadge);
         if (hasRumor && rumorBadge) activeBadges.Add(rumorBadge);
         if (isQuestTarget && questBadge) activeBadges.Add(questBadge);
+        if (runStyle && stationTypeBadge && !string.IsNullOrEmpty(stationTypeText)) activeBadges.Add(stationTypeBadge);
+        if (runStyle && depthBadge && !string.IsNullOrEmpty(depthText)) activeBadges.Add(depthBadge);
 
         float totalW = 0f;
         for (int i = 0; i < activeBadges.Count; i++)
@@ -249,6 +262,8 @@ public sealed class PuzzleMapNodeView : MonoBehaviour, IPointerEnterHandler, IPo
         if (!IsEmphasized && currentBadge) currentBadge.gameObject.SetActive(false);
         if (!hasRumor && rumorBadge) rumorBadge.gameObject.SetActive(false);
         if (!isQuestTarget && questBadge) questBadge.gameObject.SetActive(false);
+        if (stationTypeBadge && !(runStyle && !string.IsNullOrEmpty(stationTypeText))) stationTypeBadge.gameObject.SetActive(false);
+        if (depthBadge && !(runStyle && !string.IsNullOrEmpty(depthText))) depthBadge.gameObject.SetActive(false);
     }
 
     internal void Show(PuzzleCityData _city, bool _visited, bool _current, bool _connected, bool _canAfford, bool _planningTarget, bool _hasRumor,
@@ -312,6 +327,72 @@ public sealed class PuzzleMapNodeView : MonoBehaviour, IPointerEnterHandler, IPo
             isQuestTarget ? Presentation.QuestMapMarker :
             Presentation.PuzzleMapLineColor(_city.regionId);
         marker.color = Presentation.PuzzleMapNodeMarkerColor(_current, _visited, _connected, _canAfford);
+    }
+
+    // 런 육각 지도용 노드 배정(계획 6장). 프리팹 역 노드를 복제해 다른 역.id를 입히고
+    // 원형 역 아이콘 대신 정사각 표식으로 바꾼다. 지역 색은 stationRing, 상태 색은 marker가 그대로 담당한다.
+    internal void RebindRunCity(string _cityId, Vector2 _anchoredPosition)
+    {
+        cityId = _cityId;
+        runStyle = true;
+        layoutPrepared = false;   // 라벨 배치 방향은 복제 원본 값이라 새로 계산한다
+        var rect = (RectTransform)transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = _anchoredPosition;
+        name = "HexStation_" + _cityId;
+        if (marker) marker.sprite = null;             // 정사각 표식
+        if (stationRing) stationRing.sprite = null;   // 지역 색을 입히는 정사각 테두리
+        if (marker) marker.rectTransform.sizeDelta = Vector2.one * 16f;
+        if (stationRing) stationRing.rectTransform.sizeDelta = Vector2.one * 30f;
+        // 옛 지도의 역 건물 그림은 육각 지도와 맞지 않는다.
+        var face = transform.Find("StationFace");
+        if (face && face.TryGetComponent<Image>(out var faceImage))
+        {
+            faceImage.enabled = false;
+        }
+        EnsureRunBadges();
+    }
+
+    // 역 이름 아래 붙는 역 타입·뎁스 표식을 만든다. 소문 표식을 복제해 글꼴과 크기를 맞춘다.
+    void EnsureRunBadges()
+    {
+        if (stationTypeBadge && depthBadge || !rumorBadge)
+        {
+            return;
+        }
+        if (!stationTypeBadge)
+        {
+            var typeObject = Instantiate(rumorBadge.gameObject, transform);
+            typeObject.name = "StationTypeBadge";
+            stationTypeBadge = typeObject.GetComponent<TMPro.TextMeshProUGUI>();
+            // 소문 표식을 복제해 글꼴을 맞추고, 글자 하나 폭으로 좁힌다.
+            stationTypeBadge.rectTransform.sizeDelta = new Vector2(30f, rumorBadge.rectTransform.sizeDelta.y);
+        }
+        if (!depthBadge)
+        {
+            var depthObject = Instantiate(rumorBadge.gameObject, transform);
+            depthObject.name = "DepthBadge";
+            depthBadge = depthObject.GetComponent<TMPro.TextMeshProUGUI>();
+            depthBadge.rectTransform.sizeDelta = new Vector2(38f, rumorBadge.rectTransform.sizeDelta.y);
+            depthBadge.color = Presentation.PuzzleHeading;
+        }
+    }
+
+    // 역 타입 표식(미공개는 ?)과 뎁스 표식을 갈아쓴다. 표식 줄 배치는 PlaceLabel이 정리한다.
+    internal void ShowRunInfo(string _stationTypeText, Color _stationTypeColor, string _depthText)
+    {
+        runStyle = true;
+        stationTypeText = _stationTypeText;
+        depthText = _depthText;
+        if (stationTypeBadge)
+        {
+            stationTypeBadge.text = _stationTypeText ?? string.Empty;
+            stationTypeBadge.color = _stationTypeColor;
+        }
+        if (depthBadge)
+        {
+            depthBadge.text = _depthText ?? string.Empty;
+        }
     }
 
     public void OnPointerEnter(PointerEventData _eventData)

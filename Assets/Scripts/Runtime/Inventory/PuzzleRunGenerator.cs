@@ -24,6 +24,8 @@ public static class PuzzleRunGenerator
         public PuzzleCityData[] Cities;
         public PuzzleRouteData[] Routes;
         public PuzzleRegionData[] Regions;
+        // 역 id → 육각 축 좌표(q, r). 5단계 육각 지도가 역 자리와 간선을 그리는 근거다(6장).
+        public IReadOnlyDictionary<string, UnityEngine.Vector2Int> HexCells;
         // 역 id → 역 타입 id. 런 동안 고정이다(6장).
         public IReadOnlyDictionary<string, string> StationTypeOf;
         // 역 id → 시작 역에서의 최단 간선 수. 생성 직후 한 번 계산해 고정한다(D24).
@@ -142,6 +144,10 @@ public static class PuzzleRunGenerator
             Routes = routes,
             Regions = regions,
             StationTypeOf = stationTypeOf,
+            HexCells = cellOf.ToDictionary(
+                _pair => _pair.Key,
+                _pair => new Vector2Int(_pair.Value.Q, _pair.Value.R),
+                StringComparer.Ordinal),
             Depths = depths.ToDictionary(
                 _pair => cityOf[_pair.Key],
                 _pair => _pair.Value,
@@ -713,10 +719,11 @@ public static class PuzzleRunGenerator
             .ToArray();
     }
 
-    // 육각 축 좌표를 그리기용 픽셀 좌표로 바꾼다. 옛 지도는 노선 선을 프리팹으로 그리므로 값은 검증용 자리 표시다.
+    // 육각 축 좌표를 픽셀 좌표로 바꾼다. 노선 표의 points(선분 끝점) 자리 표시값으로, 쓰임은 없지만 옛 지도 도구와 같은 자리를 가리킨다.
+    // 뾰족위(pointy-top) 규칙은 지도 UI(PuzzleMapView.HexPixel)와 같은 방향이다.
     static (int X, int Y) HexPixel((int Q, int R) _cell)
     {
-        return (100 * _cell.Q + 50 * _cell.R, -87 * _cell.R);
+        return (100 * _cell.Q + 50 * _cell.R, 87 * _cell.R);
     }
 
     // 런 테이블의 지역 행. 템플릿이 대상 지역 행의 이름·생산 태그·집산 여부를 대신한다(옛 지도 UI 호환).

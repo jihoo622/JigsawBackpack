@@ -91,6 +91,23 @@ public sealed class PuzzleMapView : PanelBase
     [SerializeField] LineVisual[] lines;
     [SerializeField] PuzzleMapNavigation navigation;
 
+    [Header("Run Hex Map (로그라이크 피벗 5단계)")]
+    // 수첩 지도 탭은 고정 31역 프리팹 배치 대신 런 생성 결과(역 좌표·간선)로 지도를 그린다(계획 6장·12장 5단계).
+    // 끄면 옛 프리팹 배치를 그대로 쓴다(지도 생성 전 화면·에디터 도구용).
+    [SerializeField] bool runHexMap = true;
+    // 역 자리 간격(육각 한 변 길이, 지도 좌표). 모든 간선 길이가 이 값이다(계획 6장: 거리는 모두 1).
+    [SerializeField] float hexCellSize = 95f;
+    // 육각 지도의 직선 간선 두께.
+    [SerializeField] float hexEdgeThickness = 5f;
+    // 역 노드를 복제할 템플릿. 비워 두면 프리팹의 첫 역 노드를 쓴다.
+    [SerializeField] PuzzleMapNodeView nodeTemplate;
+    // 역 자리 아래에 지역 색 판을 깐다. 옛 지형 그림 대신 어디서 어느 지역인지 보이게 하는 장치다.
+    [SerializeField] bool hexRegionPlates = true;
+    // 고정 지도의 지형 그림. 지역 판을 깔면 겹치므로 끈다.
+    [SerializeField] Image terrainBackground;
+    // 런 시드를 표시하는 라벨. 비워 두면 지도 헤더 우상단에 만든다(같은 판 재현·검증용).
+    [SerializeField] TMPro.TextMeshProUGUI seedLabel;
+
     [Header("Fog of War")]
     // 들르지 않은 지역을 덮는 고지도 층(RawImage). 지형 배경 바로 위·선로 아래에 두고 지형과 같은 범위를 덮는다.
     [SerializeField] RawImage fogOfWar;
@@ -130,6 +147,17 @@ public sealed class PuzzleMapView : PanelBase
     readonly HashSet<int> highlightedPathIndices = new HashSet<int>();
     // 강조한 선분은 같은 부모 안에서 맨 위로 올려 다른 노선에 가려 끊겨 보이지 않게 한다. 올리기 전 형제 순서를 기억해 되돌린다.
     readonly Dictionary<Image, int> raisedTrackSiblings = new Dictionary<Image, int>();
+
+    // 런 육각 지도 상태. RunId가 바뀌면 노드·간선을 새로 만든다(한 판 안에서 좌표는 고정).
+    string runHexMapId;
+    bool hexMapActive;
+    readonly List<PuzzleMapNodeView> runNodes = new List<PuzzleMapNodeView>();
+    PuzzleMapNodeView[] runNodeArray = Array.Empty<PuzzleMapNodeView>();
+    readonly List<PuzzleMapNodeView> authoredNodes = new List<PuzzleMapNodeView>();
+    RectTransform hexEdgeLayer;
+    // 간선하나: 양쪽 역 id와 직선 이미지. 마우스를 얹은 간선과 현재 역 강조는 이 이미지의 색으로 나타낸다.
+    readonly List<HexEdge> hexEdges = new List<HexEdge>();
+    Image highlightedHexEdge;
 
     [Header("Map Viewport Padding")]
     [SerializeField] float viewportPaddingLeft = 8f;
@@ -257,7 +285,8 @@ public sealed class PuzzleMapView : PanelBase
             stationFontSizeSmall = stationFontSizeSmall,
             stationFontSizeNormal = stationFontSizeNormal,
             majorStationThreshold = majorStationThreshold,
-            labelDetailMinZoom = labelDetailMinZoom,
+            // 런 육각 지도는 역 수가 적어 축척과 관계없이 역 이름을 보인다. 지역명 대체도 끄는다.
+            labelDetailMinZoom = hexMapActive ? 0f : labelDetailMinZoom,
             labelPriorityCurrent = labelPriorityCurrent,
             labelPrioritySelected = labelPrioritySelected,
             labelPriorityTarget = labelPriorityTarget,
@@ -267,7 +296,319 @@ public sealed class PuzzleMapView : PanelBase
         };
     }
 
-    internal PuzzleMapNodeView[] Nodes => nodes;
+    internal PuzzleMapNodeView[] Nodes => hexMapActive ? runNodeArray : nodes;
+
+    // ------------------------------------------------------------ Run Hex Map -------
+
+    // 런 생성 결과로 육각 지도를 그린다(계획 6장). 같은 판(RunId)에서 다시 부르면 아무것도 하지 않는다.
+    // 노드를 새로 만든 경우 true를 돌려 주므로 받는 쪽은 역 노드에 클릭·호버를 다시 연결해야 한다.
+    internal bool BuildRunMap(PuzzleInventoryService _session)
+    {
+        if (!runHexMap || !_session || string.IsNullOrEmpty(_session.RunId))
+        {
+            return false;
+        }
+        if (string.Equals(runHexMapId, _session.RunId, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var cells = _session.RunHexCells;
+        var template = nodeTemplate ? nodeTemplate : (nodes != null && nodes.Length > 0 ? nodes[0] : null);
+        if (cells == null || cells.Count == 0 || !template || !template.transform.parent)
+        {
+            // 판이 아직 생성되기 전이거나 템플릿이 없으면 고정 배치라도 남겨 둔다.
+            Debug.LogWarning("런 육각 지도를 그리지 못했다. 런 역 좌표나 역 노드 템플릿이 없다.", this);
+            return false;
+        }
+        runHexMapId = _session.RunId;
+        DestroyRunMap();
+
+        // 고정 31역 배치와 옛 노선·지역 판은 런 지도와 겹치므로 끈다(계획 10장).
+        authoredNodes.AddRange(nodes ?? Array.Empty<PuzzleMapNodeView>());
+        foreach (var authored in authoredNodes)
+        {
+            if (authored)
+            {
+                authored.gameObject.SetActive(false);
+            }
+        }
+        authoredNodes.RemoveAll(_node => !_node);
+        HideAuthoredMapLayers();
+
+        var content = template.transform.parent;
+        hexEdgeLayer = CreateLayer("HexEdges", content);
+
+        var tables = TableManager.Instance;
+        var cities = new List<PuzzleCityData>(tables.Cities);
+        cities.Sort((_a, _b) => string.CompareOrdinal(_a.id, _b.id));   // 생성 순서를 판마다 같게
+        foreach (var city in cities)
+        {
+            if (!cells.TryGetValue(city.id, out Vector2Int cell))
+            {
+                continue;
+            }
+            if (hexRegionPlates)
+            {
+                CreateHexPlate(HexPixel(cell), Presentation.PuzzleMapLineColor(city.regionId));
+            }
+            var nodeObject = Instantiate(template.gameObject, content, false);
+            var node = nodeObject.GetComponent<PuzzleMapNodeView>();
+            node.RebindRunCity(city.id, HexPixel(cell));
+            runNodes.Add(node);
+        }
+        runNodeArray = runNodes.ToArray();
+
+        foreach (var route in tables.PuzzleRoute.routes ?? Array.Empty<PuzzleRouteData>())
+        {
+            // 노선 표는 다니는 방향마다 행을 담지만 지도의 간선은 방향 없는 선 하나다. 같은 선을 두 번 그리지 않는다.
+            if (string.CompareOrdinal(route.fromCityId, route.toCityId) >= 0 ||
+                !cells.TryGetValue(route.fromCityId, out Vector2Int from) ||
+                !cells.TryGetValue(route.toCityId, out Vector2Int to))
+            {
+                continue;
+            }
+            CreateHexEdge(route.fromCityId, route.toCityId, HexPixel(from), HexPixel(to));
+        }
+
+        hexMapActive = true;
+        layoutNodes = null;   // 역 목록이 바뀌었으니 라벨 배치를 다시 모은다
+        return true;
+    }
+
+    void DestroyRunMap()
+    {
+        hexMapActive = false;
+        highlightedHexEdge = null;
+        foreach (var node in runNodes)
+        {
+            if (node)
+            {
+                Destroy(node.gameObject);
+            }
+        }
+        runNodes.Clear();
+        runNodeArray = Array.Empty<PuzzleMapNodeView>();
+        if (hexEdgeLayer)
+        {
+            Destroy(hexEdgeLayer.gameObject);
+        }
+        hexEdgeLayer = null;
+        hexEdges.Clear();
+        layoutNodes = null;
+    }
+
+    // 콘텐츠 아래에 그림 층을 하나 만들어 붙인다. 역 노드는 이 층 뒤에 태어나므로 간선·판이 항상 아래에 있다.
+    RectTransform CreateLayer(string _name, Transform _parent)
+    {
+        var layerObject = new GameObject(_name, typeof(RectTransform));
+        layerObject.layer = gameObject.layer;
+        var rect = layerObject.GetComponent<RectTransform>();
+        rect.SetParent(_parent, false);
+        SetCenterRect(rect, Vector2.zero, Vector2.zero);
+        return rect;
+    }
+
+    // 고정 배치 지도의 그림 층을 끈다. 옛 노선·운임 라벨·지역 판은 새 지도와 겹친다(계획 10장).
+    void HideAuthoredMapLayers()
+    {
+        if (fogOfWar)
+        {
+            fogOfWar.gameObject.SetActive(false);
+        }
+        if (hexRegionPlates)
+        {
+            var terrain = terrainBackground ? terrainBackground : FindChildImage("TerrainBackground");
+            if (terrain)
+            {
+                terrain.gameObject.SetActive(false);   // 옛 지형 그림 대신 지역 색 판을 깔는다
+            }
+        }
+        foreach (var track in routeLines ?? Array.Empty<Image>())
+        {
+            if (track)
+            {
+                track.gameObject.SetActive(false);
+            }
+        }
+        foreach (var outline in trackOutlines.Values)
+        {
+            if (outline)
+            {
+                outline.gameObject.SetActive(false);
+            }
+        }
+        foreach (var line in lines ?? Array.Empty<LineVisual>())
+        {
+            foreach (var segment in line?.segments ?? Array.Empty<Image>())
+            {
+                if (segment)
+                {
+                    segment.gameObject.SetActive(false);
+                }
+            }
+        }
+        foreach (var routeTime in routeTimes ?? Array.Empty<RouteTimeVisual>())
+        {
+            if (routeTime?.label)
+            {
+                routeTime.label.gameObject.SetActive(false);
+            }
+            if (routeTime?.plate)
+            {
+                routeTime.plate.gameObject.SetActive(false);
+            }
+        }
+        // 지역 판·지역명은 옛 지리에 그려져 있다. 지도는 역 자리마다 지역 색을 깐 판으로 지역을 나타낸다.
+        // 단 regions 배열은 지도 아래 지역 범례(LineName_·LineSwatch_)라서 그대로 둔다.
+        foreach (var regionLabel in regionLabels ?? Array.Empty<MapRegionLabelVisual>())
+        {
+            if (regionLabel?.plate)
+            {
+                regionLabel.plate.gameObject.SetActive(false);
+            }
+            if (regionLabel?.label)
+            {
+                regionLabel.label.gameObject.SetActive(false);
+            }
+        }
+    }
+
+    // 역 자리 간격. 간선 하나를 이만큼 떨어뜨리면 여섯 이웃이 같은 거리가 된다(계획 6장: 거리 모두 1).
+    // 뾰족위(pointy-top) 육각으로 배치한다. 반지름 3 육각이 가로 10.4칸·세로 9칸이라 MapContent(1760×960)에 여백이 남는다.
+    Vector2 HexPixel(Vector2Int _cell)
+    {
+        const float root3 = 1.7320508f;
+        return new Vector2(hexCellSize * root3 * (_cell.x + 0.5f * _cell.y), hexCellSize * 1.5f * _cell.y);
+    }
+
+    static void SetCenterRect(RectTransform _rect, Vector2 _position, Vector2 _size)
+    {
+        _rect.anchorMin = _rect.anchorMax = _rect.pivot = new Vector2(0.5f, 0.5f);
+        _rect.anchoredPosition = _position;
+        _rect.sizeDelta = _size;
+    }
+
+    // 자식에서 이름으로 Image를 찾는다. 프리팹에 연결되지 않은 장식도 실행 중에 끄기 위해 쓴다.
+    Image FindChildImage(string _name)
+    {
+        foreach (var image in GetComponentsInChildren<Image>(true))
+        {
+            if (image && image.name == _name)
+            {
+                return image;
+            }
+        }
+        return null;
+    }
+
+    Image CreateHexPanel(string _name, RectTransform _parent)
+    {
+        var panelObject = new GameObject(_name, typeof(RectTransform), typeof(Image));
+        panelObject.layer = _parent.gameObject.layer;
+        var panel = panelObject.GetComponent<Image>();
+        panel.sprite = null;            // 그림 없는 사각형. 직선 간선과 지역 판에는 이걸로 충분하다.
+        panel.raycastTarget = false;
+        ((RectTransform)panelObject.transform).SetParent(_parent, false);
+        return panel;
+    }
+
+    // 역 주변에 지역 색을 옅게 깔아 육각 지도에서도 지역이 보이게 한다(계획 6장: 지역 색).
+    void CreateHexPlate(Vector2 _center, Color _regionColor)
+    {
+        var plate = CreateHexPanel("HexPlate", hexEdgeLayer);
+        plate.transform.SetAsFirstSibling();
+        var rect = (RectTransform)plate.transform;
+        float size = hexCellSize * 1.45f;
+        SetCenterRect(rect, _center, Vector2.one * size);
+        _regionColor.a = 0.16f;
+        plate.color = _regionColor;
+    }
+
+    void CreateHexEdge(string _fromCityId, string _toCityId, Vector2 _from, Vector2 _to)
+    {
+        var line = CreateHexPanel($"HexEdge_{_fromCityId}_{_toCityId}", hexEdgeLayer);
+        var rect = (RectTransform)line.transform;
+        Vector2 delta = _to - _from;
+        SetCenterRect(rect, (_from + _to) * 0.5f, new Vector2(delta.magnitude, hexEdgeThickness));
+        rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
+        line.color = Presentation.PuzzleMapUntraveledTrack;
+        hexEdges.Add(new HexEdge { FromCityId = _fromCityId, ToCityId = _toCityId, Line = line, BaseColor = line.color });
+    }
+
+    // 간선 색: 달려 본 길은 지역 색으로 밝게, 아직인 길은 짙은 회색. 강조된 간선은 ShowCity가 칠한다.
+    void RefreshHexEdges(Func<string, string, bool> _isTraveled)
+    {
+        var tables = TableManager.Instance;
+        foreach (var edge in hexEdges)
+        {
+            if (!edge.Line)
+            {
+                continue;
+            }
+            bool traveled = _isTraveled != null && _isTraveled(edge.FromCityId, edge.ToCityId);
+            edge.BaseColor = traveled && tables.HasCity(edge.FromCityId)
+                ? Presentation.PuzzleMapLineColor(tables.CityPrice(edge.FromCityId).regionId)
+                : Presentation.PuzzleMapUntraveledTrack;
+            if (edge.Line != highlightedHexEdge)
+            {
+                edge.Line.color = edge.BaseColor;
+            }
+        }
+    }
+
+    // 런 육각 지도의 간선하나. 방향은 없고 두 역을 잇는 직선 이미지만 있다.
+    sealed class HexEdge
+    {
+        internal string FromCityId;
+        internal string ToCityId;
+        internal Image Line;
+        internal Color BaseColor;
+
+        internal bool Connects(string _a, string _b)
+        {
+            return (_a == FromCityId && _b == ToCityId) || (_a == ToCityId && _b == FromCityId);
+        }
+    }
+
+    // 지도 이름 옆(우상단)에 런 시드를 쓴다. 같은 시드는 같은 지도·역 타입·시세·진열을 만든다(계획 5장).
+    internal void ShowRunSeed(int _seed)
+    {
+        if (!seedLabel)
+        {
+            seedLabel = CreateSeedLabel();
+        }
+        if (!seedLabel)
+        {
+            return;
+        }
+        seedLabel.text = Presentation.RunSeedLabel(_seed);
+        seedLabel.gameObject.SetActive(true);
+    }
+
+    // 지도 제목과 같은 층(지도 판)의 우상단에 시드 라벨을 만든다. 앵커를 모서리에 붙여 창이 커져도 제자리에 남는다.
+    TMPro.TextMeshProUGUI CreateSeedLabel()
+    {
+        var parent = guide && guide.transform.parent ? guide.transform.parent : title && title.transform.parent
+            ? title.transform.parent : transform;
+        var labelObject = new GameObject("MapSeedLabel", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI));
+        labelObject.layer = gameObject.layer;
+        labelObject.transform.SetParent(parent, false);
+        var rect = (RectTransform)labelObject.transform;
+        rect.anchorMin = rect.anchorMax = new Vector2(1f, 1f);
+        rect.pivot = new Vector2(1f, 1f);
+        rect.anchoredPosition = new Vector2(-24f, -14f);
+        rect.sizeDelta = new Vector2(150f, 40f);
+        var label = labelObject.GetComponent<TMPro.TextMeshProUGUI>();
+        label.font = title ? title.font : guide ? guide.font : label.font;
+        label.alignment = TMPro.TextAlignmentOptions.MidlineRight;
+        label.fontSize = 18f;
+        label.color = Presentation.PuzzleHeading;
+        label.raycastTarget = false;
+        label.enableAutoSizing = false;
+        label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+        return label;
+    }
 
     internal void SetInteraction(bool _enabled)
     {
@@ -316,8 +657,9 @@ public sealed class PuzzleMapView : PanelBase
         {
             return;
         }
-        layoutNodes = (PuzzleMapNodeView[])nodes.Clone();
-        layoutRoutes = (RouteTimeVisual[])routeTimes.Clone();
+        layoutNodes = (PuzzleMapNodeView[])Nodes.Clone();
+        // 런 육각 지도는 옛 노선·시간 라벨 배열과 무관하다. 빈 배열로 두고 간선 자체를 새로 그린다.
+        layoutRoutes = hexMapActive ? Array.Empty<RouteTimeVisual>() : (RouteTimeVisual[])routeTimes.Clone();
         // UGUI는 형제 순서로 그린다. 복제된 배경이 글자 위를 덮지 않도록 층을 고정한다.
         foreach (var route in layoutRoutes)
         {
@@ -344,7 +686,7 @@ public sealed class PuzzleMapView : PanelBase
 
     void UpdateTrackThickness(float _zoom)
     {
-        if (routeLines == null)
+        if (routeLines == null || hexMapActive)
         {
             return;
         }
@@ -423,7 +765,7 @@ public sealed class PuzzleMapView : PanelBase
         pendingLabels.Clear();
         requiredLabels.Clear();
         regionLabelCounts.Clear();
-        bool regionMode = _zoom < regionLabelMaxZoom;
+        bool regionMode = !hexMapActive && _zoom < regionLabelMaxZoom;
         foreach (var node in layoutNodes)
         {
             node.HideLabel();
@@ -946,9 +1288,9 @@ public sealed class PuzzleMapView : PanelBase
         Vector2 screenPosition = NodeScreenPosition(_nodeRt);
         Color titleColor = Presentation.EntityPreviewTitleColor(EntityLinkKind.City, _toCityId);
         var tables = TableManager.Instance;
-        bool visited = _session.HasVisitedCity(_toCityId);
-        PuzzleCityTradePreferencesData? tradePrefs = visited && tables.HasCity(_toCityId)
-            ? Presentation.GetCityTradePreferences(tables.CityPrice(_toCityId))
+        // 6장 정보 공개: 시세는 방문·이웃·소문으로 안 역만 펼쳐 보인다. 희귀 수요는 그중에서도 방문·소문까지.
+        PuzzleCityTradePreferencesData? tradePrefs = tables.HasCity(_toCityId)
+            ? Presentation.GetKnownCityTradePreferences(tables.CityPrice(_toCityId), _session)
             : null;
         Presentation.BuildTownTooltipRumorLines(_toCityId, _session, tooltipTradeLines, out string rumorHeader);
         string headerStatus = Presentation.BuildTownHeaderStatus(_toCityId, _session);
@@ -958,6 +1300,7 @@ public sealed class PuzzleMapView : PanelBase
             string destName = tables.HasCity(_toCityId) ? tables.CityPrice(_toCityId).displayName : _toCityId;
             BuildTravelStatRows(_toCityId, _eval, _session);
             BuildTownSummaryLines(_toCityId, _eval, _isConnected, _session);
+            AddRunInfoStatRows(_toCityId, _session);
             travelPreviewTooltip.ShowEntityInfo($"{destName}까지", titleColor, tooltipInfoLines, screenPosition,
                 _statRows: tooltipStatRows, _effectHeader: rumorHeader, _effectLines: tooltipTradeLines,
                 _tradePreferences: tradePrefs, _headerStatus: headerStatus);
@@ -966,6 +1309,7 @@ public sealed class PuzzleMapView : PanelBase
 
         Presentation.EntityPreview(EntityLinkKind.City, _toCityId, _session, out string title, tooltipStatRows, tooltipInfoLines,
             _includeCurrentLine: false);
+        AddRunInfoStatRows(_toCityId, _session);
         if (!_isCurrent && !_isConnected)
         {
             tooltipInfoLines.Add("직행 선로 없음");
@@ -973,6 +1317,22 @@ public sealed class PuzzleMapView : PanelBase
         travelPreviewTooltip.ShowEntityInfo(title, titleColor, tooltipInfoLines, screenPosition,
             _statRows: tooltipStatRows, _effectHeader: rumorHeader, _effectLines: tooltipTradeLines,
             _tradePreferences: tradePrefs, _headerStatus: headerStatus);
+    }
+
+    // 런 육각 지도가 보여주는 역 정보. 뎁스는 늘 보이고, 역 타입은 모르는 역은 ?로 보인다(계획 6장).
+    void AddRunInfoStatRows(string _cityId, PuzzleInventoryService _session)
+    {
+        tooltipStatRows.Add(("시작에서", Presentation.RunDepthLabel(_session.CityDepthOf(_cityId))));
+        bool known = _session.IsStationTypeKnown(_cityId);
+        var row = known ? _session.StationTypeRowOf(_cityId) : null;
+        Presentation.RunStationTypeMarker(_session, _cityId, out Color typeColor);
+        string typeName = row != null && !string.IsNullOrEmpty(row.displayName) ? row.displayName : Presentation.StationTypeUnknownMarker;
+        tooltipStatRows.Add(("역 타입", $"<color=#{ColorUtility.ToHtmlStringRGB(typeColor)}>{typeName}</color>"));
+        // 화차고 진열은 방문하거나 소문으로 들은 경우에만 안다. 이웃 화차고는 시설만 알려진 상태다(계획 6장).
+        if (row != null && row.wagonShopStock)
+        {
+            tooltipStatRows.Add(("화차고 진열", _session.IsWagonShopKnown(_cityId) ? "방문하면 확인할 수 있음" : Presentation.StationTypeUnknownMarker));
+        }
     }
 
     Vector2 NodeScreenPosition(RectTransform _nodeRt)
@@ -1050,6 +1410,19 @@ public sealed class PuzzleMapView : PanelBase
     internal void HighlightRoute(string _cityA, string _cityB)
     {
         ClearRouteHighlight();
+        if (hexMapActive)
+        {
+            // 런 육각 지도: 프리팹 선 조각 대신 간선 이미지를 강조색으로 칠한다.
+            foreach (var edge in hexEdges)
+            {
+                if (edge.Line && edge.Connects(_cityA, _cityB))
+                {
+                    highlightedHexEdge = edge.Line;
+                    edge.Line.color = Presentation.PuzzleMapCurrent;
+                }
+            }
+            return;
+        }
         if (string.IsNullOrEmpty(_cityA) || string.IsNullOrEmpty(_cityB) || routeTimes == null)
         {
             ApplyTrackOrder();
@@ -1083,6 +1456,21 @@ public sealed class PuzzleMapView : PanelBase
 
     internal void ClearRouteHighlight()
     {
+        if (hexMapActive)
+        {
+            if (highlightedHexEdge)
+            {
+                foreach (var edge in hexEdges)
+                {
+                    if (edge.Line == highlightedHexEdge)
+                    {
+                        edge.Line.color = edge.BaseColor;
+                    }
+                }
+                highlightedHexEdge = null;
+            }
+            return;
+        }
         if (highlightedRouteIndex >= 0)
         {
             if (routeTrackImages.TryGetValue(highlightedRouteIndex, out var imgs))
@@ -1215,6 +1603,11 @@ public sealed class PuzzleMapView : PanelBase
     // 외곽선 조각도 노선과 함께 켜고 끈다.
     internal void SetKnownRoutes(Func<string, string, bool> _isKnown, Func<string, string, bool> _isTraveled)
     {
+        if (hexMapActive)
+        {
+            RefreshHexEdges(_isTraveled);
+            return;
+        }
         Color untraveled = Presentation.PuzzleMapUntraveledTrack;
         for (int i = 0; i < routeTimes.Length; i++)
         {
@@ -1254,6 +1647,15 @@ public sealed class PuzzleMapView : PanelBase
     // 달려 보지 않은 노선·이웃 역·위치만 아는 역(핵심 도시·소문·의뢰)은 걷지 않고 표식·선만 안개 위에 그린다.
     internal void ShowFog(Func<string, bool> _isExplored, Func<string, string, bool> _isTraveled)
     {
+        // 10장: 고지도 안개 덮개는 제거했다. 지도 구조는 처음부터 모두 보이고 정보 공개는 역 단위 규칙이 맡는다.
+        if (!PuzzleInventoryService.FogOfWarEnabled)
+        {
+            if (fogOfWar)
+            {
+                fogOfWar.gameObject.SetActive(false);
+            }
+            return;
+        }
         if (!fogOfWar || !oldMapTexture)
         {
             return;
@@ -1265,7 +1667,7 @@ public sealed class PuzzleMapView : PanelBase
             return;
         }
         fogHoles.Clear();
-        foreach (var node in nodes)
+        foreach (var node in Nodes)
         {
             if (!node)
             {
