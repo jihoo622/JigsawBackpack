@@ -271,6 +271,8 @@ public sealed class PuzzleStartingPlacementData
     public int x = -1;
     public int y = -1;
     public int clockwiseTurns = -1;
+    // 시장 재입고에서 랜덤 폴리오미노 묶음을 생성할 때 사용하는 런타임 정의(JSON 직렬화 제외).
+    [NonSerialized] internal PuzzleItemDefinition runtimeDefinition;
 }
 
 internal enum PuzzleSynergyRange

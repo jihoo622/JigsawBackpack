@@ -43,6 +43,9 @@ public sealed class PuzzleItemDefinition
     // 성체 자리를 확인하기 시작하는 진행. 이 시각 이후 자리가 없으면 성장은 여기에서 대기한다.
     internal long GrowthFreezeHours => GrowthHours - GrowthBlockedHours;
 
+    // 방법 1(단위 타일 반복 + 묶음 외곽선): true이면 모든 칸에 1×1 단위 아이콘을 반복하고 폴리오미노 외곽선으로 묶어 그린다.
+    public bool TiledUnitVisual { get; }
+
     // Food 태그 아이템만 신선도를 표시·관리 대상으로 본다.
     public bool HasDurability { get; }
 
@@ -73,7 +76,40 @@ public sealed class PuzzleItemDefinition
         GrowthHours = (long)_item.growthHours;
         GrowthBlockedHours = (long)_item.growthBlockedHours;
         HasDurability = Tags.Contains(BasicData.Text("rules.items.durabilityTag"));
+        TiledUnitVisual = false;
         Cells = Array.AsReadOnly(_item.cells.OrderBy(_cell => _cell.y).ThenBy(_cell => _cell.x)
             .Select(_cell => new Vector2Int(_cell.x, _cell.y)).ToArray());
+    }
+
+    PuzzleItemDefinition(PuzzleItemDefinition _source, string _displayName, IReadOnlyList<Vector2Int> _cells, int _baseValue)
+    {
+        Id = _source.Id;
+        DisplayName = string.IsNullOrEmpty(_displayName) ? _source.DisplayName : _displayName;
+        Description = _source.Description;
+        BaseValue = _baseValue;
+        VisualKey = _source.VisualKey;
+        Durability = _source.Durability;
+        ShelfLifeHours = _source.ShelfLifeHours;
+        IconSize = Vector2.one;
+        IconOffset = Vector2.zero;
+        Tags = _source.Tags;
+        targetSynergies = _source.targetSynergies;
+        sourceSynergies = _source.sourceSynergies;
+        HasPreservationEffect = _source.HasPreservationEffect;
+        PreservationReductionPercent = _source.PreservationReductionPercent;
+        IsBaby = _source.IsBaby;
+        ExcludeFromMarket = _source.ExcludeFromMarket;
+        AdultPieceId = _source.AdultPieceId;
+        GrowthDescription = _source.GrowthDescription;
+        GrowthHours = _source.GrowthHours;
+        GrowthBlockedHours = _source.GrowthBlockedHours;
+        HasDurability = _source.HasDurability;
+        TiledUnitVisual = true;
+        Cells = Array.AsReadOnly(_cells.OrderBy(_cell => _cell.y).ThenBy(_cell => _cell.x).ToArray());
+    }
+
+    internal PuzzleItemDefinition WithPolyominoVariant(string _displayName, IReadOnlyList<Vector2Int> _cells, int _baseValue)
+    {
+        return new PuzzleItemDefinition(this, _displayName, _cells, _baseValue);
     }
 }

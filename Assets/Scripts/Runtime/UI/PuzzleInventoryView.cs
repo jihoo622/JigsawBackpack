@@ -367,12 +367,21 @@ public sealed class PuzzleInventoryView : MonoBehaviour
                 ? Presentation.PuzzleMoveTarget
                 : Presentation.PuzzlePiece;
             string slotLabel = _slotLabelProvider != null ? _slotLabelProvider(placement) : null;
+            bool tiled = placement.Definition.TiledUnitVisual;
+            Color? fillColor = tiled ? TiledBundleFillColor(placement.Definition, color.a) : null;
+            Color? outlineColor = tiled
+                ? (placement.InstanceId == _highlightedInstanceId
+                    ? Presentation.PuzzleMoveTarget
+                    : TiledBundleOutlineColor(placement.Definition, color.a))
+                : null;
             index = RenderPose(placementSlots, index, placement.Pose, Vector2.zero, color,
                 iconIndex[placement.Definition.VisualKey].sprite, placement.Definition.IconSize, placement.Definition.IconOffset,
                 // 가치 변동, 공간 부족, 새로 생성된 산출물은 별도 상태지만 같은 알림 아이콘을 쓴다. 읽지 않은 쪽이 남아 있으면 아이콘은 유지한다.
                 placement.FreshnessPercent, placement.HasUnreadNotice,
+                _outlineColor: outlineColor,
                 // develop: 품목 강조 테두리는 쓰지 않는다. 개편 시장의 가격 칩 문구는 유지한다.
-                _deltaText: slotLabel, _deltaColor: new Color(0.95f, 0.82f, 0.35f, 1f));
+                _deltaText: slotLabel, _deltaColor: new Color(0.95f, 0.82f, 0.35f, 1f),
+                _tiledUnitVisual: tiled, _fillColor: fillColor);
         }
 
         HideSlots(placementSlots, index);
@@ -526,10 +535,31 @@ public sealed class PuzzleInventoryView : MonoBehaviour
         Color _outlineColor)
     {
         var ghost = Presentation.PuzzleGhost;
+        bool tiled = _item.TiledUnitVisual;
+        Color? fillColor = tiled ? TiledBundleFillColor(_item, ghost.a) : null;
+        Color outline = tiled && _outlineColor.a <= 0f ? TiledBundleOutlineColor(_item, ghost.a) : _outlineColor;
         int used = RenderPose(ghostSlots, 0, _pose, _offset, ghost,
             iconIndex[_item.VisualKey].sprite, _item.IconSize, _item.IconOffset, _freshness,
-            _outlineColor: _outlineColor);
+            _outlineColor: outline, _tiledUnitVisual: tiled, _fillColor: fillColor);
         HideSlots(ghostSlots, used);
+    }
+
+    static Color TiledBundleFillColor(PuzzleItemDefinition _item, float _alpha)
+    {
+        var tags = Presentation.PrioritizeTags(_item?.Tags);
+        Color tagColor = tags.Count > 0 ? Presentation.PuzzleTagBackgroundColor(tags[0]) : Presentation.PuzzleCell;
+        Color tinted = Color.Lerp(tagColor, new Color(0.11f, 0.14f, 0.18f, 1f), 0.55f);
+        tinted.a = 0.65f * _alpha;
+        return tinted;
+    }
+
+    static Color TiledBundleOutlineColor(PuzzleItemDefinition _item, float _alpha)
+    {
+        var tags = Presentation.PrioritizeTags(_item?.Tags);
+        Color tagColor = tags.Count > 0 ? Presentation.PuzzleTagBackgroundColor(tags[0]) : Color.white;
+        Color outline = Color.Lerp(tagColor, Color.white, 0.42f);
+        outline.a = 0.95f * _alpha;
+        return outline;
     }
 
     internal void ShowGhostPrice(string _priceText)
@@ -715,7 +745,8 @@ public sealed class PuzzleInventoryView : MonoBehaviour
 
     int RenderPose(PuzzleSlotVisual[] _slots, int _start, PuzzlePose _pose, Vector2 _offset, Color _color, Sprite _icon = null,
         Vector2 _iconSize = default, Vector2 _iconOffset = default, int? _freshness = null, bool _showSynergyNotice = false,
-        Color? _outlineColor = null, bool _useDashedOutline = false, string _deltaText = null, Color? _deltaColor = null)
+        Color? _outlineColor = null, bool _useDashedOutline = false, string _deltaText = null, Color? _deltaColor = null,
+        bool _tiledUnitVisual = false, Color? _fillColor = null)
     {
         piecePositions.Clear();
         foreach (var cell in _pose.Cells)
@@ -757,11 +788,21 @@ public sealed class PuzzleInventoryView : MonoBehaviour
             _iconSize, _iconOffset, _pose.ClockwiseTurns);
         Vector2 iconOffset = iconLayout.Center - (Vector2)_pose.Cells[0].Position;
         PuzzleSlotVisual deltaSlot = null;
+        // 방법 1(단위 타일 반복 + 묶음 외곽선): 모든 칸에 1×1 단위 아이콘을 똑바로(회전 0) 배치하고 바깥 외곽선으로 묶는다.
+        Vector2 unitTileSize = new Vector2(0.84f, 0.84f);
         foreach (var cell in _pose.Cells)
         {
             int hiddenEdges = GetHiddenEdges(cell.Position);
-            _slots[index].Show(GetCellCenter(cell.Position) + _offset, cellSize, _color, hiddenEdges,
-                index == _start ? _icon : null, iconOffset, iconLayout.Size, _pose.ClockwiseTurns, _outlineColor, _useDashedOutline);
+            if (_tiledUnitVisual)
+            {
+                _slots[index].Show(GetCellCenter(cell.Position) + _offset, cellSize, _color, hiddenEdges,
+                    _icon, Vector2.zero, unitTileSize, 0, _outlineColor, _useDashedOutline, _fillColor);
+            }
+            else
+            {
+                _slots[index].Show(GetCellCenter(cell.Position) + _offset, cellSize, _color, hiddenEdges,
+                    index == _start ? _icon : null, iconOffset, iconLayout.Size, _pose.ClockwiseTurns, _outlineColor, _useDashedOutline, _fillColor);
+            }
             _slots[index].ShowOccupancyHatch(_slots == placementSlots ? GetOccupancyHatchSprite() : null);
             _slots[index].ShowFreshness(index == _start ? _freshness : null,
                 bottomLeft - cell.Position, boardTitle.font, freshnessMaterial);

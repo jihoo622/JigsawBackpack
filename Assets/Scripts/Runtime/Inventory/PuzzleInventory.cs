@@ -106,7 +106,7 @@ public sealed class PuzzleInventory
         definitions = _definitions;
         foreach (var placement in _startingPlacements)
         {
-            var definition = definitions[placement.pieceId];
+            var definition = placement.runtimeDefinition ?? definitions[placement.pieceId];
             var rotation = new PuzzleRotation(definition.Cells, placement.clockwiseTurns);
             var origin = new Vector2Int(placement.x, placement.y);
             if (!TryCreatePose(definition.Cells, origin, rotation, out var pose) ||

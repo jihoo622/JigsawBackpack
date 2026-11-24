@@ -840,13 +840,23 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
                     $"({slot.width}×{slot.height})에 들어가는 품목이 없습니다. 테이블 검증을 다시 확인하세요.");
             }
             int pick = stockRandom.Next(fitting.Count);
+            string chosenPieceId = fitting[pick];
+            int chosenTurn = turns[pick];
+            PuzzleItemDefinition runtimeDef = null;
+            if (definitions.TryGetValue(chosenPieceId, out var baseDef) &&
+                PuzzlePolyominoPool.TryRollMarketVariant(baseDef, slot.width, slot.height, stockRandom, out var variant, out int variantTurn))
+            {
+                runtimeDef = variant;
+                chosenTurn = variantTurn;
+            }
             _placements.Add(new PuzzleStartingPlacementData
             {
                 id = _cityId + "." + slot.id,
-                pieceId = fitting[pick],
+                pieceId = chosenPieceId,
                 x = slot.x,
                 y = slot.y,
-                clockwiseTurns = turns[pick]
+                clockwiseTurns = chosenTurn,
+                runtimeDefinition = runtimeDef
             });
         }
     }
