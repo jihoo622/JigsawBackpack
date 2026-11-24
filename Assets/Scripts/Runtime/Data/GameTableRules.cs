@@ -1326,8 +1326,9 @@ public sealed class GameTableRules
         Check(freshness != null, FRESHNESS_PATH, "신선도 설정이 필요합니다.");
         if (freshness != null)
         {
-            Reference(freshness.refrigerationTag, FRESHNESS_PATH + ".refrigerationTag",
-                tags.Contains(freshness.refrigerationTag), "냉장 태그");
+            // 물품 간 인접 냉장(Fresh 태그 화물)을 제거하고 냉장 화차 유물로만 보존하므로, 품목 중 Fresh 태그 보유자가 0개여도 허용한다.
+            Check(!string.IsNullOrWhiteSpace(freshness.refrigerationTag), FRESHNESS_PATH + ".refrigerationTag",
+                "냉장 태그 이름이 필요합니다.");
             Check(freshness.refrigerationReductionPercent >= 0 &&
                 freshness.refrigerationReductionPercent <= PuzzleInventoryValuation.BASE_PERCENT,
                 FRESHNESS_PATH + ".refrigerationReductionPercent", "기존 냉장 효과의 이행 원본은 0~100%여야 합니다.");
