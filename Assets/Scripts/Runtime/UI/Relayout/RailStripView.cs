@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// S3/S3b: 중앙 세로 선로(549, 82, 91, 998). 가상화 풀(R16), 드래그 순서 변경(H20), 판매·구매 드롭 타깃(H17/R24).
+// S3/S3b + v5.3: 중앙 세로 선로 또는 하단 전폭 가로 장대 기차 선로(1920×286).
+// 가상화 풀(R16), 드래그/◀▶ 순서 변경(H20), 판매·구매 드롭 타깃(H17/R24), 적합 화차 하이라이트.
 [DisallowMultipleComponent]
 public sealed class RailStripView : MonoBehaviour
 {
@@ -17,16 +20,27 @@ public sealed class RailStripView : MonoBehaviour
     [SerializeField] Image bottomFade;
     [SerializeField] Image insertionLine;
     [SerializeField] RailWagonCarView[] carPool;
+    [SerializeField] bool horizontalLayout;
+    [SerializeField] float carWidth = 308f;
     [SerializeField] float carHeight = 96f;
     [SerializeField] float carSpacing = 8f;
     [SerializeField] float topPadding = 8f;
     [SerializeField] float bottomPadding = 8f;
     [SerializeField] float dragAutoScrollZone = 40f;
     [SerializeField] float dragAutoScrollSpeed = 320f;
+    // v5.3 하단 장대 기차 기관차·승강장 리본·화차 연결 슬롯
+    [SerializeField] TextMeshProUGUI platformRibbonText;
+    [SerializeField] TextMeshProUGUI locoConsistText;
+    [SerializeField] TextMeshProUGUI locoYieldText;
+    [SerializeField] TextMeshProUGUI locoCargoCountText;
+    [SerializeField] Button addWagonSlotButton;
+    [SerializeField] RectTransform addWagonSlotRect;
+    [SerializeField] TextMeshProUGUI addWagonSlotSubText;
 
     IReadOnlyList<PuzzleInventory> wagons = Array.Empty<PuzzleInventory>();
     int selectedIndex;
     int? hoveredIndex;
+    PuzzleItemDefinition fitFocusDefinition;
     int lastSelectedForScroll = -1;
     Canvas rootCanvas;
     int? draggingWagonIndex;
@@ -41,8 +55,9 @@ public sealed class RailStripView : MonoBehaviour
     public event Action<int, Vector2> WagonDragEndedOutside;
     public event Action<int, Vector2> WagonHovered;
     public event Action WagonHoverEnded;
+    public event Action AddWagonRequested;
 
-    float CarStride => carHeight + carSpacing;
+    float CarStride => (horizontalLayout ? carWidth : carHeight) + carSpacing;
     Camera EventCamera => rootCanvas && rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? rootCanvas.worldCamera : null;
 
     void Awake()
@@ -65,6 +80,10 @@ public sealed class RailStripView : MonoBehaviour
         {
             scrollDownButton.onClick.AddListener(ScrollDown);
         }
+        if (addWagonSlotButton)
+        {
+            addWagonSlotButton.onClick.AddListener(OnAddWagonClicked);
+        }
         if (carPool != null)
         {
             for (int i = 0; i < carPool.Length; i++)
@@ -72,6 +91,7 @@ public sealed class RailStripView : MonoBehaviour
                 if (carPool[i])
                 {
                     carPool[i].Selected += OnCarSelected;
+                    carPool[i].MoveRequested += OnCarMoveRequested;
                     carPool[i].DragStarted += OnCarDragStarted;
                     carPool[i].Dragged += OnCarDragged;
                     carPool[i].DragEnded += OnCarDragEnded;
@@ -101,6 +121,10 @@ public sealed class RailStripView : MonoBehaviour
         {
             scrollDownButton.onClick.RemoveListener(ScrollDown);
         }
+        if (addWagonSlotButton)
+        {
+            addWagonSlotButton.onClick.RemoveListener(OnAddWagonClicked);
+        }
         if (carPool != null)
         {
             for (int i = 0; i < carPool.Length; i++)
@@ -108,6 +132,7 @@ public sealed class RailStripView : MonoBehaviour
                 if (carPool[i])
                 {
                     carPool[i].Selected -= OnCarSelected;
+                    carPool[i].MoveRequested -= OnCarMoveRequested;
                     carPool[i].DragStarted -= OnCarDragStarted;
                     carPool[i].Dragged -= OnCarDragged;
                     carPool[i].DragEnded -= OnCarDragEnded;
@@ -127,13 +152,23 @@ public sealed class RailStripView : MonoBehaviour
         GameEvents.TimeAdvanced -= OnTimeAdvanced;
     }
 
+    public void SetFitHighlightItem(PuzzleItemDefinition _definition)
+    {
+        if (fitFocusDefinition == _definition)
+        {
+            return;
+        }
+        fitFocusDefinition = _definition;
+        UpdateVirtualPool(true);
+    }
+
     public void Refresh(IReadOnlyList<PuzzleInventory> _wagons, int _selectedIndex, int? _hoveredIndex = null)
     {
         wagons = _wagons ?? Array.Empty<PuzzleInventory>();
         selectedIndex = _selectedIndex;
         hoveredIndex = _hoveredIndex;
 
-        UpdateContentHeight();
+        UpdateContentExtent();
         ClampScrollPosition();
         if (selectedIndex != lastSelectedForScroll)
         {
@@ -144,6 +179,61 @@ public sealed class RailStripView : MonoBehaviour
         }
         UpdateVirtualPool(true);
         UpdateScrollIndicators();
+        UpdateLocomotiveAndRibbon();
+    }
+
+    void UpdateLocomotiveAndRibbon()
+    {
+        var session = SceneServices.For<PuzzleInventoryService>(gameObject.scene);
+        int count = wagons != null ? wagons.Count : 0;
+        int maxCount = session != null ? session.MaxWagonCount : count;
+        if (locoConsistText)
+        {
+            locoConsistText.text = $"{count}/{maxCount}량";
+        }
+        if (locoYieldText)
+        {
+            decimal gain = 0m;
+            if (wagons != null)
+            {
+                for (int i = 0; i < wagons.Count; i++)
+                {
+                    gain += wagons[i].SettlementGain;
+                }
+            }
+            long rounded = Decimal.ToInt64(Decimal.Round(gain, 0, MidpointRounding.AwayFromZero));
+            locoYieldText.text = $"+{rounded:N0}$";
+        }
+        if (locoCargoCountText)
+        {
+            int bundles = 0;
+            if (wagons != null)
+            {
+                for (int i = 0; i < wagons.Count; i++)
+                {
+                    bundles += wagons[i].Placements.Count;
+                }
+            }
+            locoCargoCountText.text = $"{bundles}묶음";
+        }
+        if (platformRibbonText && session?.CityData != null)
+        {
+            platformRibbonText.text = $"{session.CityData.displayName} 1번 승강장 정차 중 · 화차 클릭 전환 · 드래그 또는 ◀▶로 편성 순서 변경";
+        }
+        if (addWagonSlotRect)
+        {
+            bool canAdd = horizontalLayout && session != null && count < maxCount;
+            addWagonSlotRect.gameObject.SetActive(canAdd);
+            if (canAdd)
+            {
+                addWagonSlotRect.anchoredPosition = new Vector2(topPadding + count * CarStride, addWagonSlotRect.anchoredPosition.y);
+                if (addWagonSlotSubText)
+                {
+                    bool hasShop = session.WagonProductsHere != null && session.WagonProductsHere.Count > 0;
+                    addWagonSlotSubText.text = hasShop ? "화차고 열기 (3)" : "역사 · 화차고";
+                }
+            }
+        }
     }
 
     void Update()
@@ -162,9 +252,33 @@ public sealed class RailStripView : MonoBehaviour
         }
 
         Rect vpRect = viewport.rect;
+        float delta = 0f;
+        if (horizontalLayout)
+        {
+            float distLeft = local.x - vpRect.xMin;
+            float distRight = vpRect.xMax - local.x;
+            if (distLeft >= 0f && distLeft < dragAutoScrollZone)
+                delta = dragAutoScrollSpeed * Time.unscaledDeltaTime;
+            else if (distRight >= 0f && distRight < dragAutoScrollZone)
+                delta = -dragAutoScrollSpeed * Time.unscaledDeltaTime;
+
+            if (!Mathf.Approximately(delta, 0f))
+            {
+                float maxScroll = Mathf.Max(0f, content.sizeDelta.x - vpRect.width);
+                float nextX = Mathf.Clamp(content.anchoredPosition.x + delta, -maxScroll, 0f);
+                content.anchoredPosition = new Vector2(nextX, content.anchoredPosition.y);
+                UpdateVirtualPool();
+                UpdateScrollIndicators();
+                if (TryGetInsertionIndexAtScreenPosition(draggingScreenPos, out int ins))
+                {
+                    ShowInsertionLine(ins);
+                }
+            }
+            return;
+        }
+
         float distTop = vpRect.yMax - local.y;
         float distBottom = local.y - vpRect.yMin;
-        float delta = 0f;
         if (distTop >= 0f && distTop < dragAutoScrollZone)
         {
             delta = -dragAutoScrollSpeed * Time.unscaledDeltaTime;
@@ -201,16 +315,32 @@ public sealed class RailStripView : MonoBehaviour
             return false;
         }
 
-        // content는 pivot(0, 1)이므로 아래로 내려갈수록 local.y가 음수다.
-        float distFromTop = Mathf.Max(0f, -local.y);
         int count = wagons != null ? wagons.Count : 0;
         int idx = 0;
-        for (int i = 0; i < count; i++)
+        if (horizontalLayout)
         {
-            float mid = topPadding + i * CarStride + carHeight * 0.5f;
-            if (distFromTop > mid)
+            // 가로 모드 content는 pivot(0, 0.5) 또는 (0, 1)이므로 오른쪽으로 갈수록 local.x가 증가한다.
+            float distFromLeft = Mathf.Max(0f, local.x);
+            for (int i = 0; i < count; i++)
             {
-                idx = i + 1;
+                float mid = topPadding + i * CarStride + carWidth * 0.5f;
+                if (distFromLeft > mid)
+                {
+                    idx = i + 1;
+                }
+            }
+        }
+        else
+        {
+            // content는 pivot(0, 1)이므로 아래로 내려갈수록 local.y가 음수다.
+            float distFromTop = Mathf.Max(0f, -local.y);
+            for (int i = 0; i < count; i++)
+            {
+                float mid = topPadding + i * CarStride + carHeight * 0.5f;
+                if (distFromTop > mid)
+                {
+                    idx = i + 1;
+                }
             }
         }
         _insertionIndex = Mathf.Clamp(idx, 0, count);
@@ -225,13 +355,22 @@ public sealed class RailStripView : MonoBehaviour
         }
         int count = wagons != null ? wagons.Count : 0;
         int clamped = Mathf.Clamp(_insertionIndex, 0, count);
-        float y = -(topPadding + clamped * CarStride - carSpacing * 0.5f);
-        if (clamped == 0)
-        {
-            y = -Mathf.Max(2f, topPadding * 0.5f);
-        }
         var rt = insertionLine.rectTransform;
-        rt.anchoredPosition = new Vector2(0f, y);
+        if (horizontalLayout)
+        {
+            float x = topPadding + clamped * CarStride - carSpacing * 0.5f;
+            if (clamped == 0) x = Mathf.Max(3f, topPadding * 0.5f);
+            rt.anchoredPosition = new Vector2(x, rt.anchoredPosition.y);
+        }
+        else
+        {
+            float y = -(topPadding + clamped * CarStride - carSpacing * 0.5f);
+            if (clamped == 0)
+            {
+                y = -Mathf.Max(2f, topPadding * 0.5f);
+            }
+            rt.anchoredPosition = new Vector2(0f, y);
+        }
         insertionLine.transform.SetAsLastSibling();
         if (!insertionLine.gameObject.activeSelf)
         {
@@ -353,6 +492,25 @@ public sealed class RailStripView : MonoBehaviour
         {
             return false;
         }
+        if (horizontalLayout)
+        {
+            float vw = viewport.rect.width;
+            if (vw <= 0.5f) return false;
+            float cw = content.sizeDelta.x;
+            if (cw <= vw + 0.5f)
+            {
+                content.anchoredPosition = new Vector2(0f, content.anchoredPosition.y);
+                return true;
+            }
+            float itemLeft = topPadding + _index * CarStride;
+            float itemRight = itemLeft + carWidth;
+            float scrollX = Mathf.Max(0f, -content.anchoredPosition.x);
+            float maxScroll = Mathf.Max(0f, cw - vw);
+            if (itemLeft < scrollX) scrollX = itemLeft - topPadding;
+            else if (itemRight > scrollX + vw) scrollX = itemRight - vw + bottomPadding;
+            content.anchoredPosition = new Vector2(-Mathf.Clamp(scrollX, 0f, maxScroll), content.anchoredPosition.y);
+            return true;
+        }
         float vh = viewport.rect.height;
         if (vh <= 0.5f)
         {
@@ -368,7 +526,7 @@ public sealed class RailStripView : MonoBehaviour
         float itemTop = topPadding + _index * CarStride;
         float itemBottom = itemTop + carHeight;
         float scrollY = content.anchoredPosition.y;
-        float maxScroll = Mathf.Max(0f, ch - vh);
+        float maxScrollY = Mathf.Max(0f, ch - vh);
 
         if (itemTop < scrollY)
         {
@@ -378,7 +536,7 @@ public sealed class RailStripView : MonoBehaviour
         {
             scrollY = itemBottom - vh + bottomPadding;
         }
-        content.anchoredPosition = new Vector2(content.anchoredPosition.x, Mathf.Clamp(scrollY, 0f, maxScroll));
+        content.anchoredPosition = new Vector2(content.anchoredPosition.x, Mathf.Clamp(scrollY, 0f, maxScrollY));
         return true;
     }
 
@@ -388,15 +546,32 @@ public sealed class RailStripView : MonoBehaviour
         {
             return;
         }
+        if (horizontalLayout)
+        {
+            float maxScrollX = Mathf.Max(0f, content.sizeDelta.x - viewport.rect.width);
+            float clampedX = Mathf.Clamp(content.anchoredPosition.x, -maxScrollX, 0f);
+            content.anchoredPosition = new Vector2(clampedX, content.anchoredPosition.y);
+            return;
+        }
         float maxScroll = Mathf.Max(0f, content.sizeDelta.y - viewport.rect.height);
         float clamped = Mathf.Clamp(content.anchoredPosition.y, 0f, maxScroll);
         content.anchoredPosition = new Vector2(content.anchoredPosition.x, clamped);
     }
 
-    void UpdateContentHeight()
+    void UpdateContentExtent()
     {
         if (!content || !viewport)
         {
+            return;
+        }
+        if (horizontalLayout)
+        {
+            float extraSlot = addWagonSlotRect && addWagonSlotRect.gameObject.activeSelf ? (142f + carSpacing) : 0f;
+            float totalW = wagons.Count > 0
+                ? topPadding + wagons.Count * CarStride - carSpacing + extraSlot + bottomPadding
+                : viewport.rect.width;
+            float width = Mathf.Max(viewport.rect.width, totalW);
+            content.sizeDelta = new Vector2(width, content.sizeDelta.y);
             return;
         }
         float total = wagons.Count > 0
@@ -413,11 +588,12 @@ public sealed class RailStripView : MonoBehaviour
             return;
         }
 
-        float scrollY = Mathf.Max(0f, content.anchoredPosition.y);
-        int firstVisible = Mathf.Max(0, Mathf.FloorToInt((scrollY - topPadding) / CarStride));
+        float scrollAxis = horizontalLayout
+            ? Mathf.Max(0f, -content.anchoredPosition.x)
+            : Mathf.Max(0f, content.anchoredPosition.y);
+        int firstVisible = Mathf.Max(0, Mathf.FloorToInt((scrollAxis - topPadding) / CarStride));
         int maxStart = Mathf.Max(0, wagons.Count - carPool.Length);
         int start = Mathf.Min(firstVisible, maxStart);
-        // 자동 스크롤/휠 스크롤 중에는 첫 표시 인덱스가 바뀔 때만 슬롯을 재바인딩한다.
         if (!_force && start == lastPoolStart)
         {
             return;
@@ -435,8 +611,18 @@ public sealed class RailStripView : MonoBehaviour
             if (wagonIdx < wagons.Count)
             {
                 var rt = car.RectTransform;
-                rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -(topPadding + wagonIdx * CarStride));
-                car.Bind(wagons[wagonIdx], wagonIdx, wagonIdx == selectedIndex, hoveredIndex == wagonIdx);
+                if (horizontalLayout)
+                {
+                    rt.anchoredPosition = new Vector2(topPadding + wagonIdx * CarStride, rt.anchoredPosition.y);
+                }
+                else
+                {
+                    rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -(topPadding + wagonIdx * CarStride));
+                }
+                var wagon = wagons[wagonIdx];
+                bool fitGlow = fitFocusDefinition != null && wagon.Fit != null && !wagon.Fit.allCargo &&
+                    PuzzleInventoryValuation.Fits(wagon.Fit, fitFocusDefinition);
+                car.Bind(wagon, wagonIdx, wagonIdx == selectedIndex, hoveredIndex == wagonIdx, wagons.Count, fitGlow);
             }
             else
             {
@@ -451,16 +637,29 @@ public sealed class RailStripView : MonoBehaviour
         {
             return;
         }
-        float vh = viewport.rect.height;
-        float ch = content.sizeDelta.y;
-        float scrollY = content.anchoredPosition.y;
-        bool canScrollUp = scrollY > 2f;
-        bool canScrollDown = ch > vh + 2f && scrollY < ch - vh - 2f;
+        bool canPrev;
+        bool canNext;
+        if (horizontalLayout)
+        {
+            float vw = viewport.rect.width;
+            float cw = content.sizeDelta.x;
+            float scrollX = -content.anchoredPosition.x;
+            canPrev = scrollX > 2f;
+            canNext = cw > vw + 2f && scrollX < cw - vw - 2f;
+        }
+        else
+        {
+            float vh = viewport.rect.height;
+            float ch = content.sizeDelta.y;
+            float scrollY = content.anchoredPosition.y;
+            canPrev = scrollY > 2f;
+            canNext = ch > vh + 2f && scrollY < ch - vh - 2f;
+        }
 
-        if (topFade) topFade.enabled = canScrollUp;
-        if (bottomFade) bottomFade.enabled = canScrollDown;
-        if (scrollUpButton) scrollUpButton.interactable = canScrollUp;
-        if (scrollDownButton) scrollDownButton.interactable = canScrollDown;
+        if (topFade) topFade.enabled = canPrev;
+        if (bottomFade) bottomFade.enabled = canNext;
+        if (scrollUpButton) scrollUpButton.interactable = canPrev;
+        if (scrollDownButton) scrollDownButton.interactable = canNext;
     }
 
     void OnScrollChanged(Vector2 _pos)
@@ -472,8 +671,16 @@ public sealed class RailStripView : MonoBehaviour
     void ScrollUp()
     {
         if (!content || !viewport) return;
-        float next = Mathf.Max(0f, content.anchoredPosition.y - CarStride);
-        content.anchoredPosition = new Vector2(content.anchoredPosition.x, next);
+        if (horizontalLayout)
+        {
+            float next = Mathf.Min(0f, content.anchoredPosition.x + CarStride);
+            content.anchoredPosition = new Vector2(next, content.anchoredPosition.y);
+        }
+        else
+        {
+            float next = Mathf.Max(0f, content.anchoredPosition.y - CarStride);
+            content.anchoredPosition = new Vector2(content.anchoredPosition.x, next);
+        }
         UpdateVirtualPool(true);
         UpdateScrollIndicators();
     }
@@ -481,9 +688,18 @@ public sealed class RailStripView : MonoBehaviour
     void ScrollDown()
     {
         if (!content || !viewport) return;
-        float maxScroll = Mathf.Max(0f, content.sizeDelta.y - viewport.rect.height);
-        float next = Mathf.Min(maxScroll, content.anchoredPosition.y + CarStride);
-        content.anchoredPosition = new Vector2(content.anchoredPosition.x, next);
+        if (horizontalLayout)
+        {
+            float maxScroll = Mathf.Max(0f, content.sizeDelta.x - viewport.rect.width);
+            float next = Mathf.Max(-maxScroll, content.anchoredPosition.x - CarStride);
+            content.anchoredPosition = new Vector2(next, content.anchoredPosition.y);
+        }
+        else
+        {
+            float maxScroll = Mathf.Max(0f, content.sizeDelta.y - viewport.rect.height);
+            float next = Mathf.Min(maxScroll, content.anchoredPosition.y + CarStride);
+            content.anchoredPosition = new Vector2(content.anchoredPosition.x, next);
+        }
         UpdateVirtualPool(true);
         UpdateScrollIndicators();
     }
@@ -491,6 +707,20 @@ public sealed class RailStripView : MonoBehaviour
     void OnCarSelected(int _index)
     {
         WagonSelected?.Invoke(_index);
+    }
+
+    void OnCarMoveRequested(int _from, int _to)
+    {
+        if (wagons == null || _from < 0 || _to < 0 || _from >= wagons.Count || _to >= wagons.Count || _from == _to)
+        {
+            return;
+        }
+        WagonReordered?.Invoke(_from, _to);
+    }
+
+    void OnAddWagonClicked()
+    {
+        AddWagonRequested?.Invoke();
     }
 
     void OnCarHovered(int _index, Vector2 _screenPos)

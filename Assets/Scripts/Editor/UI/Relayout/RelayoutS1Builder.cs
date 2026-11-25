@@ -516,7 +516,7 @@ public static class RelayoutS1Builder
         var tmp = go.GetComponent<TextMeshProUGUI>();
         tmp.fontSize = _fontSize;
         tmp.alignment = _alignment;
-        tmp.enableWordWrapping = false;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
         tmp.raycastTarget = false;
         tmp.color = _palette.GetColor(_role);
         BindPalette(go, _palette, _role);

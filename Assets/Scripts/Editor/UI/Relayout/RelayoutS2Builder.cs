@@ -304,7 +304,7 @@ public static class RelayoutS2Builder
 
             var text = CreateLabel(_labelTemplate, rootRect, "StatusText", 14f,
                 TextAlignmentOptions.Center, _palette, UIPalette.ColorRole.Text);
-            text.enableWordWrapping = false;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
             Stretch(text.rectTransform);
             text.rectTransform.offsetMin = new Vector2(12f, 0f);
             text.rectTransform.offsetMax = new Vector2(-12f, 0f);
@@ -733,7 +733,7 @@ public static class RelayoutS2Builder
         var tmp = go.GetComponent<TextMeshProUGUI>();
         tmp.fontSize = _fontSize;
         tmp.alignment = _alignment;
-        tmp.enableWordWrapping = false;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
         tmp.raycastTarget = false;
         tmp.color = _palette.GetColor(_role);
         BindPalette(go, _palette, _role);

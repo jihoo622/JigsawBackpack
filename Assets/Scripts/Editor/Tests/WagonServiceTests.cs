@@ -97,10 +97,13 @@ namespace Tests.Relayout
             Assert.IsTrue(R.CallOutString(service, "TryPurchaseWagon", productId, out string failReason), failReason);
             Assert.AreEqual(2, service.WagonCount);
 
-            // Wagon 0 has starting cargo -> cannot sell
+            // Wagon 0 has starting cargo -> cannot bulk-sell before entering market
             Assert.Greater(R.Get<int>(service.TrainWagons[0], "OccupiedCells"), 0);
             Assert.IsFalse(R.CallOutString(service, "TrySellWagon", 0, out string loadedFail));
-            Assert.AreEqual("saleLoaded", loadedFail);
+            Assert.AreEqual("saleUnavailable", loadedFail);
+
+            // Entering market enables bulk-selling loaded wagon or selling empty wagon
+            Assert.IsTrue(R.Call<bool>(service, "TryEnterMarket"));
 
             // Wagon 1 is empty -> can sell
             var emptyWagon = service.TrainWagons[1];

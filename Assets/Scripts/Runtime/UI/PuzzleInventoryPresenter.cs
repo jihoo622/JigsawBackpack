@@ -1159,10 +1159,15 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
     // 모든 화물을 같은 값으로 받는 일반 화차(allCargo)는 늘 해당하므로 강조에서 뺀다.
     void RefreshWagonFitHighlights(PuzzleItemDefinition _definition)
     {
+        if (railStripView)
+        {
+            railStripView.SetFitHighlightItem(_definition);
+        }
         if (!UseMultiTrainWindows || trainWindowManager.Windows == null)
         {
             return;
         }
+        trainWindowManager.SetPreviewCargo(_definition);
         foreach (var trainWindow in trainWindowManager.Windows)
         {
             if (!trainWindow)
@@ -1841,6 +1846,12 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
         if (_placement == null)
         {
             currentHoveredInstanceId = null;
+            if (drag == null)
+            {
+                trainWindowManager?.SetPreviewCargo(null);
+                trainWindowView?.SetPreviewCargo(null);
+                railStripView?.SetFitHighlightItem(null);
+            }
             if (tooltipView)
             {
                 tooltipView.Close();
@@ -1909,6 +1920,12 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
                 session.HoursUntilNextFreshnessBand(_placement), previewHours,
                 previewName, previewActivations, price, isTrain ? PuzzleSynergyBonus.GroupByNeighbor(value.SynergyBonuses) : null,
                 isTrain ? session.AppliedPreservationPercent(_placement) : 0, isActionBoard);
+
+            // v5.3: 호버 툴팁 하단에 적합 화차 안내 + 행선지 시세 렌즈(TOP 3) 통합 표시 + 우측 화차 콘솔/하단 기차 실시간 프리뷰
+            PopulateTooltipDestinationLens(item, actualValue, isTrain, price, pos);
+            trainWindowManager?.SetPreviewCargo(item);
+            trainWindowView?.SetPreviewCargo(item);
+            railStripView?.SetFitHighlightItem(item);
             // 툴팁을 열면 미확인 알림만 지운다. 실제로 대기 중인 진행도와 빨간 표시는 상태가 풀릴 때까지 남는다.
             if (_placement.HasUnreadNotice && tooltipView.IsOpen)
             {
@@ -1962,6 +1979,79 @@ public sealed partial class PuzzleInventoryPresenter : MonoBehaviour
             _isTrain || _isActionBoard ? PuzzleSynergyScope.Train : PuzzleSynergyScope.Market,
             _isTrain ? _placement : null,
             session);
+    }
+
+    readonly List<(string cityLabel, string priceLabel, bool isTop, bool isPositive)> tooltipLensRows = new(3);
+
+    void PopulateTooltipDestinationLens(PuzzleItemDefinition _item, decimal _actualValue, bool _isTrain,
+        long? _currentPrice, Vector2 _screenPosition)
+    {
+        if (!tooltipView || session == null || _item == null)
+        {
+            return;
+        }
+
+        // 적합 화차 확인 (일반 범용 화차 외 전용 유물 화차 우선 표기)
+        var fitWagons = new List<string>();
+        for (int i = 0; i < session.TrainWagons.Count; i++)
+        {
+            var w = session.TrainWagons[i];
+            if (w.Fit != null && !w.Fit.allCargo && PuzzleInventoryValuation.Fits(w.Fit, _item))
+            {
+                string wName = w.WagonProduct?.displayName ?? w.DisplayName ?? "화차";
+                fitWagons.Add($"{i + 1:00} {wName} (+{w.Fit.valuePercentPerTurn}%)");
+            }
+        }
+        bool hasSpecificFit = fitWagons.Count > 0;
+        string fitSummary = hasSpecificFit
+            ? $"★ 적합 화차: {string.Join(", ", fitWagons)}"
+            : "전용 적합 화차 미보유 (화차 적재율 배수만 적용)";
+
+        // 방문·이웃 역 중 최고 매각가 TOP 3 수집
+        var merged = new Dictionary<string, PuzzleLensDestination>(System.StringComparer.Ordinal);
+        foreach (var d in session.LensVisitedDestinations(_item, _actualValue, _isTrain))
+        {
+            if (d.Level != PuzzleLensLevel.Unknown) merged[d.CityId] = d;
+        }
+        foreach (var d in session.LensDestinations(_item, _actualValue, _isTrain))
+        {
+            if (d.Level != PuzzleLensLevel.Unknown && !merged.ContainsKey(d.CityId)) merged[d.CityId] = d;
+        }
+
+        long refPrice = _currentPrice ?? System.Decimal.ToInt64(System.Decimal.Round(_actualValue, 0, System.MidpointRounding.AwayFromZero));
+        var top3 = merged.Values
+            .OrderByDescending(_d => _d.Quote.HasValue)
+            .ThenByDescending(_d => _d.Quote ?? long.MinValue)
+            .ThenBy(_d => _d.TravelTurns ?? long.MaxValue)
+            .Take(3)
+            .ToList();
+
+        tooltipLensRows.Clear();
+        for (int i = 0; i < top3.Count; i++)
+        {
+            var d = top3[i];
+            string cityLabel = d.TravelTurns.HasValue ? $"{d.CityName} ({d.TravelTurns.Value}턴)" : d.CityName;
+            string priceLabel;
+            bool isPositive = true;
+            if (d.Quote.HasValue)
+            {
+                long diff = d.Quote.Value - refPrice;
+                isPositive = diff >= 0;
+                string sign = diff >= 0 ? "+" : "";
+                priceLabel = $"{d.Quote.Value:N0}$ ({sign}{diff:N0}$)";
+            }
+            else if (!string.IsNullOrEmpty(d.RumorMessage))
+            {
+                priceLabel = d.RumorMessage;
+            }
+            else
+            {
+                priceLabel = d.Fare.HasValue ? $"운임 {d.Fare.Value:N0}$" : "시세 미확인";
+            }
+            tooltipLensRows.Add((cityLabel, priceLabel, i == 0, isPositive));
+        }
+
+        tooltipView.SetDestinationLens(fitSummary, hasSpecificFit, tooltipLensRows, _screenPosition);
     }
 
     void RenderValues()

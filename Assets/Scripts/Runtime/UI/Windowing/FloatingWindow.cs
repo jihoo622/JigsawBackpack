@@ -27,6 +27,7 @@ public sealed class FloatingWindow : MonoBehaviour, IPointerDownHandler
     [SerializeField] Vector2 defaultPosition = new Vector2(120f, 120f);
     [SerializeField] Vector2 defaultSize = new Vector2(480f, 400f);
     [SerializeField] bool startOpen = true;
+    [SerializeField] bool lockedToDefaultRect;
 
     RectTransform rectTransform;
     FloatingWindowManager manager;
@@ -49,6 +50,7 @@ public sealed class FloatingWindow : MonoBehaviour, IPointerDownHandler
     public Vector2 DefaultPosition => defaultPosition;
     public Vector2 DefaultSize => defaultSize;
     public bool UserPlaced => userPlaced;
+    public bool LockedToDefaultRect { get => lockedToDefaultRect; set => lockedToDefaultRect = value; }
     public bool IsOpen { get; private set; }
     public bool CloseBlocked { get; set; }
     public Rect CurrentRect => currentRect;
@@ -199,6 +201,11 @@ public sealed class FloatingWindow : MonoBehaviour, IPointerDownHandler
     internal void PlaceAutomatically(IReadOnlyList<Rect> _occupied)
     {
         InitializeIfNeeded();
+        if (lockedToDefaultRect)
+        {
+            PlaceAt(new Rect(defaultPosition.x, defaultPosition.y, defaultSize.x, defaultSize.y));
+            return;
+        }
         var manager = ResolveManager();
         Vector2 position = manager ? manager.FindOpenPosition(this, _occupied) : defaultPosition;
         PlaceAt(new Rect(position.x, position.y, defaultSize.x, defaultSize.y));
@@ -239,6 +246,11 @@ public sealed class FloatingWindow : MonoBehaviour, IPointerDownHandler
 
     internal void BeginDrag()
     {
+        if (lockedToDefaultRect)
+        {
+            BringToFront();
+            return;
+        }
         InitializeIfNeeded();
         BringToFront();
         dragStartRect = currentRect;
@@ -247,6 +259,10 @@ public sealed class FloatingWindow : MonoBehaviour, IPointerDownHandler
 
     internal void UpdateDrag(Vector2 _cumulativeDeltaTopLeft)
     {
+        if (lockedToDefaultRect || !dragging)
+        {
+            return;
+        }
         Vector2 screenSize = GetScreenSize();
         var moved = new Rect(
             dragStartRect.x + _cumulativeDeltaTopLeft.x,
@@ -262,6 +278,11 @@ public sealed class FloatingWindow : MonoBehaviour, IPointerDownHandler
 
     internal void EndDrag()
     {
+        if (lockedToDefaultRect)
+        {
+            dragging = false;
+            return;
+        }
         dragging = false;
         userPlaced = true;
         desiredRect = currentRect;
@@ -308,6 +329,17 @@ public sealed class FloatingWindow : MonoBehaviour, IPointerDownHandler
 
     void LoadState()
     {
+        if (lockedToDefaultRect)
+        {
+            userPlaced = false;
+            PlaceAt(new Rect(defaultPosition.x, defaultPosition.y, defaultSize.x, defaultSize.y));
+            IsOpen = startOpen;
+            if (!hiddenForBackgroundOnly && gameObject.activeSelf != IsOpen)
+            {
+                gameObject.SetActive(IsOpen);
+            }
+            return;
+        }
         Vector2 screenSize = GetScreenSize();
         string key = PREFS_PREFIX + WindowId;
         if (PlayerPrefs.HasKey(key))

@@ -263,8 +263,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Label
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -437,6 +437,22 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &910000000000000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2566408046991276005}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d0374033384401fb5c758765d81c6fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TagBadgeView
+  plate: {fileID: 592321811625741832}
+  label: {fileID: 8803154686156848294}
+  layoutGroup: {fileID: 0}
+  fontSizeOverride: 0
 --- !u!1 &3023857255969752514
 GameObject:
   m_ObjectHideFlags: 0
@@ -611,8 +627,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Line_1
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -749,8 +765,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Label
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -905,6 +921,34 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &910000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3961170139183221328}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 39e261fc0dc44e0fa7664c559a6b6bcc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TagBadgeGroup
+  badgePrefab: {fileID: 100000000000000007, guid: d819369c810b4272b39369db202ca7f8, type: 3}
+  slots:
+  - {fileID: 910000000000000002}
+  - {fileID: 910000000000000003}
+  - {fileID: 910000000000000004}
+  emptyLabel: {fileID: 0}
+  emptyText: 
+  fontSizeOverride: 14
+  overrideBadgePadding: 0
+  badgePadding:
+    m_Left: 0
+    m_Right: 0
+    m_Top: 0
+    m_Bottom: 0
+  hideWhenEmpty: 1
+  maxVisibleCount: 0
 --- !u!1 &4147089308949843454
 GameObject:
   m_ObjectHideFlags: 0
@@ -972,8 +1016,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Value
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1109,8 +1153,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Label
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1246,8 +1290,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Line_0
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1420,6 +1464,22 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &910000000000000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5130901751341978156}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d0374033384401fb5c758765d81c6fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TagBadgeView
+  plate: {fileID: 781655280281590697}
+  label: {fileID: 2211086623904100700}
+  layoutGroup: {fileID: 0}
+  fontSizeOverride: 0
 --- !u!1 &5287523792307217917
 GameObject:
   m_ObjectHideFlags: 0
@@ -1583,8 +1643,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Value
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1757,6 +1817,22 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &910000000000000004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5487674548416118676}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d0374033384401fb5c758765d81c6fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TagBadgeView
+  plate: {fileID: 7558252552296807428}
+  label: {fileID: 2398013031297863446}
+  layoutGroup: {fileID: 0}
+  fontSizeOverride: 0
 --- !u!1 &5565021204473356768
 GameObject:
   m_ObjectHideFlags: 0
@@ -1888,8 +1964,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Description
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2025,8 +2101,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Label
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2163,8 +2239,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Label
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2320,8 +2396,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Value
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2457,8 +2533,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Line_2
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2595,8 +2671,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Label
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2752,8 +2828,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Line_3
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2953,8 +3029,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Header
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -3213,8 +3289,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Title
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -3283,74 +3359,3 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
---- !u!114 &910000000000000001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3961170139183221328}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 39e261fc0dc44e0fa7664c559a6b6bcc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TagBadgeGroup
-  badgePrefab: {fileID: 100000000000000007, guid: d819369c810b4272b39369db202ca7f8, type: 3}
-  slots:
-  - {fileID: 910000000000000002}
-  - {fileID: 910000000000000003}
-  - {fileID: 910000000000000004}
-  emptyLabel: {fileID: 0}
-  emptyText: 
-  badgeBlend: 0.35
-  fontSizeOverride: 14
-  hideWhenEmpty: 1
-  maxVisibleCount: 0
---- !u!114 &910000000000000002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5130901751341978156}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2d0374033384401fb5c758765d81c6fb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TagBadgeView
-  plate: {fileID: 781655280281590697}
-  label: {fileID: 2211086623904100700}
-  defaultBlend: 0.35
-  fontSizeOverride: 0
---- !u!114 &910000000000000003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2566408046991276005}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2d0374033384401fb5c758765d81c6fb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TagBadgeView
-  plate: {fileID: 592321811625741832}
-  label: {fileID: 8803154686156848294}
-  defaultBlend: 0.35
-  fontSizeOverride: 0
---- !u!114 &910000000000000004
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5487674548416118676}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2d0374033384401fb5c758765d81c6fb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TagBadgeView
-  plate: {fileID: 7558252552296807428}
-  label: {fileID: 2398013031297863446}
-  defaultBlend: 0.35
-  fontSizeOverride: 0

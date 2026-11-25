@@ -96,7 +96,6 @@ public sealed class PuzzleInventoryView : MonoBehaviour
     Vector2 gridMin;
     float cellSize;
     bool showSynergies;
-    bool initializedView;
     PuzzleInventory lastRenderedInventory;
     int? lastHiddenInstanceId;
     int? lastHighlightedInstanceId;
@@ -215,7 +214,6 @@ public sealed class PuzzleInventoryView : MonoBehaviour
 
     internal void SetTitle(string _title)
     {
-        initializedView = true;
         if (boardTitle)
         {
             boardTitle.text = _title;
@@ -279,7 +277,10 @@ public sealed class PuzzleInventoryView : MonoBehaviour
             cell.enabled = i < cellCount && !blockedCells.Contains(new Vector2Int(i % _width, i / _width));
             if (cell.enabled)
             {
-                cell.color = Presentation.PuzzleCell;
+                // 2D 픽셀 슬롯 스프라이트가 연결된 경우 어두운·밝은 화물 모두 뚜렷하게 돋보이는 따뜻한 중간 톤으로 틴트한다.
+                cell.color = cell.sprite != null
+                    ? new Color(0.36f, 0.30f, 0.25f, 1f)
+                    : Presentation.PuzzleCell;
                 cell.rectTransform.localPosition = GetCellCenter(new Vector2Int(i % _width, i / _width));
                 cell.rectTransform.sizeDelta = Vector2.one * (cellSize - cellGap);
             }

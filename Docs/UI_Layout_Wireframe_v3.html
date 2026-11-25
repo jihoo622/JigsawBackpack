@@ -1,0 +1,2122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Trainventory — UI Layout Wireframe v3 (Resonance × Uncharted Waters + Full Inventory · 1920×1080)</title>
+<style>
+:root {
+  --bg-page: #090b0f;
+  --bg-stage: #11151d;
+  --bg-panel: #181d27;
+  --bg-panel-2: #202735;
+  --bg-glass: rgba(16, 20, 29, 0.86);
+  --bg-inset: #10131a;
+  --border: #2e374a;
+  --border-hi: #4b5873;
+  --text: #f0ebe0;
+  --text-dim: #9ea8bc;
+  --text-muted: #6c768b;
+
+  --gold: #e6ba58;
+  --gold-hi: #ffdd87;
+  --gold-bg: rgba(230, 186, 88, 0.15);
+  --brass: #b88738;
+  --green: #45c788;
+  --green-bg: rgba(69, 199, 136, 0.16);
+  --blue: #5aa9ff;
+  --blue-bg: rgba(90, 169, 255, 0.15);
+  --cyan: #5fd5e8;
+  --red: #ef6363;
+  --red-bg: rgba(239, 99, 99, 0.17);
+  --orange: #eb8c46;
+  --purple: #b98dfa;
+
+  --tag-ore: #8a95a8;
+  --tag-food: #d96459;
+  --tag-grain: #d6a94f;
+  --tag-salt: #7eb8da;
+  --tag-metal: #7a86c8;
+  --tag-wood: #a87549;
+  --tag-luxury: #c87be0;
+  --tag-contraband: #c45870;
+
+  --region-accent: #eb8c46;
+}
+
+/* Pure Wireframe Blueprint Mode */
+body.wireframe-mode {
+  --bg-stage: #ffffff;
+  --bg-panel: #f6f8fb;
+  --bg-panel-2: #eaeef4;
+  --bg-glass: rgba(248, 250, 252, 0.95);
+  --bg-inset: #e4e8f0;
+  --border: #22262e;
+  --border-hi: #000000;
+  --text: #111317;
+  --text-dim: #3e4654;
+  --text-muted: #677082;
+  --gold: #111317;
+  --gold-hi: #000000;
+  --gold-bg: #dfe4ec;
+  --brass: #2c313c;
+  --green: #111317;
+  --green-bg: #dfe4ec;
+  --blue: #111317;
+  --blue-bg: #dfe4ec;
+  --cyan: #111317;
+  --red: #111317;
+  --red-bg: #d8dde6;
+  --orange: #111317;
+  --purple: #111317;
+  --region-accent: #111317;
+}
+body.wireframe-mode .hub-backdrop-svg,
+body.wireframe-mode .transit-scene-svg { filter: grayscale(1) opacity(0.2); }
+body.wireframe-mode .cargo-emoji { filter: grayscale(1); opacity: 0.55; }
+body.wireframe-mode .hub-depart-btn,
+body.wireframe-mode .btn-primary { background: #111317 !important; color: #fff !important; border-color: #000 !important; box-shadow: none !important; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%;
+  background: var(--bg-page);
+  color: var(--text);
+  font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* =========================================================
+   OUTSIDE-CANVAS REVIEW BAR
+   ========================================================= */
+.review-bar {
+  position: fixed; top: 0; left: 0; right: 0; height: 44px;
+  background: #0c0f15; border-bottom: 1px solid #252d3e;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 14px; gap: 8px; z-index: 1000; font-size: 12px;
+}
+.rb-group { display: flex; align-items: center; gap: 6px; }
+.rb-badge {
+  background: linear-gradient(135deg, #e6ba58, #a36f1f);
+  color: #141008; font-weight: 900; padding: 3px 8px; border-radius: 4px; font-size: 11px;
+}
+.screen-nav {
+  display: flex; align-items: center; gap: 3px;
+  background: #141923; border: 1px solid #2a3347;
+  padding: 3px 6px; border-radius: 999px;
+}
+.sn-btn {
+  background: transparent; border: 1px solid transparent; color: #8f9bb2;
+  padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.sn-btn:hover { color: #fff; background: rgba(255,255,255,0.06); }
+.sn-btn.active { background: rgba(230,186,88,0.2); border-color: #e6ba58; color: #ffdd87; }
+.sn-sep { color: #4a556d; font-size: 10px; }
+.rb-btn {
+  background: #171c27; border: 1px solid #2f394e; color: #ced6e5;
+  padding: 5px 10px; border-radius: 5px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.rb-btn:hover { border-color: #e6ba58; color: #ffdd87; }
+.rb-btn.active { background: rgba(230,186,88,0.18); border-color: #e6ba58; color: #ffdd87; }
+
+/* Stage Viewport */
+.viewport {
+  position: fixed; top: 44px; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 45%, #171c27 0%, #080a0e 78%);
+}
+.stage {
+  width: 1920px; height: 1080px;
+  background: var(--bg-stage); border: 1px solid #2a3242;
+  box-shadow: 0 28px 90px rgba(0,0,0,0.78);
+  transform-origin: center center; position: relative; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+
+.anno {
+  display: none; position: absolute; top: 6px; left: 8px;
+  background: rgba(14, 165, 233, 0.92); color: #031522;
+  font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 4px;
+  z-index: 80; pointer-events: none;
+}
+body.show-annotations .anno { display: inline-block; }
+body.show-annotations .anno-zone { outline: 1px dashed rgba(56, 189, 248, 0.72); outline-offset: -1px; }
+
+/* =========================================================
+   GLOBAL TOP HUD (1920 x 58)
+   ========================================================= */
+.top-hud {
+  height: 58px; flex-shrink: 0;
+  background: linear-gradient(180deg, rgba(22,27,37,0.97) 0%, rgba(15,19,27,0.94) 100%);
+  border-bottom: 1px solid var(--border);
+  display: grid; grid-template-columns: 1fr 480px 1fr;
+  align-items: center; padding: 0 20px; position: relative; z-index: 60;
+}
+body.wireframe-mode .top-hud { background: var(--bg-panel); }
+.hud-left { display: flex; align-items: center; gap: 10px; }
+.back-hub-btn {
+  display: none; align-items: center; gap: 5px;
+  background: var(--bg-panel-2); border: 1px solid var(--border-hi);
+  color: var(--text); padding: 6px 11px; border-radius: 7px;
+  font-size: 12px; font-weight: 800; cursor: pointer;
+}
+.back-hub-btn.show { display: inline-flex; }
+.back-hub-btn:hover { border-color: var(--gold); color: var(--gold-hi); }
+.hud-loc-badge {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg-inset); border: 1px solid var(--border);
+  border-left: 3px solid var(--region-accent);
+  padding: 5px 12px; border-radius: 7px;
+}
+.hud-loc-name { font-size: 14px; font-weight: 900; }
+.hud-loc-sub { font-size: 11px; color: var(--text-dim); }
+.hud-time-pill {
+  font-size: 12px; color: var(--text-dim);
+  background: var(--bg-inset); border: 1px solid var(--border);
+  padding: 6px 10px; border-radius: 7px;
+}
+.hud-time-pill strong { color: var(--text); }
+
+.debt-hud {
+  height: 40px; background: var(--bg-inset); border: 1px solid var(--border-hi);
+  border-radius: 8px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 12px; gap: 8px; cursor: pointer;
+}
+.debt-hud:hover { border-color: var(--gold); }
+.debt-hud.due { border-color: var(--red); background: var(--red-bg); animation: pulseRed 1.4s infinite; }
+@keyframes pulseRed { 0%,100% { box-shadow: 0 0 0 0 rgba(239,99,99,0.45); } 50% { box-shadow: 0 0 0 6px rgba(239,99,99,0); } }
+.debt-pips { display: flex; gap: 4px; }
+.pip { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--border-hi); }
+.pip.filled { background: var(--gold); border-color: var(--gold); }
+.debt-hud.due .pip.filled { background: var(--red); border-color: var(--red); }
+
+.hud-right { display: flex; align-items: center; justify-content: flex-end; gap: 9px; }
+.hud-inv-btn {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--gold-bg); border: 1.5px solid var(--brass);
+  color: var(--gold-hi); padding: 6px 12px; border-radius: 8px;
+  font-size: 12.5px; font-weight: 900; cursor: pointer;
+}
+.hud-inv-btn:hover, .hud-inv-btn.active { border-color: var(--gold-hi); background: rgba(230,186,88,0.28); }
+.hud-stat {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--bg-inset); border: 1px solid var(--border);
+  padding: 5px 11px; border-radius: 7px; font-size: 12.5px;
+}
+.hud-stat strong { font-size: 14.5px; font-weight: 900; }
+.hud-stat.gold strong { color: var(--gold-hi); }
+.hud-stat.rep strong { color: var(--cyan); }
+
+/* =========================================================
+   HELD CARGO FLOATING STATUS BAR (WHEN PICKED UP!)
+   ========================================================= */
+.held-banner {
+  display: none;
+  position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+  background: rgba(16, 20, 29, 0.96);
+  border: 2px solid var(--gold-hi);
+  border-radius: 999px;
+  padding: 7px 18px;
+  align-items: center; gap: 14px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+  z-index: 150;
+  font-size: 13px;
+}
+.held-banner.show { display: flex; }
+
+/* =========================================================
+   SCREEN HOST (1920 x 1022)
+   ========================================================= */
+.screen-host { flex: 1; position: relative; overflow: hidden; }
+.screen { position: absolute; inset: 0; display: none; flex-direction: column; }
+.screen.active { display: flex; }
+
+.btn-primary {
+  background: linear-gradient(135deg, #eac060 0%, #c18827 100%);
+  border: 1.5px solid #ffe08e; color: #1a1204; font-weight: 900;
+  border-radius: 9px; cursor: pointer; transition: all 0.15s;
+}
+.btn-primary:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.6); }
+.btn-ghost {
+  background: var(--bg-panel-2); border: 1px solid var(--border-hi);
+  color: var(--text); font-weight: 700; border-radius: 8px;
+  padding: 7px 12px; font-size: 12px; cursor: pointer;
+}
+.btn-ghost:hover { border-color: var(--gold); color: var(--gold-hi); }
+.btn-ghost.active { border-color: var(--gold); background: var(--gold-bg); color: var(--gold-hi); }
+
+.panel-box {
+  background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; position: relative;
+}
+.trend-chip {
+  font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg-inset);
+}
+.trend-chip.up { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+.trend-chip.down { border-color: var(--blue); color: var(--blue); background: var(--blue-bg); }
+
+/* Mini Grid Silhouette (Reusable everywhere!) */
+.mini-grid {
+  display: grid; gap: 2px;
+  background: #0d1017; padding: 4px; border-radius: 5px; border: 1px solid var(--border);
+  width: fit-content;
+}
+.mg-cell { width: 9px; height: 9px; border-radius: 2px; background: rgba(255,255,255,0.08); }
+.mg-cell.occ { background: var(--gold); }
+.mg-cell.occ-full { background: var(--green); }
+.mg-cell.occ-cold { background: var(--cyan); }
+
+/* =========================================================
+   POLYOMINO INTERACTIVE GRID (PICKUP · ROTATE · GHOST · PLACE)
+   ========================================================= */
+.poly-stage {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  background: var(--bg-inset); padding: 12px; position: relative;
+}
+.poly-grid {
+  position: relative; display: grid;
+  background: #141822; border: 2px solid var(--border-hi);
+  border-radius: 8px; padding: 6px; gap: 3px;
+}
+body.wireframe-mode .poly-grid { background: #e6ebf2; }
+.g-cell {
+  background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 4px; cursor: pointer; transition: background 0.08s;
+}
+.g-cell.ghost-ok { background: rgba(69,199,136,0.38) !important; border-color: var(--green) !important; }
+.g-cell.ghost-bad { background: rgba(239,99,99,0.38) !important; border-color: var(--red) !important; }
+body.wireframe-mode .g-cell { background: #fff; border-color: #9ba3b2; }
+.c-layer { position: absolute; inset: 6px; pointer-events: none; }
+.c-piece { position: absolute; pointer-events: auto; cursor: pointer; transition: transform 0.1s; }
+.c-piece:hover { z-index: 20; filter: brightness(1.14); }
+.c-piece.holding-mode { pointer-events: none; opacity: 0.78; }
+.c-sub { position: absolute; display: flex; align-items: center; justify-content: center; }
+.cargo-emoji { line-height: 1; pointer-events: none; }
+.c-price {
+  position: absolute; bottom: 2px; right: 3px;
+  background: rgba(12,15,21,0.88); color: var(--gold-hi);
+  font-size: 10px; font-weight: 800; padding: 1px 4px; border-radius: 3px;
+}
+.c-fit {
+  position: absolute; top: 2px; left: 3px;
+  background: var(--green); color: #052012;
+  font-size: 9px; font-weight: 900; padding: 1px 4px; border-radius: 3px;
+}
+.c-fresh {
+  position: absolute; top: 2px; right: 3px;
+  background: rgba(95,213,232,0.92); color: #041d24;
+  font-size: 9px; font-weight: 900; padding: 1px 4px; border-radius: 3px;
+}
+
+/* Load Bar Strip */
+.load-bar-strip {
+  padding: 9px 14px; background: var(--bg-panel-2); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 11px; font-size: 12px;
+}
+.lm-track { flex: 1; height: 10px; background: #121620; border-radius: 99px; border: 1px solid var(--border); position: relative; }
+.lm-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--brass), var(--gold)); transition: width 0.2s; }
+.lm-fill.full { background: linear-gradient(90deg, #2ea870, #5de4a0); }
+.lm-tick { position: absolute; top: -2px; bottom: -2px; width: 2px; background: rgba(255,255,255,0.45); }
+
+/* Staging Tray (Temporary Holding Area while Packing) */
+.staging-bar {
+  padding: 9px 14px; background: #141822; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 54px;
+}
+.staging-slots { display: flex; align-items: center; gap: 8px; flex: 1; }
+.staging-chip {
+  background: var(--bg-panel-2); border: 1.5px solid var(--gold);
+  border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 800;
+  display: flex; align-items: center; gap: 6px; cursor: pointer;
+}
+.staging-chip:hover { background: var(--gold-bg); }
+.staging-drop-btn {
+  border: 1.5px dashed var(--border-hi); background: transparent;
+  color: var(--text-dim); padding: 6px 12px; border-radius: 8px;
+  font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.staging-drop-btn.ready { border-color: var(--gold); color: var(--gold-hi); background: var(--gold-bg); }
+
+/* =========================================================
+   [SCREEN 1] HUB LOBBY (대항해시대 항구 × 레조넌스 역 로비)
+   ========================================================= */
+.hub-screen { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.hub-backdrop-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hub-left-stack {
+  position: absolute; top: 24px; left: 26px; bottom: 24px; width: 520px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  pointer-events: none; z-index: 15;
+}
+.hub-left-stack > * { pointer-events: auto; }
+.hub-title-card {
+  background: var(--bg-glass); backdrop-filter: blur(8px);
+  border: 1px solid var(--border-hi); border-left: 5px solid var(--region-accent);
+  border-radius: 14px; padding: 18px 20px; box-shadow: 0 14px 40px rgba(0,0,0,0.45);
+}
+.hub-radio-card {
+  margin-top: 10px; background: var(--bg-glass); backdrop-filter: blur(8px);
+  border: 1px solid rgba(230,186,88,0.45); border-radius: 12px;
+  padding: 11px 15px; display: flex; gap: 10px; align-items: flex-start;
+}
+.hub-train-card {
+  background: var(--bg-glass); backdrop-filter: blur(8px);
+  border: 1px solid var(--border-hi); border-radius: 14px;
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+  box-shadow: 0 14px 40px rgba(0,0,0,0.45);
+}
+.htc-cars { display: flex; gap: 9px; overflow-x: auto; }
+.htc-car-pill {
+  flex: 1; min-width: 150px; background: var(--bg-inset); border: 1px solid var(--border);
+  border-radius: 9px; padding: 9px 10px; cursor: pointer;
+  display: flex; flex-direction: column; gap: 6px; transition: all 0.14s;
+}
+.htc-car-pill:hover { border-color: var(--gold); transform: translateY(-2px); }
+
+.hub-right-menu {
+  position: absolute; top: 24px; right: 26px; bottom: 24px; width: 420px;
+  display: flex; flex-direction: column; justify-content: space-between; z-index: 15;
+}
+.hub-facility-list { display: flex; flex-direction: column; gap: 10px; }
+.hub-fac-card {
+  background: var(--bg-glass); backdrop-filter: blur(8px);
+  border: 1.5px solid var(--border-hi); border-radius: 13px;
+  padding: 13px 16px; display: flex; align-items: center; gap: 13px;
+  cursor: pointer; color: var(--text); text-align: left; transition: all 0.15s;
+}
+.hub-fac-card:hover:not(.locked) { border-color: var(--gold-hi); transform: translateX(-6px); background: rgba(34,40,54,0.95); }
+.hub-fac-card.featured { border-color: var(--gold); background: linear-gradient(135deg, rgba(230,186,88,0.18), rgba(20,25,35,0.92)); }
+.hub-fac-card.locked { opacity: 0.45; border-style: dashed; cursor: not-allowed; }
+.hfc-icon {
+  width: 46px; height: 46px; border-radius: 10px; background: var(--bg-inset);
+  border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0;
+}
+.hfc-tag { font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: var(--gold); color: #191205; }
+.hfc-tag.green { background: var(--green); color: #052012; }
+.hfc-tag.blue { background: var(--blue); color: #06182c; }
+
+.hub-depart-row { display: flex; gap: 10px; }
+.hub-wait-btn {
+  width: 114px; height: 74px; background: var(--bg-glass); border: 1.5px solid var(--border-hi);
+  border-radius: 13px; color: var(--text-dim); font-size: 12.5px; font-weight: 800;
+  cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+}
+.hub-wait-btn:hover { border-color: var(--gold); color: var(--text); }
+.hub-depart-btn {
+  flex: 1; height: 74px; background: linear-gradient(135deg, #efc566 0%, #bf8423 100%);
+  border: 2px solid #ffe49b; border-radius: 14px; color: #191103; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  box-shadow: 0 12px 32px rgba(230,186,88,0.34);
+}
+.hub-depart-btn:hover { filter: brightness(1.06); transform: translateY(-2px); }
+
+/* =========================================================
+   [SCREEN 2I] DEDICATED TRAIN INVENTORY & PACKING TABLE (화차 인벤토리)
+   ========================================================= */
+.inv-layout {
+  flex: 1; padding: 14px 20px; display: flex; flex-direction: column; gap: 12px;
+}
+.inv-rail-strip {
+  height: 118px; background: linear-gradient(180deg, #1a202e 0%, #10141c 100%);
+  border: 1px solid var(--border-hi); border-radius: 12px;
+  padding: 10px 16px; display: flex; align-items: center; gap: 10px; position: relative;
+}
+body.wireframe-mode .inv-rail-strip { background: var(--bg-panel); }
+.inv-car-chip {
+  flex: 1; max-width: 310px; height: 94px;
+  background: var(--bg-panel); border: 2px solid var(--border);
+  border-radius: 10px; padding: 9px 12px;
+  display: flex; align-items: center; gap: 11px; cursor: pointer; transition: all 0.14s;
+}
+.inv-car-chip.left-sel { border-color: var(--gold-hi); background: var(--gold-bg); }
+.inv-car-chip.right-sel { border-color: var(--blue); background: var(--blue-bg); }
+.inv-car-chip.fit-glow { border-color: var(--green); box-shadow: 0 0 14px rgba(69,199,136,0.45); }
+
+.inv-dual-stage {
+  flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-height: 0;
+}
+
+/* =========================================================
+   [SCREEN 2A] EXCHANGE (교역소 × 풀 인벤토리 통합)
+   ========================================================= */
+.exchange-layout { flex: 1; display: flex; flex-direction: column; padding: 14px 20px; gap: 11px; }
+.ex-header-bar {
+  height: 52px; background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: 11px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+}
+.ex-mode-btn {
+  padding: 7px 15px; border-radius: 8px; border: 1.5px solid var(--border);
+  background: var(--bg-inset); color: var(--text-dim); font-size: 13px; font-weight: 800; cursor: pointer;
+}
+.ex-mode-btn.active { border-color: var(--gold); background: var(--gold-bg); color: var(--gold-hi); }
+.ex-main-grid { flex: 1; display: grid; grid-template-columns: 880px 1fr; gap: 15px; min-height: 0; }
+.ex-wagon-tabs {
+  display: flex; gap: 8px; padding: 9px 12px; background: var(--bg-inset);
+  border-bottom: 1px solid var(--border); overflow-x: auto;
+}
+.ew-tab {
+  flex: 1; min-width: 170px; background: var(--bg-panel); border: 1.5px solid var(--border);
+  border-radius: 9px; padding: 7px 10px; cursor: pointer; color: var(--text); text-align: left;
+  display: flex; align-items: center; gap: 9px;
+}
+.ew-tab.active { border-color: var(--gold); background: var(--gold-bg); }
+.ew-tab.fit-glow { border-color: var(--green); box-shadow: 0 0 12px rgba(69,199,136,0.4); }
+
+.ledger-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ledger-table th { text-align: left; padding: 10px 12px; background: var(--bg-inset); color: var(--text-muted); font-size: 11.5px; border-bottom: 1px solid var(--border); }
+.ledger-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
+.ledger-table tr:hover td { background: rgba(255,255,255,0.03); }
+
+.ex-bottom-receipt {
+  height: 68px; background: var(--bg-panel); border: 1px solid var(--border-hi);
+  border-radius: 11px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+}
+.eq-chip { background: var(--bg-inset); border: 1px solid var(--border); padding: 4px 10px; border-radius: 7px; font-size: 12px; }
+.eq-chip.best { border-color: var(--green); background: var(--green-bg); }
+
+/* =========================================================
+   [SCREEN 2B] DEPOT / SHIPYARD & [2C] WORKSHOP & [2D] BOARD
+   ========================================================= */
+.depot-layout { flex: 1; padding: 16px 22px; display: flex; flex-direction: column; gap: 15px; }
+.depot-hangar {
+  height: 295px; background: linear-gradient(180deg, #1b2130 0%, #10141c 100%);
+  border: 1.5px solid var(--border-hi); border-radius: 14px; position: relative;
+  display: flex; flex-direction: column; justify-content: space-between; padding: 15px 22px 26px; overflow: hidden;
+}
+body.wireframe-mode .depot-hangar { background: var(--bg-panel); }
+.depot-rail {
+  position: absolute; left: 0; right: 0; bottom: 12px; height: 14px;
+  border-top: 3px solid #535d73; border-bottom: 3px solid #353d4d;
+  background: repeating-linear-gradient(90deg, #293040 0 10px, transparent 10px 28px);
+}
+.depot-consist { display: flex; align-items: flex-end; gap: 0; position: relative; z-index: 5; }
+.depot-coupler { width: 20px; height: 10px; margin-bottom: 44px; background: #4b5569; flex-shrink: 0; }
+.depot-car {
+  width: 288px; height: 174px; background: var(--bg-panel-2); border: 2px solid var(--border-hi);
+  border-radius: 12px 12px 8px 8px; padding: 11px 13px;
+  display: flex; flex-direction: column; justify-content: space-between; cursor: pointer;
+}
+.depot-car.active { border-color: var(--gold-hi); box-shadow: 0 0 22px rgba(230,186,88,0.25); transform: translateY(-4px); }
+.depot-shop-row { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr) 360px; gap: 14px; }
+.shop-relic-card {
+  background: var(--bg-panel); border: 1.5px solid var(--border); border-radius: 12px;
+  padding: 18px; display: flex; flex-direction: column; gap: 11px;
+}
+.shop-relic-card:hover { border-color: var(--gold); }
+
+.subscreen-pad { flex: 1; padding: 14px 20px; display: grid; grid-template-columns: 860px 1fr; gap: 16px; }
+
+/* =========================================================
+   [SCREEN 3] CHART & [SCREEN 4] TRANSIT
+   ========================================================= */
+.chart-layout { flex: 1; display: grid; grid-template-columns: 360px 1fr 440px; gap: 14px; padding: 14px 18px; }
+.radar-item {
+  padding: 11px 14px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+}
+.radar-item:hover { background: rgba(255,255,255,0.03); }
+.radar-item.active { background: var(--gold-bg); border-left: 4px solid var(--gold); }
+.chart-canvas {
+  background: radial-gradient(circle at 50% 45%, #1c2434 0%, #10151f 80%);
+  border: 1.5px solid var(--border-hi); border-radius: 12px; position: relative; overflow: hidden;
+}
+body.wireframe-mode .chart-canvas { background: var(--bg-panel); }
+
+.transit-screen {
+  position: relative; width: 100%; height: 100%;
+  background: linear-gradient(180deg, #161b29 0%, #262130 58%, #12151d 100%);
+  display: flex; flex-direction: column; justify-content: space-between; padding: 24px 34px; overflow: hidden;
+}
+body.wireframe-mode .transit-screen { background: var(--bg-stage); }
+.transit-top-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--bg-glass); border: 1px solid var(--border-hi);
+  border-radius: 12px; padding: 14px 22px; z-index: 10;
+}
+.transit-bar-bg { height: 10px; background: #12161f; border-radius: 99px; border: 1px solid var(--border); overflow: hidden; }
+.transit-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--brass), var(--gold-hi)); transition: width 1.5s ease-in-out; }
+.transit-stage-mid { flex: 1; position: relative; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 28px; }
+.transit-scene-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.running-train-row { position: relative; z-index: 10; display: flex; align-items: flex-end; justify-content: center; animation: trainBob 0.55s infinite alternate ease-in-out; }
+@keyframes trainBob { 0% { transform: translateY(0); } 100% { transform: translateY(-3px); } }
+.rt-car {
+  width: 264px; height: 138px; background: linear-gradient(180deg, #272d3d, #181c26);
+  border: 2px solid var(--gold); border-radius: 10px 10px 6px 6px; padding: 10px 12px;
+  position: relative; display: flex; flex-direction: column; justify-content: space-between;
+}
+.rt-float-pop {
+  position: absolute; top: -34px; left: 50%; transform: translateX(-50%);
+  background: var(--green); color: #052012; font-size: 12.5px; font-weight: 900;
+  padding: 4px 11px; border-radius: 999px; white-space: nowrap;
+}
+.rt-float-pop.cold { background: var(--cyan); color: #041d24; }
+.transit-bottom-feed {
+  z-index: 10; display: grid; grid-template-columns: 1fr 340px; gap: 18px;
+  background: var(--bg-glass); border: 1px solid var(--border-hi);
+  border-radius: 14px; padding: 15px 22px; align-items: center;
+}
+.tf-pill { background: var(--bg-inset); border: 1px solid var(--border); padding: 7px 12px; border-radius: 8px; font-size: 13px; }
+
+/* Modals / Tooltip / Toast */
+.modal-backdrop { position: absolute; inset: 0; background: rgba(7,9,14,0.78); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 200; }
+.modal-backdrop.open { display: flex; }
+.debt-card { width: 680px; background: #1b191c; border: 2px solid var(--brass); border-radius: 16px; overflow: hidden; }
+.debt-card.due { border-color: var(--red); }
+.sched-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.sched-box { background: var(--bg-inset); border: 1px solid var(--border); border-radius: 8px; padding: 9px 6px; text-align: center; font-size: 11.5px; }
+.sched-box.paid { border-color: var(--green); color: var(--green); opacity: 0.7; }
+.sched-box.now { border-color: var(--gold); background: var(--gold-bg); color: var(--gold-hi); font-weight: 800; }
+.sched-box.due { border-color: var(--red); background: var(--red-bg); color: #ff9c9c; font-weight: 800; }
+
+.cargo-tooltip {
+  position: absolute; width: 280px; background: rgba(15,19,27,0.96);
+  border: 1.5px solid var(--gold); border-radius: 10px; padding: 11px 13px;
+  pointer-events: none; z-index: 300; display: none; font-size: 12px;
+}
+.stage-toast {
+  position: absolute; top: 114px; left: 50%; transform: translateX(-50%);
+  background: rgba(16,20,29,0.96); border: 1.5px solid var(--gold); color: var(--gold-hi);
+  padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 800;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 250;
+}
+.stage-toast.show { opacity: 1; }
+</style>
+</head>
+<body class="show-annotations">
+
+<!-- OUTSIDE-CANVAS REVIEW BAR -->
+<div class="review-bar">
+  <div class="rb-group">
+    <span class="rb-badge">FLOW v3.1 · 레조넌스 × 대항해시대 + 풀 인벤토리</span>
+  </div>
+  <div class="screen-nav">
+    <button class="sn-btn active" id="nav-hub" onclick="goScreen('hub')">① 역 로비</button>
+    <span class="sn-sep">▸</span>
+    <button class="sn-btn" id="nav-inventory" onclick="goScreen('inventory')">② 화차 인벤토리 (I)</button>
+    <span class="sn-sep">▸</span>
+    <button class="sn-btn" id="nav-exchange" onclick="goScreen('exchange')">③ 교역소</button>
+    <span class="sn-sep">▸</span>
+    <button class="sn-btn" id="nav-depot" onclick="goScreen('depot')">④ 차량기지</button>
+    <span class="sn-sep">▸</span>
+    <button class="sn-btn" id="nav-workshop" onclick="goScreen('workshop')">⑤ 정제소</button>
+    <span class="sn-sep">▸</span>
+    <button class="sn-btn" id="nav-chart" onclick="goScreen('chart')">⑥ 노선도</button>
+    <span class="sn-sep">▸</span>
+    <button class="sn-btn" id="nav-transit" onclick="previewTransit()">⑦ 열차 운행</button>
+  </div>
+  <div class="rb-group">
+    <button class="rb-btn" id="btnWireframe" onclick="toggleWireframe()">📐 와이어프레임</button>
+    <button class="rb-btn active" id="btnAnno" onclick="toggleAnnotations()">🏷️ 주석</button>
+    <button class="rb-btn" onclick="resetSim()">🔄 초기화</button>
+  </div>
+</div>
+
+<!-- SCALED 1920x1080 STAGE -->
+<div class="viewport">
+  <div class="stage" id="stage">
+
+    <!-- GLOBAL TOP HUD (1920 x 58) -->
+    <header class="top-hud anno-zone">
+      <span class="anno">상단 HUD · 1920×58 (어느 화면에서도 [화차 인벤토리(I)] 1클릭 직행)</span>
+      <div class="hud-left">
+        <button class="back-hub-btn" id="btnBackHub" onclick="goScreen('hub')">← 역 로비 (Esc)</button>
+        <div class="hud-loc-badge">
+          <span style="font-size:19px;" id="hudEmblem">⛏️</span>
+          <div>
+            <div class="hud-loc-name" id="hudStationName">철광산 전초기지</div>
+            <div class="hud-loc-sub" id="hudStationSub">광산지대 · 심도 1</div>
+          </div>
+        </div>
+        <div class="hud-time-pill">턴 <strong id="hudTurn">6</strong> · <span id="hudClock">2일차 18:00</span></div>
+      </div>
+
+      <div class="debt-hud" id="debtHud" onclick="openDebtModal(false)">
+        <div style="display:flex; align-items:center; gap:9px; font-size:12.5px;">
+          <span style="color:var(--text-dim);">빚 <strong style="color:var(--text); font-size:14px;" id="hudDebt">920$</strong></span>
+          <div class="debt-pips" id="hudPips"></div>
+          <span style="font-weight:800; color:var(--gold-hi);" id="hudBillText">2회차 · 2턴 후 177$</span>
+        </div>
+        <span style="background:var(--gold-bg); border:1px solid var(--brass); color:var(--gold-hi); padding:3px 9px; border-radius:5px; font-size:11px; font-weight:800;" id="hudBillCta">상환 (6)</span>
+      </div>
+
+      <div class="hud-right">
+        <button class="hud-inv-btn" id="hudInvBtn" onclick="toggleInventoryScreen()">
+          🎒 화차 인벤토리 <span id="hudInvCells" style="font-size:11.5px; opacity:0.9;">(48/64칸)</span>
+        </button>
+        <div class="hud-stat gold">💰 <strong id="hudGold">465$</strong></div>
+        <div class="hud-stat rep">⭐ <strong id="hudRep">18</strong> <span style="color:var(--text-dim); font-size:11.5px;">(<span id="hudCap">3/4량</span>)</span></div>
+      </div>
+    </header>
+
+    <!-- HELD CARGO FLOATING BAR (PICKUP / ROTATE / STAGING / SELL / CANCEL) -->
+    <div class="held-banner" id="heldBanner">
+      <strong id="heldLabel" style="color:var(--gold-hi);">✋ 들고 있음: ⛏️ 철광석 묶음 (3칸)</strong>
+      <span style="color:var(--text-dim); font-size:12px;">빈 칸 클릭: 배치</span>
+      <button class="btn-ghost" style="padding:4px 10px;" onclick="rotateHeld()">↻ 회전 (R)</button>
+      <button class="btn-ghost" style="padding:4px 10px;" onclick="putHeldInStaging()">📥 임시 보관함</button>
+      <button class="btn-ghost" id="heldSellBtn" style="padding:4px 10px; border-color:var(--green); color:var(--green);" onclick="sellHeldItem()">💰 현재 역 매각</button>
+      <button class="btn-ghost" style="padding:4px 10px; border-color:var(--red); color:#ff9e9e;" onclick="cancelHeld()">✕ 취소</button>
+    </div>
+
+    <div class="screen-host">
+
+      <!-- =====================================================
+           [SCREEN 1] STATION HUB LOBBY
+           ===================================================== -->
+      <section class="screen active hub-screen anno-zone" id="screen-hub">
+        <span class="anno">[SCREEN 1] 역 거점 로비 · 좌하단: 실시간 미니 그리드 화차 편성(클릭 시 인벤토리 직행) / 우측: 시설 메뉴(화차 정리 포함) + 대형 발차 CTA</span>
+        <svg class="hub-backdrop-svg" id="hubBackdropSvg" viewBox="0 0 1920 1022" preserveAspectRatio="xMidYMid slice"></svg>
+
+        <div class="hub-left-stack">
+          <div>
+            <div class="hub-title-card">
+              <div style="display:inline-flex; gap:6px; font-size:11.5px; font-weight:800; padding:3px 9px; border-radius:99px; background:rgba(255,255,255,0.08); border:1px solid var(--region-accent); margin-bottom:7px;" id="hubRegionTag">⛏️ 광산지대 · 심도 1</div>
+              <h1 style="font-size:29px; font-weight:900;" id="hubTitle">철광산 전초기지</h1>
+              <p style="font-size:12.5px; color:var(--text-dim); margin-top:5px; line-height:1.5;" id="hubFlavor"></p>
+              <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap;" id="hubTrends"></div>
+            </div>
+            <div class="hub-radio-card">
+              <span style="width:9px; height:9px; border-radius:50%; background:var(--gold); margin-top:4px; flex-shrink:0;"></span>
+              <div style="font-size:12px; line-height:1.45;">
+                <div style="font-size:11px; color:var(--gold-hi); font-weight:800;">📻 역전 무선 통신 · 도착 소문</div>
+                <div id="hubRumorText"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hub-train-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <strong style="font-size:14.5px; color:var(--gold-hi);">🎒 정차 열차 인벤토리 현황</strong>
+                <span style="font-size:11.5px; color:var(--green); font-weight:800; margin-left:8px;" id="hubTurnYield"></span>
+              </div>
+              <button class="btn-ghost" style="padding:4px 10px; font-size:11.5px;" onclick="goScreen('inventory')">2량 동시 정리 (I) ▸</button>
+            </div>
+            <div class="htc-cars" id="hubTrainCars"></div>
+          </div>
+        </div>
+
+        <div class="hub-right-menu">
+          <div class="hub-facility-list" id="hubFacilityList"></div>
+          <div class="hub-depart-row">
+            <button class="hub-wait-btn" onclick="waitOneTurn()">
+              <span style="font-size:18px;">⏳</span><span>1턴 정박</span>
+            </button>
+            <button class="hub-depart-btn" onclick="goScreen('chart')">
+              <span style="font-size:28px;">🗺️</span>
+              <span style="text-align:left;">
+                <strong style="display:block; font-size:19px;">노선도 · 발차</strong>
+                <span style="font-size:11px; font-weight:700; opacity:0.8;">항로 시세 핀 &amp; 운행 (M)</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           [SCREEN 2I] DEDICATED TRAIN INVENTORY & DUAL-WAGON PACKING
+           ===================================================== -->
+      <section class="screen anno-zone" id="screen-inventory">
+        <span class="anno">[SCREEN 2I] 전용 화차 인벤토리 · 클릭해 들기 → [R] 회전 → 화차 간 이동·배치 · 임시 보관 트레이 · 50/75/100% 적재 배수 실시간 반영</span>
+        <div class="inv-layout">
+          <!-- Top Train Consist Strip with Live Mini Grids -->
+          <div class="inv-rail-strip" id="invRailStrip"></div>
+
+          <!-- Dual-Wagon Packing Boards -->
+          <div class="inv-dual-stage">
+            <div class="panel-box" id="invLeftPanel"></div>
+            <div class="panel-box" id="invRightPanel"></div>
+          </div>
+
+          <!-- Staging Tray + Controls + Route Lens -->
+          <div class="panel-box" style="flex-shrink:0;">
+            <div class="staging-bar">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <strong style="font-size:13px; color:var(--gold-hi);">📥 임시 보관 트레이</strong>
+                <span style="font-size:11.5px; color:var(--text-dim);">(재배치 중 화물 임시 보관 · 역 출발 전 적재 필요)</span>
+              </div>
+              <div class="staging-slots" id="invStagingSlots"></div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn-ghost" onclick="goScreen('exchange')">🏛️ 교역소로 이동</button>
+                <button class="btn-ghost" onclick="goScreen('depot')">🚂 차량기지 (화차 구매/매각)</button>
+                <button class="btn-primary" style="padding:7px 14px; font-size:12.5px;" onclick="goScreen('chart')">🗺️ 적재 완료 · 발차 ▸</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           [SCREEN 2A] EXCHANGE (교역소 + 풀 폴리오미노 적재/회전/임시트레이)
+           ===================================================== -->
+      <section class="screen anno-zone" id="screen-exchange">
+        <span class="anno">[SCREEN 2A] 교역소 · 좌: 내 화차 인벤토리(들기·회전R·2량비교·임시트레이) / 우: [매입 13×9 진열대] ↔ [매각 원가/손익표]</span>
+        <div class="exchange-layout">
+          <div class="ex-header-bar">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <strong style="font-size:16.5px;">🏛️ <span id="exStationTitle">교역소</span></strong>
+              <div id="exTrends" style="display:flex; gap:6px;"></div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button class="btn-ghost" id="btnExDual" onclick="toggleExDual()">⊞ 2량 동시 보기</button>
+              <button class="ex-mode-btn active" id="exTabBuy" onclick="setExchangeMode('buy')">📦 매입 · 폴리오미노 진열대</button>
+              <button class="ex-mode-btn" id="exTabSell" onclick="setExchangeMode('sell')">💰 매각 · 원가/손익표</button>
+            </div>
+          </div>
+
+          <div class="ex-main-grid">
+            <!-- Left: Active Wagon Inventory -->
+            <div class="panel-box">
+              <div class="ex-wagon-tabs" id="exWagonTabs"></div>
+              <div class="load-bar-strip">
+                <strong id="exWagonTitle">2량 광석 호퍼</strong>
+                <span id="exWagonPct" style="color:var(--gold-hi); font-weight:800;">24/24칸 · 만재 ×2.0</span>
+                <div class="lm-track">
+                  <div class="lm-fill full" id="exLoadFill" style="width:100%"></div>
+                  <div class="lm-tick" style="left:50%"></div>
+                  <div class="lm-tick" style="left:75%"></div>
+                </div>
+                <span style="color:var(--green); font-weight:800;" id="exWagonYield">+28$/턴</span>
+              </div>
+              <div class="poly-stage" id="exWagonGridHost"></div>
+              <div class="staging-bar">
+                <span style="font-size:11.5px; color:var(--text-dim);">화물 클릭: <strong>들기(R 회전)</strong> · 이동/매각</span>
+                <div class="staging-slots" id="exStagingSlots"></div>
+              </div>
+            </div>
+
+            <!-- Right: Market Buy Grid OR Sell Ledger -->
+            <div class="panel-box" id="exRightPanel"></div>
+          </div>
+
+          <div class="ex-bottom-receipt">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="background:var(--gold-bg); border:1px solid var(--brass); color:var(--gold-hi); padding:4px 9px; border-radius:6px; font-size:11px; font-weight:900;">항로 시세 렌즈</span>
+              <strong id="exLensTitle" style="font-size:13.5px;"></strong>
+            </div>
+            <div style="display:flex; gap:8px;" id="exLensQuotes"></div>
+            <button class="btn-primary" style="padding:9px 16px; font-size:13px;" onclick="goScreen('chart')">🗺️ 이 화물 팔러 발차 ▸</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           [SCREEN 2B] DEPOT / SHIPYARD (차량기지 · 실시간 미니그리드 포함)
+           ===================================================== -->
+      <section class="screen anno-zone" id="screen-depot">
+        <span class="anno">[SCREEN 2B] 철도 차량기지 · 각 화차의 실시간 적재 미니 그리드 확인 → [화물 옮기기] 후 매각 또는 새 유물 화차 연결</span>
+        <div class="depot-layout">
+          <div class="depot-hangar">
+            <div style="display:flex; justify-content:space-between; align-items:center; z-index:5;">
+              <div>
+                <div style="font-size:18px; font-weight:900; color:var(--gold-hi);">🚂 열차 차량기지 · 유물 편성 (<span id="depotCap">3/4량</span>)</div>
+                <div style="font-size:12px; color:var(--text-dim); margin-top:2px;">매각 전 화물을 다른 화차로 옮기려면 [화차 인벤토리 정리]를 이용하세요.</div>
+              </div>
+              <button class="btn-ghost" onclick="goScreen('inventory')">🎒 화차 인벤토리 정리 (I) ▸</button>
+            </div>
+            <div class="depot-consist" id="depotConsist"></div>
+            <div class="depot-rail"></div>
+          </div>
+          <div class="depot-shop-row" id="depotShopRow"></div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           [SCREEN 2C] WORKSHOP (내 화차 ↔ 7x5 정제 작업대 직접 연동!)
+           ===================================================== -->
+      <section class="screen anno-zone" id="screen-workshop">
+        <span class="anno">[SCREEN 2C] 역전 정제소 · 좌: 내 화차 인벤토리(광석 클릭해 투입!) / 우: 7×5 정제 작업대 + 0턴 즉시 주괴 산출</span>
+        <div class="subscreen-pad">
+          <div class="panel-box">
+            <div class="ex-wagon-tabs" id="wsWagonTabs"></div>
+            <div class="poly-stage" id="wsWagonGridHost"></div>
+            <div style="padding:9px 14px; background:var(--bg-panel-2); border-top:1px solid var(--border); font-size:12px; color:var(--text-dim);">
+              💡 화차의 <strong>⛏️ 철광석</strong>을 클릭하면 우측 정제 용광로(7×5)로 바로 투입됩니다!
+            </div>
+          </div>
+          <div class="panel-box">
+            <div style="padding:13px 16px; background:var(--bg-panel-2); border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:15.5px;">⚒️ 정제 용광로 작업대 (7×5)</strong>
+              <span style="font-size:12px; color:var(--green); font-weight:800;">0턴 즉시 변환 · 수수료 10$</span>
+            </div>
+            <div class="poly-stage" id="wsFurnaceHost"></div>
+            <div style="padding:16px; background:var(--bg-panel-2); border-top:1px solid var(--border); display:flex; flex-direction:column; gap:10px;">
+              <div style="display:flex; justify-content:space-between; font-size:13px;">
+                <span>투입된 광석: <strong id="wsOreCount" style="color:var(--gold-hi);">1묶음</strong></span>
+                <span>산출: <strong style="color:var(--green);">🧱 정제 금속 주괴 (2×2 · 112$)</strong></span>
+              </div>
+              <button class="btn-primary" style="padding:13px; font-size:14.5px;" onclick="runRefine()">⚒️ 10$ 내고 즉시 정제 → 내 화차 적재 (0턴)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           [SCREEN 2D] TAVERN / BOARD
+           ===================================================== -->
+      <section class="screen anno-zone" id="screen-board">
+        <span class="anno">[SCREEN 2D] 역전 주점 & 철도청 게시판 · 운송 의뢰 · 지역 소문 · 태그 숙련도</span>
+        <div class="subscreen-pad" style="grid-template-columns:1fr 1fr;">
+          <div class="panel-box" style="padding:18px; gap:12px; overflow-y:auto;">
+            <div style="font-size:18px; font-weight:900; color:var(--gold-hi);">📜 철도청 운송 · 개척 의뢰</div>
+            <div id="boardQuestList" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+          <div class="panel-box" style="padding:18px; gap:12px; overflow-y:auto;">
+            <div style="font-size:18px; font-weight:900; color:var(--cyan);">🗣️ 수집한 지역 소문</div>
+            <div id="boardRumorList" style="display:flex; flex-direction:column; gap:9px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           [SCREEN 3] RAILWAY ROUTE CHART
+           ===================================================== -->
+      <section class="screen anno-zone" id="screen-chart">
+        <span class="anno">[SCREEN 3] 철도 노선도 · 좌: 내 적재 화물 시세 레이더(+화차 인벤토리 바로가기) / 중: 헥스 노선도 / 우: 목적지 브리핑 & 발차</span>
+        <div class="chart-layout">
+          <div class="panel-box">
+            <div style="padding:13px 15px; background:var(--bg-panel-2); border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <div style="font-size:14.5px; font-weight:900; color:var(--gold-hi);">📡 적재 화물 시세 레이더</div>
+                <div style="font-size:11px; color:var(--text-dim);">클릭 시 맵에 매각가 핀 표시</div>
+              </div>
+              <button class="btn-ghost" style="padding:4px 8px; font-size:11px;" onclick="goScreen('inventory')">🎒 화차</button>
+            </div>
+            <div id="chartRadarList" style="flex:1; overflow-y:auto;"></div>
+          </div>
+          <div class="chart-canvas">
+            <div style="position:absolute; top:12px; left:14px; right:14px; display:flex; justify-content:space-between; z-index:10; pointer-events:none;">
+              <div style="background:var(--bg-glass); border:1px solid var(--border); padding:6px 12px; border-radius:8px; font-size:12px; color:var(--text-dim);">🚂 공작소 · ⚒️ 정제소 · 🏛️ 시청 · 🌫️ 안개</div>
+              <div style="background:var(--bg-glass); border:1px solid var(--gold); padding:6px 12px; border-radius:8px; font-size:12px; color:var(--gold-hi); font-weight:800;" id="chartActivePinLabel"></div>
+            </div>
+            <svg id="chartSvg" viewBox="0 0 1080 980" style="width:100%; height:100%;"></svg>
+          </div>
+          <div class="panel-box" id="chartBriefPanel"></div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           [SCREEN 4] IN-TRANSIT RUN (미니 그리드 + 화차 정산 연출)
+           ===================================================== -->
+      <section class="screen transit-screen anno-zone" id="screen-transit">
+        <span class="anno">[SCREEN 4] 레조넌스식 열차 운행 · 각 화차의 실제 적재 그리드 위에 만재/적재 배수 정산 팝업 표시</span>
+        <div class="transit-top-bar">
+          <div style="font-size:17px; font-weight:900;" id="trFrom"></div>
+          <div style="flex:1; margin:0 34px;">
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--gold-hi); font-weight:800; margin-bottom:6px;">
+              <span>🚂 열차 운행 중 — 1턴 경과 (6시간)</span>
+              <span>화차 유물 적재 배수 정산 중…</span>
+            </div>
+            <div class="transit-bar-bg"><div class="transit-bar-fill" id="trBarFill"></div></div>
+          </div>
+          <div style="font-size:17px; font-weight:900; color:var(--gold-hi);" id="trTo"></div>
+        </div>
+        <div class="transit-stage-mid">
+          <svg class="transit-scene-svg" viewBox="0 0 1850 620" preserveAspectRatio="none">
+            <rect width="1850" height="620" fill="#171d2c" rx="14"/>
+            <path d="M0 440 L260 280 L520 410 L830 230 L1180 390 L1490 250 L1850 380 L1850 620 L0 620 Z" fill="#1c2334"/>
+            <path d="M0 490 L380 390 L760 470 L1140 370 L1520 460 L1850 400 L1850 620 L0 620 Z" fill="#121622"/>
+            <rect x="0" y="548" width="1850" height="14" fill="#3a4357"/>
+          </svg>
+          <div class="running-train-row" id="runningTrainRow"></div>
+        </div>
+        <div class="transit-bottom-feed">
+          <div>
+            <div style="font-size:12px; color:var(--gold-hi); font-weight:800; margin-bottom:7px;">📋 운행 정산 및 무선 통신</div>
+            <div style="display:flex; gap:9px; flex-wrap:wrap;" id="trReceipts"></div>
+          </div>
+          <button class="btn-primary" style="padding:17px 22px; font-size:15.5px;" onclick="finishTransit()">
+            🚉 <span id="trArriveBtnText">플랫폼 진입 ▸</span>
+          </button>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- DEBT MODAL -->
+    <div class="modal-backdrop" id="debtModal">
+      <div class="debt-card" id="debtCard">
+        <div style="padding:18px 24px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-size:12px; color:var(--gold); font-weight:800;">철도채권단 · 4턴 주기 청구서</div>
+            <div style="font-size:20px; font-weight:900; margin-top:3px;" id="dcTitle">🏦 시청 · 빚 상환 관리</div>
+          </div>
+          <span style="font-size:30px;">📜</span>
+        </div>
+        <div style="padding:18px 24px; display:flex; flex-direction:column; gap:13px;">
+          <div style="display:flex; justify-content:space-between; background:var(--bg-inset); border:1px solid var(--border); padding:12px 16px; border-radius:10px;">
+            <div><div style="font-size:11.5px; color:var(--text-dim);">남은 부채</div><div style="font-size:24px; font-weight:900;" id="dcRemain"></div></div>
+            <div style="text-align:right;"><div style="font-size:11.5px; color:var(--text-dim);">보유 자금</div><div style="font-size:24px; font-weight:900; color:var(--gold-hi);" id="dcGold"></div></div>
+          </div>
+          <div class="sched-grid" id="dcSched"></div>
+        </div>
+        <div style="padding:15px 24px; background:rgba(0,0,0,0.28); border-top:1px solid var(--border); display:flex; flex-direction:column; gap:10px;" id="dcFoot"></div>
+      </div>
+    </div>
+
+    <div class="cargo-tooltip" id="cargoTooltip"></div>
+    <div class="stage-toast" id="stageToast"></div>
+  </div>
+</div>
+
+<script>
+const TAG_COLORS = { ore:'#8a95a8', food:'#d96459', grain:'#d6a94f', salt:'#7eb8da', metal:'#7a86c8', wood:'#a87549', luxury:'#c87be0', contraband:'#c45870' };
+const TAG_KR = { ore:'광석', food:'신선식품', grain:'곡물', salt:'소금', metal:'금속', wood:'목재', luxury:'사치품', contraband:'밀수품' };
+
+const STATIONS = {
+  S0: {
+    id:'S0', name:'철광산 전초기지', region:'광산지대', depth:1, emblem:'⛏️', accent:'#eb8c46', skyTop:'#1c1925', skyBot:'#3b2621',
+    flavor:'용광로 연기와 철광석 채굴 소리가 울리는 전초 기지. 철광석이 저렴하며 정제소에서 0턴 즉시 주괴로 가공할 수 있습니다.',
+    x:200, y:560, neighbors:['S1','S2','S4'], fareFrom:{S1:12,S2:10,S4:14},
+    facilities:{ market:true, board:true, shop:false, workshop:true, cityhall:false }, nearestShop:'1칸 앞 [증기 공작소]',
+    priceMod:{ ore:0.75, metal:0.90, food:1.30, grain:1.15, salt:1.10, wood:1.00, luxury:1.10 },
+    rumor:'북동쪽 [증기 공작소]에서 광석 호퍼와 텃밭 화차를 진열 중이며 광석 매입가가 +35% 올랐습니다!',
+    discovered:true,
+    market:[
+      { id:'m1', name:'철광석 묶음', emoji:'⛏️', tag:'ore', unitVal:18, cells:[[0,0],[1,0],[2,0]], x:0, y:0 },
+      { id:'m2', name:'철광석 덩이', emoji:'⛏️', tag:'ore', unitVal:18, cells:[[0,0],[1,0],[0,1],[1,1]], x:4, y:0 },
+      { id:'m3', name:'조잡한 주괴', emoji:'🧱', tag:'metal', unitVal:26, cells:[[0,0],[1,0],[1,1]], x:9, y:0 },
+      { id:'m4', name:'소금 포대', emoji:'🧂', tag:'salt', unitVal:16, cells:[[0,0]], x:0, y:3 },
+      { id:'m5', name:'침목 목재', emoji:'🪵', tag:'wood', unitVal:15, cells:[[0,0],[1,0],[2,0],[1,1]], x:3, y:3 },
+      { id:'m6', name:'밀 포대', emoji:'🌾', tag:'grain', unitVal:14, cells:[[0,0],[0,1],[1,1]], x:8, y:3 },
+      { id:'m7', name:'사과 상자', emoji:'🍎', tag:'food', unitVal:20, cells:[[0,0],[1,0]], x:1, y:6, fresh:4 }
+    ]
+  },
+  S1: {
+    id:'S1', name:'증기 공작소', region:'산업지대', depth:2, emblem:'⚙️', accent:'#e6ba58', skyTop:'#191d29', skyBot:'#342e22',
+    flavor:'거대한 철도 기중기와 증기 해머가 돌아가는 유물 화차 공작소. 광석·금속 매입가가 높고 새 유물 화차를 편성할 수 있습니다.',
+    x:480, y:290, neighbors:['S0','S3','S4','S5'], fareFrom:{S0:12,S3:15,S4:13,S5:20},
+    facilities:{ market:true, board:true, shop:true, workshop:true, cityhall:false }, nearestShop:'현재 역 이용 가능',
+    priceMod:{ ore:1.35, metal:1.25, food:1.20, grain:1.05, salt:0.90, wood:0.85, luxury:1.05 },
+    rumor:'동쪽 [안개 항구]에서 금속 주괴(+45%)와 신선한 사과(+40%)가 품귀 현상입니다!',
+    discovered:true,
+    market:[
+      { id:'s1m1', name:'정밀 주괴', emoji:'🧱', tag:'metal', unitVal:28, cells:[[0,0],[1,0],[0,1],[1,1]], x:0, y:0 },
+      { id:'s1m2', name:'가공 목재', emoji:'🪵', tag:'wood', unitVal:15, cells:[[0,0],[1,0],[2,0]], x:5, y:0 },
+      { id:'s1m3', name:'고급 회중시계', emoji:'⌚', tag:'luxury', unitVal:42, cells:[[0,0],[1,0]], x:9, y:0 },
+      { id:'s1m4', name:'소금 포대', emoji:'🧂', tag:'salt', unitVal:16, cells:[[0,0]], x:1, y:4 }
+    ]
+  },
+  S2: {
+    id:'S2', name:'황금 들판 역', region:'농업지대', depth:1, emblem:'🌾', accent:'#45c788', skyTop:'#152224', skyBot:'#233528',
+    flavor:'황금빛 밀밭과 과수원이 펼쳐진 풍요로운 농촌 역. 햇사과와 곡물이 매우 저렴합니다.',
+    x:390, y:760, neighbors:['S0','S4'], fareFrom:{S0:10,S4:11},
+    facilities:{ market:true, board:true, shop:false, workshop:false, cityhall:false }, nearestShop:'2칸 앞 [증기 공작소]',
+    priceMod:{ ore:1.10, metal:1.35, food:0.70, grain:0.70, salt:0.80, wood:0.90, luxury:1.25 },
+    rumor:'이곳 사과를 냉장 화차에 실어 [안개 항구]로 운송하면 막대한 차익을 얻습니다!',
+    discovered:true,
+    market:[
+      { id:'s2m1', name:'햇사과 묶음', emoji:'🍎', tag:'food', unitVal:20, cells:[[0,0],[1,0],[0,1]], x:0, y:0, fresh:5 },
+      { id:'s2m2', name:'황금 밀포대', emoji:'🌾', tag:'grain', unitVal:14, cells:[[0,0],[1,0],[0,1],[1,1]], x:5, y:0 },
+      { id:'s2m3', name:'암염 포대', emoji:'🧂', tag:'salt', unitVal:16, cells:[[0,0]], x:1, y:4 }
+    ]
+  },
+  S3: {
+    id:'S3', name:'안개 항구 역', region:'항구지대', depth:2, emblem:'⚓', accent:'#5aa9ff', skyTop:'#131d2d', skyBot:'#1e3247',
+    flavor:'증기선과 철도가 만나는 무역 거점 항구. 금속 주괴와 신선식품이 초고가로 거래됩니다.',
+    x:780, y:410, neighbors:['S1','S4','S5'], fareFrom:{S1:15,S4:16,S5:22},
+    facilities:{ market:true, board:true, shop:true, workshop:false, cityhall:false }, nearestShop:'현재 역 이용 가능',
+    priceMod:{ ore:1.20, metal:1.45, food:1.40, grain:1.25, salt:0.75, wood:1.15, luxury:1.35 },
+    rumor:'북동쪽 미개척지 [설원 종착역] 개척 시 평판 +6과 보상 180$!',
+    discovered:true,
+    market:[
+      { id:'s3m1', name:'수입 보석함', emoji:'💎', tag:'luxury', unitVal:48, cells:[[0,0],[1,0],[1,1]], x:1, y:0 },
+      { id:'s3m2', name:'해염 묶음', emoji:'🧂', tag:'salt', unitVal:16, cells:[[0,0],[1,0]], x:6, y:0 }
+    ]
+  },
+  S4: {
+    id:'S4', name:'철도청 본역', region:'수도권', depth:2, emblem:'🏛️', accent:'#b98dfa', skyTop:'#1c182c', skyBot:'#2d2442',
+    flavor:'벨 에포크 양식의 웅장한 중앙역과 시청 채권소가 자리한 수도.',
+    x:600, y:670, neighbors:['S0','S1','S2','S3'], fareFrom:{S0:14,S1:13,S2:11,S3:16},
+    facilities:{ market:true, board:true, shop:false, workshop:false, cityhall:true }, nearestShop:'1칸 앞 [증기 공작소]',
+    priceMod:{ ore:1.10, metal:1.15, food:1.20, grain:1.10, salt:1.00, wood:1.05, luxury:1.40 },
+    rumor:'시청에서 조기 상환하면 남은 회차의 이자 압박을 줄일 수 있습니다.',
+    discovered:true,
+    market:[
+      { id:'s4m1', name:'황실 와인', emoji:'🍷', tag:'luxury', unitVal:44, cells:[[0,0],[0,1]], x:1, y:0 },
+      { id:'s4m2', name:'밀 포대', emoji:'🌾', tag:'grain', unitVal:14, cells:[[0,0],[1,0],[2,0]], x:5, y:0 }
+    ]
+  },
+  S5: {
+    id:'S5', name:'설원 종착역', region:'고산 미개척지', depth:3, emblem:'🏔️', accent:'#5fd5e8', skyTop:'#12202b', skyBot:'#233b4a',
+    flavor:'심도 3 만년설 너머의 개척 전선. 전 품목이 최고가로 거래됩니다.',
+    x:940, y:190, neighbors:['S1','S3'], fareFrom:{S1:20,S3:22},
+    facilities:{ market:true, board:true, shop:true, workshop:true, cityhall:false }, nearestShop:'현재 역 이용 가능',
+    priceMod:{ ore:1.45, metal:1.50, food:1.60, grain:1.40, salt:1.30, wood:1.35, luxury:1.55 },
+    rumor:'최전선 종착역 개척 성공!',
+    discovered:false,
+    market:[ { id:'s5m1', name:'빙정 보석', emoji:'💎', tag:'luxury', unitVal:56, cells:[[0,0],[1,0]], x:1, y:1 } ]
+  }
+};
+
+const SHOP_CATALOG = [
+  { id:'sh1', name:'광석 호퍼', cols:6, rows:4, price:120, fitTags:['ore','metal'], desc:'광석·금속 적합(+15%). 적재 50/75/100% 배수 정산.' },
+  { id:'sh2', name:'텃밭 화차', cols:5, rows:4, price:200, fitTags:['food','grain'], desc:'식량·곡물 적합(+15%). 소금/물 투입 시 턴마다 농산물 번식!' },
+  { id:'sh3', name:'장물 평판 화차', cols:6, rows:3, price:190, fitTags:['luxury','contraband'], desc:'사치품·밀수품 적합(+25%). 높은 가치 성장 유물.' }
+];
+
+let state;
+function initState() {
+  state = {
+    screen: 'hub', // 'hub' | 'inventory' | 'exchange' | 'depot' | 'workshop' | 'board' | 'chart' | 'transit'
+    prevScreen: 'hub',
+    exchangeMode: 'buy',
+    exDual: false,
+    stationId: 'S0',
+    activeWagonIdx: 1,
+    invRightWagonIdx: 2,
+    selectedMapId: 'S1',
+    radarTag: 'ore',
+    hoveredCargo: null,
+
+    // Real Interactive Polyomino Hand & Staging Tray!
+    held: null, // { item, source:'wagon'|'staging'|'market', sourceWagonIdx, origX, origY, origCells }
+    staging: [],
+    furnaceItems: [
+      { id:'fi1', name:'투입 철광석', emoji:'⛏️', tag:'ore', unitVal:18, buyCost:41, cells:[[0,0],[1,0]], x:1, y:1 }
+    ],
+
+    turn: 6, gold: 465, debt: 920, rep: 18, maxWagons: 4,
+    billRound: 2, turnsInCycle: 2, billDue: false,
+    billAmounts: [160, 177, 195, 220, 260],
+    transitData: null,
+
+    wagons: [
+      {
+        id:'w1', name:'기본 화차', cols:5, rows:4, fitTags:['grain','wood','salt'], cold:false, basePrice:80,
+        relicDesc:'범용 화차 · 50%/75%/만재 배수 정산',
+        items:[
+          { id:'wi1', name:'밀 포대', emoji:'🌾', tag:'grain', unitVal:14, buyCost:46, cells:[[0,0],[1,0],[2,0],[0,1]], x:0, y:0 },
+          { id:'wi2', name:'침목 목재', emoji:'🪵', tag:'wood', unitVal:15, buyCost:56, cells:[[0,0],[1,0],[1,1],[2,1]], x:2, y:1 },
+          { id:'wi3', name:'소금 포대', emoji:'🧂', tag:'salt', unitVal:16, buyCost:28, cells:[[0,0],[1,0]], x:0, y:2 },
+          { id:'wi4', name:'밀 포대', emoji:'🌾', tag:'grain', unitVal:14, buyCost:34, cells:[[0,0],[1,0],[2,0]], x:0, y:3 },
+          { id:'wi5', name:'소금 포대', emoji:'🧂', tag:'salt', unitVal:16, buyCost:28, cells:[[0,0],[1,0]], x:3, y:3 }
+        ]
+      },
+      {
+        id:'w2', name:'광석 호퍼', cols:6, rows:4, fitTags:['ore','metal'], cold:false, basePrice:120,
+        relicDesc:'광석·금속 적합 (+15%) · 만재 시 ×2.0 정산',
+        items:[
+          { id:'wi6', name:'철광석 묶음', emoji:'⛏️', tag:'ore', unitVal:18, buyCost:68, cells:[[0,0],[1,0],[2,0],[0,1],[1,1]], x:0, y:0 },
+          { id:'wi15', name:'소금 1칸', emoji:'🧂', tag:'salt', unitVal:16, buyCost:15, cells:[[0,0]], x:2, y:1 },
+          { id:'wi7', name:'금속 주괴', emoji:'🧱', tag:'metal', unitVal:28, buyCost:98, cells:[[0,0],[1,0],[0,1],[1,1]], x:3, y:0 },
+          { id:'wi8', name:'철광석 기둥', emoji:'⛏️', tag:'ore', unitVal:18, buyCost:54, cells:[[0,0],[0,1],[0,2],[0,3]], x:5, y:0 },
+          { id:'wi9', name:'철광석 묶음', emoji:'⛏️', tag:'ore', unitVal:18, buyCost:41, cells:[[0,0],[1,0],[2,0]], x:0, y:2 },
+          { id:'wi10', name:'금속 주괴', emoji:'🧱', tag:'metal', unitVal:28, buyCost:100, cells:[[0,0],[1,0],[0,1],[1,1]], x:3, y:2 },
+          { id:'wi11', name:'철광석 덩이', emoji:'⛏️', tag:'ore', unitVal:18, buyCost:41, cells:[[0,0],[1,0],[2,0]], x:0, y:3 }
+        ]
+      },
+      {
+        id:'w3', name:'냉장 화차', cols:5, rows:4, fitTags:['food'], cold:true, basePrice:160,
+        relicDesc:'❄️ 신선식품 부패 속도 -50% · 신선식품 적합 (+15%)',
+        items:[
+          { id:'wi12', name:'햇사과 상자', emoji:'🍎', tag:'food', unitVal:20, buyCost:42, cells:[[0,0],[1,0],[2,0]], x:0, y:0, fresh:5 },
+          { id:'wi13', name:'햇사과 묶음', emoji:'🍎', tag:'food', unitVal:20, buyCost:56, cells:[[0,0],[1,0],[0,1],[1,1]], x:0, y:1, fresh:4 },
+          { id:'wi14', name:'건어물 상자', emoji:'🐟', tag:'food', unitVal:22, buyCost:36, cells:[[0,0],[1,0]], x:3, y:0, fresh:4 }
+        ]
+      }
+    ],
+    quests:[
+      { id:'q1', title:'[증기 공작소] 철광석 긴급 납품', target:'S1', reward:95, rep:3, desc:'철광석 소지 상태로 증기 공작소 도착 시 즉시 보상 수령', accepted:true, done:false },
+      { id:'q2', title:'[안개 항구] 신선한 사과 특송', target:'S3', reward:135, rep:4, desc:'사과 상자를 안개 항구 교역소까지 운송', accepted:false, done:false },
+      { id:'q3', title:'[설원 종착역] 심도 3 개척', target:'S5', reward:180, rep:6, desc:'미개척 설원 종착역 최초 진입', accepted:false, done:false }
+    ],
+    markets:{}
+  };
+  Object.keys(STATIONS).forEach(k => {
+    state.markets[k] = JSON.parse(JSON.stringify(STATIONS[k].market));
+    STATIONS[k].discovered = (k !== 'S5');
+  });
+}
+
+// =========================================================
+// POLYOMINO GEOMETRY & WAGON MATH
+// =========================================================
+function normalizeCells(cells) {
+  let mx = 99, my = 99;
+  cells.forEach(([x,y]) => { mx = Math.min(mx, x); my = Math.min(my, y); });
+  return cells.map(([x,y]) => [x - mx, y - my]);
+}
+function rotateCellsCW(cells) {
+  return normalizeCells(cells.map(([x,y]) => [-y, x]));
+}
+function canPlace(w, cells, ox, oy) {
+  const occ = new Set();
+  w.items.forEach(it => it.cells.forEach(([cx,cy]) => occ.add(`${it.x+cx},${it.y+cy}`)));
+  return cells.every(([cx,cy]) => {
+    const tx = ox + cx, ty = oy + cy;
+    return tx >= 0 && ty >= 0 && tx < w.cols && ty < w.rows && !occ.has(`${tx},${ty}`);
+  });
+}
+function findSpace(w, cells) {
+  for (let y=0; y<w.rows; y++) for (let x=0; x<w.cols; x++) if (canPlace(w, cells, x, y)) return {x,y};
+  return null;
+}
+function getWagonStats(w) {
+  const cap = w.cols * w.rows;
+  let occ = 0, totalVal = 0;
+  w.items.forEach(it => {
+    occ += it.cells.length;
+    totalVal += Math.round(it.unitVal * it.cells.length * (w.fitTags.includes(it.tag) ? 1.15 : 1));
+  });
+  const r = cap ? occ / cap : 0;
+  let mult = 1, label = '×1.0';
+  if (r >= 1) { mult = 2; label = '만재 ×2.0'; }
+  else if (r >= 0.75) { mult = 1.5; label = '75% ×1.5'; }
+  else if (r >= 0.5) { mult = 1.25; label = '50% ×1.25'; }
+  return { cap, occ, pct: Math.round(r * 100), mult, label, totalVal, turnYield: Math.round(totalVal * 0.065 * mult) };
+}
+function getTotalYield() { return state.wagons.reduce((s, w) => s + getWagonStats(w).turnYield, 0); }
+function getTotalCells() {
+  let occ = 0, cap = 0;
+  state.wagons.forEach(w => { const ws = getWagonStats(w); occ += ws.occ; cap += ws.cap; });
+  return { occ, cap };
+}
+function getPriceAt(item, sid) { return Math.round(item.unitVal * item.cells.length * (STATIONS[sid].priceMod[item.tag] || 1)); }
+
+function buildMiniGridHtml(w) {
+  const ws = getWagonStats(w);
+  const occ = new Set();
+  w.items.forEach(it => it.cells.forEach(([cx,cy]) => occ.add(`${it.x+cx},${it.y+cy}`)));
+  let cells = '';
+  for (let y=0; y<w.rows; y++) for (let x=0; x<w.cols; x++) {
+    const isOcc = occ.has(`${x},${y}`);
+    const cls = isOcc ? (w.cold ? 'occ-cold' : ws.pct>=100 ? 'occ-full' : 'occ') : '';
+    cells += `<div class="mg-cell ${cls}"></div>`;
+  }
+  return `<div class="mini-grid" style="grid-template-columns:repeat(${w.cols},9px);">${cells}</div>`;
+}
+
+// =========================================================
+// HAND / PICKUP / ROTATE / PLACEMENT SYSTEM
+// =========================================================
+function pickupFromWagon(wIdx, item) {
+  if (state.held) { showToast('이미 들고 있는 화물을 먼저 배치하거나 취소하세요!'); return; }
+  const w = state.wagons[wIdx];
+  w.items = w.items.filter(x => x.id !== item.id);
+  state.held = {
+    item: JSON.parse(JSON.stringify(item)),
+    source: 'wagon', sourceWagonIdx: wIdx,
+    origX: item.x, origY: item.y, origCells: JSON.parse(JSON.stringify(item.cells))
+  };
+  onLeaveCargo();
+  renderAll();
+}
+function pickupFromStaging(idx) {
+  if (state.held) { showToast('먼저 손에 든 화물을 내려놓으세요!'); return; }
+  const item = state.staging.splice(idx, 1)[0];
+  state.held = { item, source: 'staging', sourceWagonIdx: -1, origX:0, origY:0, origCells: JSON.parse(JSON.stringify(item.cells)) };
+  renderAll();
+}
+function pickupBuyFromMarket(item) {
+  const price = getPriceAt(item, state.stationId);
+  if (state.gold < price) { showToast(`자금이 부족합니다! (${price}$ 필요)`); return; }
+  // Try auto-place into active wagon first; if full, pick up into hand so player can rotate or pick another wagon!
+  const w = state.wagons[state.activeWagonIdx];
+  const pos = findSpace(w, item.cells);
+  state.gold -= price;
+  state.markets[state.stationId] = state.markets[state.stationId].filter(x => x.id !== item.id);
+  const bought = { ...JSON.parse(JSON.stringify(item)), id:'b_'+Date.now()+Math.random(), buyCost: price };
+  onLeaveCargo();
+  if (pos) {
+    bought.x = pos.x; bought.y = pos.y;
+    w.items.push(bought);
+    showToast(`매입 & 적재: ${item.emoji} ${item.name} (-${price}$) → ${state.activeWagonIdx+1}량`);
+  } else {
+    state.held = { item: bought, source: 'market', sourceWagonIdx: -1, origX:0, origY:0, origCells: JSON.parse(JSON.stringify(bought.cells)), paid: price };
+    showToast(`${state.activeWagonIdx+1}량 공간 부족! [R] 회전하거나 다른 화차 빈 칸 / 임시 보관함에 놓으세요.`);
+  }
+  renderAll();
+}
+function rotateHeld() {
+  if (!state.held) return;
+  state.held.item.cells = rotateCellsCW(state.held.item.cells);
+  showToast(`↻ ${state.held.item.name} 90° 회전`);
+  renderAll();
+}
+function placeHeldInWagon(wIdx, x, y) {
+  if (!state.held) return;
+  const w = state.wagons[wIdx];
+  if (!canPlace(w, state.held.item.cells, x, y)) { showToast('이 위치에는 겹치거나 화차 범위를 벗어납니다. [R]로 회전해 보세요!'); return; }
+  const it = state.held.item;
+  it.x = x; it.y = y;
+  w.items.push(it);
+  state.held = null;
+  showToast(`배치 완료 → ${wIdx+1}량 ${w.name}`);
+  renderAll();
+}
+function putHeldInStaging() {
+  if (!state.held) return;
+  state.staging.push(state.held.item);
+  state.held = null;
+  showToast('📥 임시 보관 트레이에 보관했습니다.');
+  renderAll();
+}
+function sellHeldItem() {
+  if (!state.held) return;
+  const p = getPriceAt(state.held.item, state.stationId);
+  state.gold += p;
+  const name = state.held.item.name;
+  state.held = null;
+  showToast(`💰 ${name} 매각 완료 (+${p}$)`);
+  renderAll();
+}
+function cancelHeld() {
+  if (!state.held) return;
+  const h = state.held;
+  if (h.source === 'wagon') {
+    h.item.x = h.origX; h.item.y = h.origY; h.item.cells = h.origCells;
+    state.wagons[h.sourceWagonIdx].items.push(h.item);
+  } else if (h.source === 'staging') {
+    state.staging.push(h.item);
+  } else {
+    state.staging.push(h.item);
+    showToast('구매한 화물은 임시 보관 트레이에 놓였습니다.');
+  }
+  state.held = null;
+  renderAll();
+}
+
+// =========================================================
+// NAVIGATION & RENDER ROOT
+// =========================================================
+function goScreen(scr) {
+  if (scr !== 'inventory') state.prevScreen = state.screen;
+  state.screen = scr;
+  if (scr === 'chart') {
+    const cur = STATIONS[state.stationId];
+    if (!cur.neighbors.includes(state.selectedMapId)) state.selectedMapId = cur.neighbors[0];
+  }
+  renderAll();
+}
+function toggleInventoryScreen() {
+  if (state.screen === 'inventory') goScreen(state.prevScreen || 'hub');
+  else goScreen('inventory');
+}
+
+function renderAll() {
+  const st = STATIONS[state.stationId];
+  document.documentElement.style.setProperty('--region-accent', st.accent);
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(`screen-${state.screen}`).classList.add('active');
+  document.querySelectorAll('.sn-btn').forEach(b => b.classList.remove('active'));
+  const nb = document.getElementById(`nav-${state.screen}`);
+  if (nb) nb.classList.add('active');
+
+  // Held Banner
+  const hb = document.getElementById('heldBanner');
+  hb.classList.toggle('show', !!state.held);
+  if (state.held) {
+    const p = getPriceAt(state.held.item, state.stationId);
+    document.getElementById('heldLabel').textContent = `✋ 들고 있음: ${state.held.item.emoji} ${state.held.item.name} (${state.held.item.cells.length}칸)`;
+    document.getElementById('heldSellBtn').textContent = `💰 현재 역 매각 (+${p}$)`;
+  }
+
+  renderTopHud();
+  if (state.screen === 'hub') renderHub();
+  else if (state.screen === 'inventory') renderInventoryScreen();
+  else if (state.screen === 'exchange') renderExchange();
+  else if (state.screen === 'depot') renderDepot();
+  else if (state.screen === 'workshop') renderWorkshop();
+  else if (state.screen === 'board') renderBoard();
+  else if (state.screen === 'chart') renderChart();
+}
+
+function renderTopHud() {
+  const st = STATIONS[state.stationId];
+  document.getElementById('btnBackHub').classList.toggle('show', state.screen !== 'hub' && state.screen !== 'transit');
+  document.getElementById('hudEmblem').textContent = st.emblem;
+  document.getElementById('hudStationName').textContent = st.name;
+  document.getElementById('hudStationSub').textContent = `${st.region} · 심도 ${st.depth}`;
+  document.getElementById('hudTurn').textContent = state.turn;
+  const day = Math.floor((state.turn*6)/24)+1, hr = String((state.turn*6)%24).padStart(2,'0');
+  document.getElementById('hudClock').textContent = `${day}일차 ${hr}:00`;
+  document.getElementById('hudDebt').textContent = `${state.debt}$`;
+  document.getElementById('hudGold').textContent = `${state.gold}$`;
+  document.getElementById('hudRep').textContent = state.rep;
+  document.getElementById('hudCap').textContent = `${state.wagons.length}/${state.maxWagons}량`;
+
+  const tc = getTotalCells();
+  document.getElementById('hudInvCells').textContent = `(${tc.occ}/${tc.cap}칸)`;
+  document.getElementById('hudInvBtn').classList.toggle('active', state.screen === 'inventory');
+
+  const dh = document.getElementById('debtHud');
+  dh.classList.toggle('due', state.billDue);
+  document.getElementById('hudPips').innerHTML = [0,1,2,3].map(i => `<span class="pip ${i<state.turnsInCycle||state.billDue?'filled':''}"></span>`).join('');
+  const amt = state.billAmounts[Math.min(state.billRound-1,4)];
+  document.getElementById('hudBillText').textContent = state.billDue ? `⚠️ ${state.billRound}회차 미납 (${amt}$)` : `${state.billRound}회차 · ${Math.max(0,4-state.turnsInCycle)}턴 후 ${amt}$`;
+  document.getElementById('hudBillCta').textContent = state.billDue ? '즉시 납부!' : '상환 (6)';
+}
+
+// =========================================================
+// REUSABLE INTERACTIVE POLYOMINO GRID
+// =========================================================
+function buildPolyGrid({ cols, rows, cellSize, items, fitTags, sid, mode, wIdx }) {
+  const gap = 3;
+  const g = document.createElement('div');
+  g.className = 'poly-grid';
+  g.style.gridTemplateColumns = `repeat(${cols},${cellSize}px)`;
+  g.style.gridTemplateRows = `repeat(${rows},${cellSize}px)`;
+
+  const cellEls = [];
+  for (let y=0; y<rows; y++) {
+    for (let x=0; x<cols; x++) {
+      const c = document.createElement('div');
+      c.className = 'g-cell';
+      c.style.width = `${cellSize}px`; c.style.height = `${cellSize}px`;
+      if (mode === 'wagon') {
+        c.onmouseenter = () => {
+          if (!state.held) return;
+          clearGhosts();
+          const ok = canPlace(state.wagons[wIdx], state.held.item.cells, x, y);
+          state.held.item.cells.forEach(([cx,cy]) => {
+            const tx = x+cx, ty = y+cy;
+            if (tx>=0 && ty>=0 && tx<cols && ty<rows) {
+              cellEls[ty*cols + tx].classList.add(ok ? 'ghost-ok' : 'ghost-bad');
+            }
+          });
+        };
+        c.onclick = () => { if (state.held) placeHeldInWagon(wIdx, x, y); };
+      }
+      cellEls.push(c);
+      g.appendChild(c);
+    }
+  }
+  function clearGhosts() { cellEls.forEach(el => el.classList.remove('ghost-ok','ghost-bad')); }
+  g.onmouseleave = clearGhosts;
+
+  const layer = document.createElement('div');
+  layer.className = 'c-layer';
+  items.forEach(item => {
+    const p = document.createElement('div');
+    p.className = 'c-piece' + (state.held && mode === 'wagon' ? ' holding-mode' : '');
+    const col = TAG_COLORS[item.tag] || '#8a95a8';
+    const set = new Set(item.cells.map(([cx,cy]) => `${cx},${cy}`));
+    const fit = fitTags && fitTags.includes(item.tag);
+
+    item.cells.forEach(([cx,cy], idx) => {
+      const s = document.createElement('div');
+      s.className = 'c-sub';
+      const r=set.has(`${cx+1},${cy}`), l=set.has(`${cx-1},${cy}`), d=set.has(`${cx},${cy+1}`), u=set.has(`${cx},${cy-1}`);
+      s.style.left = `${(item.x+cx)*(cellSize+gap)}px`;
+      s.style.top = `${(item.y+cy)*(cellSize+gap)}px`;
+      s.style.width = `${cellSize+(r?gap:0)}px`;
+      s.style.height = `${cellSize+(d?gap:0)}px`;
+      s.style.background = `${col}3a`;
+      s.style.borderTop = u?'none':`2.5px solid ${col}`;
+      s.style.borderBottom = d?'none':`2.5px solid ${col}`;
+      s.style.borderLeft = l?'none':`2.5px solid ${col}`;
+      s.style.borderRight = r?'none':`2.5px solid ${col}`;
+      const em = document.createElement('span');
+      em.className = 'cargo-emoji'; em.style.fontSize = `${Math.round(cellSize*0.44)}px`; em.textContent = item.emoji;
+      s.appendChild(em);
+      if (idx===0 && fit) s.innerHTML += `<span class="c-fit">적합</span>`;
+      if (idx===0 && item.fresh) s.innerHTML += `<span class="c-fresh">❄️${item.fresh}</span>`;
+      if (idx===item.cells.length-1) s.innerHTML += `<span class="c-price">${getPriceAt(item, sid)}$</span>`;
+      p.appendChild(s);
+    });
+
+    p.onmouseenter = e => onHoverCargo(item, e);
+    p.onmousemove = e => moveTooltip(e);
+    p.onmouseleave = () => onLeaveCargo();
+    p.onclick = () => {
+      if (mode === 'wagon') pickupFromWagon(wIdx, item);
+      else if (mode === 'market') pickupBuyFromMarket(item);
+      else if (mode === 'workshop-feed') feedOreToFurnace(wIdx, item);
+    };
+    layer.appendChild(p);
+  });
+  g.appendChild(layer);
+  return g;
+}
+
+// =========================================================
+// [SCREEN 1] HUB LOBBY
+// =========================================================
+function renderHub() {
+  const st = STATIONS[state.stationId];
+  document.getElementById('hubRegionTag').textContent = `${st.emblem} ${st.region} · 심도 ${st.depth}`;
+  document.getElementById('hubTitle').textContent = st.name;
+  document.getElementById('hubFlavor').textContent = st.flavor;
+  document.getElementById('hubRumorText').textContent = st.rumor;
+  document.getElementById('hubTurnYield').textContent = `화차 정산 +${getTotalYield()}$/턴`;
+
+  document.getElementById('hubTrends').innerHTML = Object.entries(st.priceMod)
+    .filter(([,m]) => m>=1.2 || m<=0.85)
+    .map(([t,m]) => { const p=Math.round((m-1)*100); return `<span class="trend-chip ${p>0?'up':'down'}">${TAG_KR[t]} ${p>0?'▲+':'▼'}${p}%</span>`; }).join('');
+
+  document.getElementById('hubTrainCars').innerHTML = state.wagons.map((w, i) => {
+    const ws = getWagonStats(w);
+    return `
+      <div class="htc-car-pill" onclick="state.activeWagonIdx=${i}; goScreen('inventory');">
+        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:900;">
+          <span>${i+1}량 ${w.name}</span>
+          <span style="color:${ws.pct>=100?'var(--green)':'var(--gold-hi)'};">${w.cold?'❄️':ws.label}</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:9px;">
+          ${buildMiniGridHtml(w)}
+          <div style="font-size:11px; color:var(--text-dim); line-height:1.4;">
+            <div><strong>${ws.occ}/${ws.cap}칸</strong> (${ws.pct}%)</div>
+            <div style="color:var(--green); font-weight:800;">+${ws.turnYield}$/턴</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const items = [
+    { id:'exchange', icon:'🏛️', title:'교역소 (시장)', sub:`매입 ${state.markets[st.id].length}종 · 원가/손익 매각`, avail:true, feat:true, tag:'핵심 거래', tagCls:'' },
+    { id:'inventory', icon:'🎒', title:'화차 인벤토리 · 적재 정리', sub:'2량 동시 재배치 · [R] 회전 · 임시 보관 트레이', avail:true, feat:false, tag:`${getTotalCells().occ}/${getTotalCells().cap}칸`, tagCls:'blue' },
+    { id:'depot', icon:'🚂', title:'철도 공작소 · 차량기지', sub: st.facilities.shop ? '유물 화차 3종 진열 · 연결/매각' : `편성 보기 (구매: ${st.nearestShop})`, avail:true, feat:st.facilities.shop, tag: st.facilities.shop ? '상점 OPEN' : '편성', tagCls: st.facilities.shop ? 'green' : 'blue' },
+    { id:'workshop', icon:'⚒️', title:'역전 정제소', sub: st.facilities.workshop ? '내 화차 광석 → 0턴 즉시 주괴 정제' : '이 역에 정제소 없음', avail:st.facilities.workshop, tag: st.facilities.workshop ? '0턴 가공' : null, tagCls:'green' },
+    { id:'board', icon:'📜', title:'역전 주점 · 철도청', sub:'운송 의뢰 · 지역 소문 · 태그 숙련도', avail:true, tag:`의뢰 ${state.quests.filter(q=>!q.done).length}`, tagCls:'blue' }
+  ];
+  document.getElementById('hubFacilityList').innerHTML = items.map(it => `
+    <button class="hub-fac-card ${it.feat?'featured':''} ${it.avail?'':'locked'}"
+      onclick="${it.avail ? `goScreen('${it.id}')` : `showToast('이 역에는 ${it.title}이(가) 없습니다.')`}">
+      <div class="hfc-icon">${it.icon}</div>
+      <div style="flex:1;">
+        <div style="font-size:15.5px; font-weight:900; display:flex; align-items:center; gap:7px;">${it.title} ${it.tag?`<span class="hfc-tag ${it.tagCls||''}">${it.tag}</span>`:''}</div>
+        <div style="font-size:11.5px; color:var(--text-dim); margin-top:2px;">${it.sub}</div>
+      </div>
+      <span style="font-size:18px; color:var(--text-muted);">›</span>
+    </button>
+  `).join('');
+
+  const carsSvg = state.wagons.map((w, i) => {
+    const x = 670 + i * 195, ws = getWagonStats(w);
+    return `
+      <rect x="${x}" y="665" width="178" height="78" rx="8" fill="#212736" stroke="${ws.pct>=100?'#45c788':'#e6ba58'}" stroke-width="2.5"/>
+      <rect x="${x+14}" y="679" width="150" height="24" rx="4" fill="#131722"/>
+      <text x="${x+89}" y="696" text-anchor="middle" fill="#ffdd87" font-size="13" font-weight="800">${i+1}량 ${w.name} (${ws.pct}%)</text>
+      <circle cx="${x+34}" cy="750" r="14" fill="#151923" stroke="#6c7891" stroke-width="3"/>
+      <circle cx="${x+144}" cy="750" r="14" fill="#151923" stroke="#6c7891" stroke-width="3"/>
+      <rect x="${x-17}" y="716" width="17" height="8" fill="#5e687e"/>
+    `;
+  }).join('');
+
+  document.getElementById('hubBackdropSvg').innerHTML = `
+    <defs><linearGradient id="hubSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${st.skyTop}"/><stop offset="100%" stop-color="${st.skyBot}"/></linearGradient></defs>
+    <rect width="1920" height="1022" fill="url(#hubSky)"/>
+    <path d="M360 760 Q960 110 1560 760" fill="none" stroke="${st.accent}" stroke-width="4" opacity="0.28"/>
+    <path d="M0 640 L260 500 L480 580 L760 440 L1020 530 L1280 420 L1620 520 L1920 460 L1920 1022 L0 1022 Z" fill="#121620" opacity="0.72"/>
+    <circle cx="960" cy="300" r="56" fill="#141822" stroke="${st.accent}" stroke-width="3" opacity="0.72"/>
+    <text x="960" y="314" text-anchor="middle" font-size="40">${st.emblem}</text>
+    <rect x="0" y="756" width="1920" height="266" fill="#10141c"/>
+    <rect x="0" y="754" width="1920" height="8" fill="#3a4358"/>
+    <path d="M510 743 L510 660 L545 660 L545 636 L580 636 L580 660 L653 660 L653 743 Z" fill="#2a241d" stroke="#e6ba58" stroke-width="2.5"/>
+    <circle cx="546" cy="750" r="16" fill="#151923" stroke="#b88738" stroke-width="3"/>
+    <circle cx="622" cy="750" r="16" fill="#151923" stroke="#b88738" stroke-width="3"/>
+    <text x="582" y="706" text-anchor="middle" fill="#ffdd87" font-size="13" font-weight="900">기관차</text>
+    ${carsSvg}
+  `;
+}
+
+// =========================================================
+// [SCREEN 2I] DEDICATED DUAL-WAGON INVENTORY SCREEN
+// =========================================================
+function renderInventoryScreen() {
+  if (state.invRightWagonIdx >= state.wagons.length) state.invRightWagonIdx = Math.max(0, state.wagons.length - 1);
+  if (state.invRightWagonIdx === state.activeWagonIdx && state.wagons.length > 1) {
+    state.invRightWagonIdx = (state.activeWagonIdx + 1) % state.wagons.length;
+  }
+  const activeTag = state.held ? state.held.item.tag : (state.hoveredCargo ? state.hoveredCargo.tag : null);
+
+  document.getElementById('invRailStrip').innerHTML = state.wagons.map((w, i) => {
+    const ws = getWagonStats(w);
+    const isL = i === state.activeWagonIdx, isR = i === state.invRightWagonIdx;
+    const isFit = activeTag && w.fitTags.includes(activeTag);
+    return `
+      <div class="inv-car-chip ${isL?'left-sel':isR?'right-sel':''} ${isFit?'fit-glow':''}"
+        onclick="selectInvWagon(${i})">
+        ${buildMiniGridHtml(w)}
+        <div style="flex:1; min-width:0;">
+          <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:900;">
+            <span>${i+1}량 ${w.name}</span>
+            <span style="color:${ws.pct>=100?'var(--green)':'var(--gold-hi)'};">${w.cold?'❄️':ws.label}</span>
+          </div>
+          <div style="font-size:11px; color:var(--text-dim); margin-top:3px;">${ws.occ}/${ws.cap}칸 (${ws.pct}%) · +${ws.turnYield}$/턴</div>
+          <div style="font-size:10.5px; margin-top:3px; color:${isL?'var(--gold-hi)':isR?'var(--blue)':'var(--text-muted)'}; font-weight:800;">
+            ${isL ? '◀ 좌측 보드 열림' : isR ? '▶ 우측 보드 열림' : '클릭: 좌측 보드로 열기'}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('') + `
+    <div style="margin-left:auto; text-align:right; font-size:12px; color:var(--text-dim);">
+      <div style="color:var(--gold-hi); font-weight:900;">💡 화차 인벤토리 조작</div>
+      <div>• 화물 클릭: <strong>들기</strong> · <strong>[R]</strong>: 90° 회전</div>
+      <div>• 좌↔우 화차 빈 칸 클릭: <strong>즉시 이동·배치</strong></div>
+    </div>
+  `;
+
+  renderInvBoardPanel('invLeftPanel', state.activeWagonIdx, '좌측 보드 (L)', 'var(--gold-hi)');
+  renderInvBoardPanel('invRightPanel', state.invRightWagonIdx, '우측 보드 (R)', 'var(--blue)');
+  renderStagingHtml('invStagingSlots');
+}
+
+function selectInvWagon(idx) {
+  if (idx === state.activeWagonIdx) return;
+  if (idx === state.invRightWagonIdx) {
+    const tmp = state.activeWagonIdx;
+    state.activeWagonIdx = idx;
+    state.invRightWagonIdx = tmp;
+  } else {
+    state.activeWagonIdx = idx;
+  }
+  renderInventoryScreen();
+}
+
+function renderInvBoardPanel(elId, wIdx, sideLabel, accent) {
+  const host = document.getElementById(elId);
+  const w = state.wagons[wIdx];
+  const ws = getWagonStats(w);
+  host.innerHTML = `
+    <div style="padding:12px 16px; background:var(--bg-panel-2); border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-size:16px; font-weight:900;"><span style="color:${accent};">[${sideLabel}]</span> ${wIdx+1}량 ${w.name} <span style="font-size:12px; color:var(--text-muted);">${w.cols}×${w.rows}</span></div>
+        <div style="font-size:11.5px; color:var(--text-dim); margin-top:2px;">${w.relicDesc}</div>
+      </div>
+      <select class="btn-ghost" onchange="changeInvSide(${elId==='invLeftPanel'?0:1}, Number(this.value))">
+        ${state.wagons.map((wg, i) => `<option value="${i}" ${i===wIdx?'selected':''}>${i+1}량 ${wg.name}</option>`).join('')}
+      </select>
+    </div>
+    <div class="load-bar-strip">
+      <strong>${ws.occ}/${ws.cap}칸 (${ws.pct}%)</strong>
+      <span style="color:var(--gold-hi); font-weight:900;">${w.cold?'❄️ 냉장 · ':''}${ws.label}</span>
+      <div class="lm-track">
+        <div class="lm-fill ${ws.pct>=100?'full':''}" style="width:${ws.pct}%"></div>
+        <div class="lm-tick" style="left:50%"></div><div class="lm-tick" style="left:75%"></div>
+      </div>
+      <span style="color:var(--green); font-weight:900;">+${ws.turnYield}$/턴</span>
+    </div>
+    <div class="poly-stage" id="${elId}-grid"></div>
+    <div style="padding:8px 14px; background:var(--bg-panel-2); border-top:1px solid var(--border); font-size:12px; color:var(--text-dim); display:flex; justify-content:space-between;">
+      <span>적합 태그: <strong style="color:var(--text);">${w.fitTags.map(t=>TAG_KR[t]).join(' · ')}</strong> (+15%)</span>
+      <span>적재 총가치 <strong style="color:var(--gold-hi);">${ws.totalVal}$</strong></span>
+    </div>
+  `;
+  document.getElementById(`${elId}-grid`).appendChild(buildPolyGrid({
+    cols:w.cols, rows:w.rows, cellSize: w.cols>=6 ? 78 : 86,
+    items:w.items, fitTags:w.fitTags, sid:state.stationId, mode:'wagon', wIdx
+  }));
+}
+
+function changeInvSide(side, idx) {
+  if (side === 0) state.activeWagonIdx = idx;
+  else state.invRightWagonIdx = idx;
+  renderInventoryScreen();
+}
+
+function renderStagingHtml(elId) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML = state.staging.map((it, idx) => `
+    <div class="staging-chip" onclick="pickupFromStaging(${idx})">
+      <span>${it.emoji} ${it.name} (${it.cells.length}칸)</span>
+      <span style="color:var(--gold-hi); font-size:10.5px;">들기</span>
+    </div>
+  `).join('') + (state.held
+    ? `<button class="staging-drop-btn ready" onclick="putHeldInStaging()">📥 여기 클릭해 임시 보관</button>`
+    : (state.staging.length === 0 ? `<span style="font-size:11.5px; color:var(--text-muted);">비어 있음 (화물을 든 뒤 보관 가능)</span>` : ''));
+}
+
+// =========================================================
+// [SCREEN 2A] EXCHANGE
+// =========================================================
+function setExchangeMode(m) { state.exchangeMode = m; renderExchange(); }
+function toggleExDual() { state.exDual = !state.exDual; renderExchange(); }
+
+function renderExchange() {
+  const st = STATIONS[state.stationId];
+  document.getElementById('exStationTitle').textContent = `${st.name} 교역소`;
+  document.getElementById('exTabBuy').classList.toggle('active', state.exchangeMode==='buy');
+  document.getElementById('exTabSell').classList.toggle('active', state.exchangeMode==='sell');
+  document.getElementById('btnExDual').classList.toggle('active', state.exDual);
+  document.getElementById('exTrends').innerHTML = Object.entries(st.priceMod)
+    .filter(([,m]) => m>=1.2 || m<=0.85)
+    .map(([t,m]) => { const p=Math.round((m-1)*100); return `<span class="trend-chip ${p>0?'up':'down'}">${TAG_KR[t]} ${p>0?'+':''}${p}%</span>`; }).join('');
+
+  const focusTag = state.held ? state.held.item.tag : (state.hoveredCargo ? state.hoveredCargo.tag : null);
+  document.getElementById('exWagonTabs').innerHTML = state.wagons.map((w, i) => {
+    const ws = getWagonStats(w);
+    return `
+      <button class="ew-tab ${i===state.activeWagonIdx?'active':''} ${focusTag && w.fitTags.includes(focusTag)?'fit-glow':''}" onclick="state.activeWagonIdx=${i}; renderExchange();">
+        ${buildMiniGridHtml(w)}
+        <div style="flex:1;">
+          <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:900;"><span>${i+1}량 ${w.name}</span><span style="color:var(--gold-hi);">${w.cold?'❄️':ws.label}</span></div>
+          <div style="font-size:11px; color:var(--text-dim); margin-top:2px;">${ws.occ}/${ws.cap}칸 · +${ws.turnYield}$/턴</div>
+        </div>
+      </button>
+    `;
+  }).join('');
+
+  const w = state.wagons[state.activeWagonIdx];
+  const ws = getWagonStats(w);
+  document.getElementById('exWagonTitle').textContent = `${state.activeWagonIdx+1}량 ${w.name}`;
+  document.getElementById('exWagonPct').textContent = `${ws.occ}/${ws.cap}칸 · ${ws.label}`;
+  document.getElementById('exLoadFill').style.width = `${ws.pct}%`;
+  document.getElementById('exLoadFill').classList.toggle('full', ws.pct>=100);
+  document.getElementById('exWagonYield').textContent = `+${ws.turnYield}$/턴`;
+
+  const wh = document.getElementById('exWagonGridHost');
+  wh.innerHTML = '';
+  if (state.exDual && state.wagons.length > 1) {
+    const oIdx = (state.activeWagonIdx + 1) % state.wagons.length;
+    const w2 = state.wagons[oIdx];
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex; gap:14px; align-items:center;';
+    const b1 = document.createElement('div');
+    b1.innerHTML = `<div style="font-size:11.5px; color:var(--gold-hi); font-weight:800; margin-bottom:6px; text-align:center;">${state.activeWagonIdx+1}량 ${w.name}</div>`;
+    b1.appendChild(buildPolyGrid({ cols:w.cols, rows:w.rows, cellSize:52, items:w.items, fitTags:w.fitTags, sid:st.id, mode:'wagon', wIdx:state.activeWagonIdx }));
+    const b2 = document.createElement('div');
+    b2.innerHTML = `<div style="font-size:11.5px; color:var(--blue); font-weight:800; margin-bottom:6px; text-align:center;">${oIdx+1}량 ${w2.name}</div>`;
+    b2.appendChild(buildPolyGrid({ cols:w2.cols, rows:w2.rows, cellSize:52, items:w2.items, fitTags:w2.fitTags, sid:st.id, mode:'wagon', wIdx:oIdx }));
+    wrap.appendChild(b1); wrap.appendChild(b2); wh.appendChild(wrap);
+  } else {
+    wh.appendChild(buildPolyGrid({ cols:w.cols, rows:w.rows, cellSize: w.cols>=6?76:84, items:w.items, fitTags:w.fitTags, sid:st.id, mode:'wagon', wIdx:state.activeWagonIdx }));
+  }
+  renderStagingHtml('exStagingSlots');
+
+  const rp = document.getElementById('exRightPanel');
+  if (state.exchangeMode === 'buy') {
+    rp.innerHTML = `
+      <div style="padding:11px 16px; background:var(--bg-panel-2); border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+        <strong>📦 교역소 매입 진열대 (13×9) — 클릭 시 구매·적재 (빈칸 부족 시 손으로 들기)</strong>
+      </div>
+      <div class="poly-stage" id="exBuyGridHost"></div>
+    `;
+    document.getElementById('exBuyGridHost').appendChild(buildPolyGrid({
+      cols:13, rows:9, cellSize:50, items:state.markets[st.id], fitTags:null, sid:st.id, mode:'market', wIdx:-1
+    }));
+  } else {
+    const rows = [];
+    state.wagons.forEach((wg, wi) => wg.items.forEach(it => {
+      const sellP = getPriceAt(it, st.id), cost = it.buyCost || Math.round(it.unitVal*it.cells.length);
+      rows.push({ wi, wg, it, sellP, cost, profit: sellP - cost });
+    }));
+    rp.innerHTML = `
+      <div style="padding:11px 16px; background:var(--bg-panel-2); border-bottom:1px solid var(--border); display:flex; justify-content:space-between;">
+        <strong>💰 전 화차 매각 손익표 (대항해시대 스타일)</strong>
+        <span style="font-size:12px; color:var(--text-dim);">원가 대비 순손익 비교 후 즉시 매각</span>
+      </div>
+      <div style="flex:1; overflow-y:auto;">
+        <table class="ledger-table">
+          <thead><tr><th>화차</th><th>화물</th><th>원가</th><th>현재 매각가</th><th>순손익</th><th>실행</th></tr></thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr>
+                <td style="color:var(--text-dim);">${r.wi+1}량 ${r.wg.name}</td>
+                <td><strong>${r.it.emoji} ${r.it.name}</strong> (${r.it.cells.length}칸)</td>
+                <td>${r.cost}$</td>
+                <td style="color:var(--gold-hi); font-weight:800;">${r.sellP}$</td>
+                <td style="font-weight:900; color:${r.profit>=0?'var(--green)':'var(--red)'};">${r.profit>=0?'+':''}${r.profit}$</td>
+                <td><button class="btn-ghost" style="padding:4px 10px;" onclick="sellItemById(${r.wi},'${r.it.id}')">매각</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+  renderExchangeLens(state.held ? state.held.item : (state.hoveredCargo || w.items[0] || state.markets[st.id][0]));
+}
+
+function renderExchangeLens(item) {
+  if (!item) return;
+  const curP = getPriceAt(item, state.stationId);
+  document.getElementById('exLensTitle').textContent = `${item.emoji} ${item.name} (현재 ${curP}$) — 타 역 시세:`;
+  const qs = Object.values(STATIONS).filter(s => s.discovered && s.id !== state.stationId)
+    .map(s => ({ s, p: getPriceAt(item, s.id), pct: Math.round(((s.priceMod[item.tag]||1)-1)*100) }))
+    .sort((a,b) => b.p - a.p);
+  document.getElementById('exLensQuotes').innerHTML = qs.slice(0,3).map((q,i) => `
+    <span class="eq-chip ${i===0&&q.pct>0?'best':''}">${q.s.emblem} ${q.s.name} <strong style="color:${q.pct>=15?'var(--green)':'var(--gold-hi)'};">${q.p}$ (${q.pct>=0?'+':''}${q.pct}%)</strong></span>
+  `).join('');
+}
+
+// =========================================================
+// [SCREEN 2B] DEPOT & [2C] WORKSHOP & [2D] BOARD
+// =========================================================
+function renderDepot() {
+  const st = STATIONS[state.stationId];
+  document.getElementById('depotCap').textContent = `${state.wagons.length}/${state.maxWagons}량`;
+  document.getElementById('depotConsist').innerHTML = `
+    <div class="depot-car" style="width:205px; border-color:var(--brass); cursor:default;">
+      <div style="font-weight:900; color:var(--gold-hi);">🚂 증기 기관차</div>
+      <div style="font-size:12px; color:var(--text-dim);">한도 ${state.maxWagons}량<br>전 열차 정산 <strong style="color:var(--green);">+${getTotalYield()}$/턴</strong></div>
+      <div style="font-size:11px; color:var(--text-muted);">총 적재 ${getTotalCells().occ}/${getTotalCells().cap}칸</div>
+    </div>
+  ` + state.wagons.map((w, i) => {
+    const ws = getWagonStats(w);
+    return `
+      <div class="depot-coupler"></div>
+      <div class="depot-car ${i===state.activeWagonIdx?'active':''}" onclick="state.activeWagonIdx=${i}; renderDepot();">
+        <div style="display:flex; justify-content:space-between; font-weight:900; font-size:13.5px;">
+          <span>${i+1}량 ${w.name}</span><span style="color:var(--gold-hi);">${w.cold?'❄️':ws.label}</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          ${buildMiniGridHtml(w)}
+          <div style="font-size:11.5px; color:var(--text-dim); line-height:1.45;">
+            <div>적재 <strong>${ws.occ}/${ws.cap}칸</strong> (${ws.pct}%)</div>
+            <div>화물 <strong>${w.items.length}묶음</strong></div>
+            <div style="color:var(--green); font-weight:800;">+${ws.turnYield}$/턴</div>
+          </div>
+        </div>
+        <div style="font-size:10.5px; color:var(--text-muted);">${w.relicDesc}</div>
+      </div>
+    `;
+  }).join('');
+
+  const aw = state.wagons[state.activeWagonIdx];
+  const sellVal = Math.round(aw.basePrice*0.5) + getWagonStats(aw).totalVal;
+  document.getElementById('depotShopRow').innerHTML = SHOP_CATALOG.map(c => {
+    const canBuy = st.facilities.shop && state.gold >= c.price && state.wagons.length < state.maxWagons;
+    return `
+      <div class="shop-relic-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:16.5px; color:var(--gold-hi);">${c.name}</strong>
+          <span style="font-size:12px; color:var(--text-dim);">${c.cols}×${c.rows} (${c.cols*c.rows}칸)</span>
+        </div>
+        <div style="font-size:12.5px; color:var(--text-dim); line-height:1.5; flex:1;">${c.desc}</div>
+        <button class="btn-primary" style="padding:11px; font-size:13.5px;" ${canBuy?'':'disabled'} onclick="buyWagon('${c.id}')">
+          ${!st.facilities.shop ? `공작소 역에서 구매 (${st.nearestShop})` : state.wagons.length>=state.maxWagons ? '편성 한도 도달' : `연결 구매 · ${c.price}$`}
+        </button>
+      </div>
+    `;
+  }).join('') + `
+    <div class="shop-relic-card" style="border-color:rgba(239,99,99,0.5); background:rgba(239,99,99,0.06);">
+      <strong style="font-size:16px; color:#ff9e9e;">🔧 선택 화차 매각</strong>
+      <div style="font-size:12.5px; color:var(--text-dim); line-height:1.5; flex:1;">
+        <strong>[${state.activeWagonIdx+1}량 ${aw.name}]</strong> + 화물 ${aw.items.length}묶음 일괄 처분<br><br>예상가: <strong style="color:var(--gold-hi); font-size:17px;">+${sellVal}$</strong>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-ghost" style="flex:1;" onclick="goScreen('inventory')">짐 옮기기</button>
+        <button class="btn-ghost" style="flex:1; border-color:var(--red); color:#ff9e9e;" onclick="sellWagon()">일괄 매각</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderWorkshop() {
+  document.getElementById('wsWagonTabs').innerHTML = state.wagons.map((w, i) => `
+    <button class="ew-tab ${i===state.activeWagonIdx?'active':''}" onclick="state.activeWagonIdx=${i}; renderWorkshop();">
+      ${buildMiniGridHtml(w)}
+      <div><div style="font-size:12px; font-weight:900;">${i+1}량 ${w.name}</div><div style="font-size:11px; color:var(--text-dim);">광석 클릭 시 투입</div></div>
+    </button>
+  `).join('');
+  const w = state.wagons[state.activeWagonIdx];
+  const wg = document.getElementById('wsWagonGridHost');
+  wg.innerHTML = '';
+  wg.appendChild(buildPolyGrid({ cols:w.cols, rows:w.rows, cellSize: w.cols>=6?76:84, items:w.items, fitTags:w.fitTags, sid:state.stationId, mode:'workshop-feed', wIdx:state.activeWagonIdx }));
+
+  const fh = document.getElementById('wsFurnaceHost');
+  fh.innerHTML = '';
+  fh.appendChild(buildPolyGrid({ cols:7, rows:5, cellSize:60, items:state.furnaceItems, fitTags:null, sid:state.stationId, mode:'none', wIdx:-1 }));
+  document.getElementById('wsOreCount').textContent = `${state.furnaceItems.length}묶음 투입됨`;
+}
+
+function feedOreToFurnace(wIdx, item) {
+  if (item.tag !== 'ore') { showToast('정제소에는 [광석] 태그 화물만 투입할 수 있습니다!'); return; }
+  const w = state.wagons[wIdx];
+  w.items = w.items.filter(x => x.id !== item.id);
+  state.furnaceItems.push({ ...item, x: (state.furnaceItems.length * 2) % 5, y: 1 });
+  showToast(`🔥 ${item.name}을(를) 정제 용광로에 투입했습니다!`);
+  renderWorkshop();
+}
+
+function runRefine() {
+  if (state.furnaceItems.length === 0) { showToast('좌측 화차에서 광석을 먼저 투입해 주세요!'); return; }
+  if (state.gold < 10) { showToast('수수료 10$가 부족합니다.'); return; }
+  state.gold -= 10;
+  state.furnaceItems.pop();
+  const ingot = { id:'ref_'+Date.now(), name:'정제 금속 주괴', emoji:'🧱', tag:'metal', unitVal:28, buyCost:60, cells:[[0,0],[1,0],[0,1],[1,1]] };
+  const w = state.wagons[state.activeWagonIdx];
+  const pos = findSpace(w, ingot.cells);
+  if (pos) {
+    ingot.x = pos.x; ingot.y = pos.y; w.items.push(ingot);
+    showToast('⚒️ 0턴 즉시 정제 완료! [정제 금속 주괴 2×2] 화차에 적재!');
+  } else {
+    state.staging.push(ingot);
+    showToast('⚒️ 정제 완료! 화차 만재로 [임시 보관 트레이]에 보관되었습니다.');
+  }
+  renderAll();
+}
+
+function renderBoard() {
+  document.getElementById('boardQuestList').innerHTML = state.quests.map(q => `
+    <div style="background:var(--bg-inset); border:1px solid ${q.done?'var(--green)':q.accepted?'var(--gold)':'var(--border)'}; border-radius:10px; padding:14px; display:flex; justify-content:space-between; align-items:center; gap:12px;">
+      <div>
+        <div style="font-size:14.5px; font-weight:900;">${q.done?'✅ ':''}${q.title}</div>
+        <div style="font-size:12px; color:var(--text-dim); margin-top:4px;">${q.desc}</div>
+        <div style="font-size:12px; color:var(--gold-hi); margin-top:5px;">보상: 💰 +${q.reward}$ · ⭐ 평판 +${q.rep}</div>
+      </div>
+      ${q.done ? '<span style="color:var(--green); font-weight:800;">완료됨</span>' :
+        q.accepted ? `<button class="btn-ghost" onclick="state.selectedMapId='${q.target}'; goScreen('chart');">노선도 ▸</button>` :
+        `<button class="btn-primary" style="padding:8px 14px;" onclick="acceptQuest('${q.id}')">수락</button>`}
+    </div>
+  `).join('');
+  document.getElementById('boardRumorList').innerHTML = Object.values(STATIONS).filter(s=>s.discovered).map(s => `
+    <div style="background:var(--bg-inset); border:1px solid var(--border); border-radius:10px; padding:12px 14px;">
+      <div style="font-size:13.5px; font-weight:800; color:var(--gold-hi);">${s.emblem} ${s.name} (${s.region})</div>
+      <div style="font-size:12.5px; color:var(--text-dim); margin-top:4px;">🗣️ ${s.rumor}</div>
+    </div>
+  `).join('');
+}
+
+// =========================================================
+// [SCREEN 3] CHART & [SCREEN 4] TRANSIT
+// =========================================================
+function renderChart() {
+  const tagMap = {};
+  state.wagons.forEach(w => w.items.forEach(it => {
+    if (!tagMap[it.tag]) tagMap[it.tag] = { tag: it.tag, emoji: it.emoji, count: 0 };
+    tagMap[it.tag].count += 1;
+  }));
+  const tags = Object.values(tagMap);
+  if (!tagMap[state.radarTag] && tags.length) state.radarTag = tags[0].tag;
+
+  document.getElementById('chartRadarList').innerHTML = tags.map(t => `
+    <div class="radar-item ${t.tag===state.radarTag?'active':''}" onclick="state.radarTag='${t.tag}'; renderChart();">
+      <div><div style="font-size:14px; font-weight:800;">${t.emoji} ${TAG_KR[t.tag]}</div><div style="font-size:11.5px; color:var(--text-dim);">열차 적재 ${t.count}묶음</div></div>
+      <span style="font-size:11.5px; color:var(--gold-hi); font-weight:800;">핀 표시 ▸</span>
+    </div>
+  `).join('');
+  document.getElementById('chartActivePinLabel').textContent = `매각 시세 핀: ${TAG_KR[state.radarTag]}`;
+
+  const cur = STATIONS[state.stationId];
+  let svg = '';
+  const drawn = new Set();
+  Object.values(STATIONS).forEach(s => s.neighbors.forEach(nid => {
+    const k = [s.id, nid].sort().join('-'); if (drawn.has(k)) return; drawn.add(k);
+    const t = STATIONS[nid];
+    const sel = (s.id===cur.id && t.id===state.selectedMapId) || (t.id===cur.id && s.id===state.selectedMapId);
+    svg += `<line x1="${s.x}" y1="${s.y}" x2="${t.x}" y2="${t.y}" stroke="${sel?'#ffdd87':'#495670'}" stroke-width="${sel?6:2.5}" stroke-dasharray="${sel?'':'8 6'}"/>`;
+  }));
+  Object.values(STATIONS).forEach(s => {
+    const isCur=s.id===cur.id, isSel=s.id===state.selectedMapId, isAdj=cur.neighbors.includes(s.id), fog=!s.discovered;
+    const pts = Array.from({length:6}, (_,i)=>{ const a=Math.PI/3*i-Math.PI/6; return `${s.x+54*Math.cos(a)},${s.y+54*Math.sin(a)}`; }).join(' ');
+    const pct = Math.round(((s.priceMod[state.radarTag]||1)-1)*100);
+    const col = pct>=20?'#45c788':pct<=-15?'#ef6363':'#e6ba58';
+    const facs = [s.facilities.shop?'🚂':'', s.facilities.workshop?'⚒️':'', s.facilities.cityhall?'🏛️':''].filter(Boolean).join(' ');
+    svg += `
+      <g style="cursor:pointer;" onclick="state.selectedMapId='${s.id}'; renderChart();">
+        <polygon points="${pts}" fill="${fog?'#141822':isCur?'#312918':isSel?'#243044':'#191f2d'}" stroke="${isCur?'#ffdd87':isSel?'#45c788':isAdj?s.accent:'#3d475d'}" stroke-width="${isCur||isSel?4.5:2.5}"/>
+        <text x="${s.x}" y="${s.y-6}" text-anchor="middle" font-size="28">${fog?'🌫️':s.emblem}</text>
+        <text x="${s.x}" y="${s.y+20}" text-anchor="middle" fill="${fog?'#6c768b':'#f0ebe0'}" font-size="13" font-weight="900">${fog?'미개척 역':s.name}</text>
+        <text x="${s.x}" y="${s.y+36}" text-anchor="middle" fill="#9ea8bc" font-size="11">${fog?'심도 '+s.depth:facs||'교역소·주점'}</text>
+        ${isCur?`<rect x="${s.x-38}" y="${s.y-76}" width="76" height="22" rx="11" fill="#e6ba58"/><text x="${s.x}" y="${s.y-61}" text-anchor="middle" fill="#191204" font-size="11.5" font-weight="900">현재 역</text>`:''}
+        ${!isCur&&!fog?`<rect x="${s.x-54}" y="${s.y-82}" width="108" height="25" rx="12" fill="#10141c" stroke="${col}" stroke-width="2"/><text x="${s.x}" y="${s.y-65}" text-anchor="middle" fill="${col}" font-size="12" font-weight="900">${TAG_KR[state.radarTag]} ${pct>=0?'▲+':'▼'}${pct}%</text>`:''}
+      </g>`;
+  });
+  document.getElementById('chartSvg').innerHTML = svg;
+
+  const dest = STATIONS[state.selectedMapId];
+  const isCur=dest.id===cur.id, isAdj=cur.neighbors.includes(dest.id), fare=isAdj?(dest.fareFrom[cur.id]||14):26;
+  const blockedStaging = state.staging.length > 0 || !!state.held;
+  const canLaunch = !isCur && isAdj && !state.billDue && !blockedStaging && state.gold >= fare;
+
+  document.getElementById('chartBriefPanel').innerHTML = `
+    <div style="padding:18px; background:var(--bg-panel-2); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px;">
+      <span style="font-size:34px;">${dest.discovered?dest.emblem:'🌫️'}</span>
+      <div><div style="font-size:19px; font-weight:900;">${dest.discovered?dest.name:'미개척 역'}</div><div style="font-size:12px; color:var(--text-dim);">${dest.region} · 심도 ${dest.depth}</div></div>
+    </div>
+    <div style="flex:1; padding:18px; display:flex; flex-direction:column; gap:13px; overflow-y:auto;">
+      <div style="background:var(--bg-inset); border:1px solid var(--border); border-radius:10px; padding:13px;">
+        <div style="font-size:11.5px; color:var(--text-muted); font-weight:800; margin-bottom:7px;">역 시설 구성</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <span class="trend-chip">🏛️ 교역소</span><span class="trend-chip">📜 주점</span>
+          ${dest.facilities.shop?'<span class="trend-chip up">🚂 공작소</span>':''}
+          ${dest.facilities.workshop?'<span class="trend-chip up">⚒️ 정제소</span>':''}
+          ${dest.facilities.cityhall?'<span class="trend-chip up">🏦 시청</span>':''}
+        </div>
+      </div>
+      <div style="background:var(--bg-inset); border:1px solid var(--border); border-radius:10px; padding:13px;">
+        <div style="font-size:11.5px; color:var(--text-muted); font-weight:800; margin-bottom:7px;">운행 정산 미리보기</div>
+        <div style="display:flex; flex-direction:column; gap:6px; font-size:13px;">
+          <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-dim);">철도 운임</span><strong style="color:var(--red);">-${fare}$</strong></div>
+          <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-dim);">전 화차 정산 합계</span><strong style="color:var(--green);">+${getTotalYield()}$</strong></div>
+        </div>
+      </div>
+      ${blockedStaging ? `<div style="background:var(--red-bg); border:1px solid var(--red); border-radius:9px; padding:10px 12px; font-size:12px; color:#ffb3b3;">⚠️ 임시 보관 트레이에 미적재 화물이 있습니다. 발차 전 화차에 적재하거나 매각하세요.</div>` : ''}
+    </div>
+    <div style="padding:16px 18px; background:var(--bg-panel-2); border-top:1px solid var(--border);">
+      <button class="btn-primary" style="width:100%; padding:15px; font-size:15.5px;" ${canLaunch?'':'disabled'} onclick="launchTrain('${dest.id}', ${fare})">
+        ${blockedStaging?'⚠️ 임시 보관 화물 정리 필요':state.billDue?'⚠️ 청구서 미납 — 발차 불가':isCur?'현재 머무는 역':!isAdj?'1턴 인접 역을 선택하세요':`🚂 ${dest.name}(으)로 발차! (운임 ${fare}$)`}
+      </button>
+    </div>
+  `;
+}
+
+function launchTrain(destId, fare) {
+  const fromSt = STATIONS[state.stationId], toSt = STATIONS[destId], yieldGain = getTotalYield();
+  state.gold = Math.max(0, state.gold - fare + yieldGain);
+  state.turn += 1; state.turnsInCycle += 1; state.stationId = destId; toSt.discovered = true;
+  if (destId==='S1'||destId==='S3') STATIONS.S5.discovered = true;
+  let qMsg = null;
+  state.quests.forEach(q => {
+    if (q.accepted && !q.done && q.target===destId) {
+      q.done = true; state.gold += q.reward; state.rep += q.rep;
+      qMsg = `📜 의뢰 완수 [${q.title}] +${q.reward}$ · 평판 +${q.rep}`;
+    }
+  });
+  if (state.turnsInCycle >= 4) state.billDue = true;
+  state.transitData = { fromSt, toSt, fare, yieldGain, qMsg };
+  showTransitScreen();
+}
+function previewTransit() {
+  state.transitData = { fromSt:STATIONS[state.stationId], toSt:STATIONS.S1, fare:12, yieldGain:getTotalYield(), qMsg:null };
+  showTransitScreen();
+}
+function showTransitScreen() {
+  const td = state.transitData;
+  state.screen = 'transit'; renderAll();
+  document.getElementById('trFrom').textContent = `${td.fromSt.emblem} ${td.fromSt.name}`;
+  document.getElementById('trTo').textContent = `${td.toSt.emblem} ${td.toSt.name}`;
+  document.getElementById('trArriveBtnText').textContent = `${td.toSt.name} 플랫폼 진입 ▸`;
+  const bar = document.getElementById('trBarFill');
+  bar.style.transition='none'; bar.style.width='8%';
+  requestAnimationFrame(()=>{ bar.style.transition='width 1.5s ease-in-out'; bar.style.width='100%'; });
+
+  document.getElementById('runningTrainRow').innerHTML = `
+    <div class="rt-car" style="width:205px; border-color:var(--brass);">
+      <span class="rt-float-pop" style="background:var(--gold); color:#1a1204;">운임 -${td.fare}$</span>
+      <strong style="color:var(--gold-hi);">🚂 증기 기관차</strong>
+      <span style="font-size:11.5px; color:var(--text-dim);">전속력 주행 중…</span>
+    </div>
+  ` + state.wagons.map((w, i) => {
+    const ws = getWagonStats(w);
+    return `
+      <div style="width:16px; height:8px; margin-bottom:28px; background:#5a657a;"></div>
+      <div class="rt-car">
+        <span class="rt-float-pop ${w.cold?'cold':''}">${w.cold?'❄️ 신선도 유지':`+${ws.turnYield}$ (${ws.label})`}</span>
+        <div style="display:flex; justify-content:space-between; font-size:13px;"><strong>${i+1}량 ${w.name}</strong><span style="color:var(--gold-hi);">${ws.pct}%</span></div>
+        <div style="display:flex; align-items:center; gap:9px;">
+          ${buildMiniGridHtml(w)}
+          <span style="font-size:11px; color:var(--text-dim);">${ws.occ}/${ws.cap}칸<br>${w.items.length}묶음</span>
+        </div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('trReceipts').innerHTML = `
+    <span class="tf-pill">운임 <strong style="color:var(--red);">-${td.fare}$</strong></span>
+    <span class="tf-pill">화차 정산 <strong style="color:var(--green);">+${td.yieldGain}$</strong></span>
+    <span class="tf-pill">📻 무선 소문: <strong style="color:var(--gold-hi);">${td.toSt.rumor.slice(0,36)}…</strong></span>
+    ${td.qMsg ? `<span class="tf-pill" style="border-color:var(--green); color:var(--green); font-weight:800;">${td.qMsg}</span>` : ''}
+  `;
+}
+function finishTransit() { goScreen('hub'); if (state.billDue) openDebtModal(true); }
+
+// =========================================================
+// MISC ACTIONS, DEBT, TOOLTIP
+// =========================================================
+function sellItemById(wIdx, id) {
+  const it = state.wagons[wIdx].items.find(x => x.id === id);
+  if (!it) return;
+  const p = getPriceAt(it, state.stationId);
+  state.wagons[wIdx].items = state.wagons[wIdx].items.filter(x => x.id !== id);
+  state.gold += p; showToast(`💰 ${it.name} 매각 (+${p}$)`); renderAll();
+}
+function buyWagon(cid) {
+  const c = SHOP_CATALOG.find(x => x.id === cid);
+  if (!c || state.gold < c.price || state.wagons.length >= state.maxWagons) return;
+  state.gold -= c.price;
+  state.wagons.push({ id:'w_'+Date.now(), name:c.name, cols:c.cols, rows:c.rows, fitTags:c.fitTags, cold:false, basePrice:c.price, relicDesc:c.desc, items:[] });
+  state.activeWagonIdx = state.wagons.length - 1;
+  showToast(`🚂 새 유물 화차 [${c.name}] 연결 완료!`); renderAll();
+}
+function sellWagon() {
+  if (state.wagons.length <= 1) { showToast('최소 1량의 화차는 유지해야 합니다.'); return; }
+  const w = state.wagons[state.activeWagonIdx];
+  const gain = Math.round(w.basePrice*0.5) + getWagonStats(w).totalVal;
+  state.gold += gain; state.wagons.splice(state.activeWagonIdx, 1); state.activeWagonIdx = 0;
+  showToast(`[${w.name}] 일괄 매각 (+${gain}$)`); renderAll();
+}
+function acceptQuest(id) { const q=state.quests.find(x=>x.id===id); if(q) q.accepted=true; showToast(`📜 의뢰 수락: ${q.title}`); renderBoard(); }
+function waitOneTurn() {
+  if (state.billDue) { openDebtModal(true); return; }
+  const g = getTotalYield(); state.gold += g; state.turn += 1; state.turnsInCycle += 1;
+  if (state.turnsInCycle >= 4) state.billDue = true;
+  showToast(`⏳ 1턴 정박: 화차 정산 +${g}$`); renderAll();
+  if (state.billDue) openDebtModal(true);
+}
+function openDebtModal(forceDue) {
+  if (forceDue) state.billDue = true; renderTopHud();
+  const amt = state.billAmounts[Math.min(state.billRound-1,4)];
+  document.getElementById('debtCard').classList.toggle('due', state.billDue);
+  document.getElementById('dcTitle').textContent = state.billDue ? `⚠️ ${state.billRound}회차 청구 납부 필요 (${amt}$)` : '🏦 시청 · 빚 상환 관리';
+  document.getElementById('dcRemain').textContent = `${state.debt}$`;
+  document.getElementById('dcGold').textContent = `${state.gold}$`;
+  document.getElementById('dcSched').innerHTML = state.billAmounts.map((a,i)=>{
+    const r=i+1, cls=r<state.billRound?'paid':r===state.billRound?(state.billDue?'due':'now'):'';
+    return `<div class="sched-box ${cls}"><div>${r}회차</div><div style="font-size:14px; font-weight:900; margin:3px 0;">${a}$</div><div>${r<state.billRound?'✓ 납부':r===state.billRound?(state.billDue?'미납!':'진행중'):`${r*4}턴`}</div></div>`;
+  }).join('');
+  document.getElementById('dcFoot').innerHTML = `
+    ${state.billDue ? `<div style="display:flex; gap:10px;"><button class="btn-primary" style="flex:2; padding:12px;" ${state.gold>=amt?'':'disabled'} onclick="payBill()">💳 청구 납부 (${amt}$)</button><button class="btn-ghost" style="flex:1; border-color:var(--red); color:#ff9e9e;" onclick="closeDebtModal(); showToast('파산 선언')">파산 선언</button></div>` : ''}
+    <div style="display:flex; justify-content:space-between;"><button class="btn-ghost" ${state.gold>=100?'':'disabled'} onclick="earlyPay(100)">+100$ 조기 상환</button><button class="btn-ghost" onclick="closeDebtModal()">닫기 (Esc)</button></div>`;
+  document.getElementById('debtModal').classList.add('open');
+}
+function payBill() {
+  const amt = state.billAmounts[Math.min(state.billRound-1,4)]; if (state.gold<amt) return;
+  state.gold-=amt; state.debt=Math.max(0,state.debt-amt); state.billDue=false; state.turnsInCycle=0; state.billRound=Math.min(5,state.billRound+1);
+  closeDebtModal(); showToast(`✅ 청구 납부 완료 (-${amt}$)!`); renderAll();
+}
+function earlyPay(a) { if (state.gold<a) return; state.gold-=a; state.debt=Math.max(0,state.debt-a); openDebtModal(false); renderAll(); }
+function closeDebtModal() { document.getElementById('debtModal').classList.remove('open'); }
+
+function onHoverCargo(item, e) {
+  state.hoveredCargo = item;
+  if (state.screen === 'exchange') renderExchangeLens(item);
+  const p = getPriceAt(item, state.stationId);
+  const fits = state.wagons.map((w,i)=>w.fitTags.includes(item.tag)?`${i+1}량 ${w.name}`:null).filter(Boolean);
+  const tt = document.getElementById('cargoTooltip');
+  tt.innerHTML = `
+    <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><strong style="color:var(--gold-hi); font-size:14px;">${item.emoji} ${item.name}</strong><strong>${p}$</strong></div>
+    <div style="color:var(--text-dim); margin-bottom:6px;">#${TAG_KR[item.tag]} · ${item.cells.length}칸 폴리오미노</div>
+    <div style="background:var(--green-bg); border:1px solid rgba(69,199,136,0.45); color:#9bf3c6; padding:6px 8px; border-radius:6px; font-size:11.5px;">
+      ${fits.length ? `★ 적합 화차: ${fits.join(', ')} (+15%)` : '적합 화차 미보유 (아이템 간 시너지 없음)'}
+    </div>`;
+  tt.style.display = 'block'; moveTooltip(e);
+}
+function moveTooltip(e) {
+  const rect = document.getElementById('stage').getBoundingClientRect();
+  const sc = rect.width / 1920;
+  let x = (e.clientX-rect.left)/sc + 18, y = (e.clientY-rect.top)/sc + 18;
+  if (x+290>1920) x-=310; if (y+180>1080) y-=190;
+  const tt = document.getElementById('cargoTooltip'); tt.style.left=`${x}px`; tt.style.top=`${y}px`;
+}
+function onLeaveCargo() { state.hoveredCargo = null; document.getElementById('cargoTooltip').style.display = 'none'; }
+
+let toastT;
+function showToast(m) { const el=document.getElementById('stageToast'); el.textContent=m; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),2500); }
+function toggleWireframe() { document.body.classList.toggle('wireframe-mode'); document.getElementById('btnWireframe').classList.toggle('active'); }
+function toggleAnnotations() { document.body.classList.toggle('show-annotations'); document.getElementById('btnAnno').classList.toggle('active'); }
+function resetSim() { closeDebtModal(); initState(); renderAll(); showToast('초기 상태로 복원했습니다.'); }
+function fitStage() { const vp=document.querySelector('.viewport'); document.getElementById('stage').style.transform=`scale(${Math.min((vp.clientWidth-20)/1920,(vp.clientHeight-20)/1080)})`; }
+
+window.addEventListener('resize', fitStage);
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'r' && state.held) { rotateHeld(); return; }
+  if (k === 'i') toggleInventoryScreen();
+  else if (k === '1') goScreen('exchange');
+  else if (k === '2') goScreen('depot');
+  else if (k === '3') { if (STATIONS[state.stationId].facilities.workshop) goScreen('workshop'); }
+  else if (k === '4') goScreen('board');
+  else if (k === 'm') goScreen(state.screen === 'chart' ? 'hub' : 'chart');
+  else if (k === '6') openDebtModal(false);
+  else if (e.key === 'Escape') {
+    if (state.held) { cancelHeld(); return; }
+    closeDebtModal();
+    if (state.screen !== 'hub' && state.screen !== 'transit') goScreen('hub');
+  }
+});
+
+initState();
+fitStage();
+renderAll();
+</script>
+</body>
+</html>

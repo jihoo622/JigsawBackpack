@@ -344,7 +344,16 @@ public sealed class RelayoutRootController : MonoBehaviour
 
     void OnNotebookOpenRequested(PuzzleNotebookTab _tab)
     {
-        if (!RelayoutSettings.Enabled || !notebookWindow)
+        if (!RelayoutSettings.Enabled)
+        {
+            return;
+        }
+        var workspace = SceneServices.Find<BelleWorkspaceController>(gameObject.scene);
+        if (workspace)
+        {
+            return;
+        }
+        if (!notebookWindow)
         {
             return;
         }

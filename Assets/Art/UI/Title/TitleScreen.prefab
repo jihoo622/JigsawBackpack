@@ -253,8 +253,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Trainventory
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -347,6 +347,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: QuitButton
       objectReference: {fileID: 0}
+    - target: {fileID: 4655137366465892640, guid: f346633b6ea54564ba5a19c4b93eb47d, type: 3}
+      propertyPath: m_Type
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4655137366465892640, guid: f346633b6ea54564ba5a19c4b93eb47d, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 467562f0a9bf5c34198506eedbd567cc, type: 3}
     - target: {fileID: 7814188185341919358, guid: f346633b6ea54564ba5a19c4b93eb47d, type: 3}
       propertyPath: m_text
       value: "\uC885\uB8CC"
@@ -491,6 +499,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: StartButton
       objectReference: {fileID: 0}
+    - target: {fileID: 4655137366465892640, guid: f346633b6ea54564ba5a19c4b93eb47d, type: 3}
+      propertyPath: m_Type
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4655137366465892640, guid: f346633b6ea54564ba5a19c4b93eb47d, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 467562f0a9bf5c34198506eedbd567cc, type: 3}
     - target: {fileID: 7814188185341919358, guid: f346633b6ea54564ba5a19c4b93eb47d, type: 3}
       propertyPath: m_text
       value: "\uAC8C\uC784 \uC2DC\uC791"

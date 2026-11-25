@@ -320,7 +320,7 @@ public static class RelayoutS3Builder
         // 라벨은 미니 격자 아래 한 줄('번호 · 적재 · 가치')에 둔다(목업 car-label).
         var lbl = CreateLabel(_labelTemplate, carRect, "Label", 9f,
             TextAlignmentOptions.Center, _palette, UIPalette.ColorRole.Text);
-        lbl.enableWordWrapping = false;
+        lbl.textWrappingMode = TextWrappingModes.NoWrap;
         // 화차 칸 수·가치 자릿수가 늘면 한 줄이 칸보다 길어진다. 9pt에서 7pt까지 줄여 칸 안에 맞춘다.
         lbl.enableAutoSizing = true;
         lbl.fontSizeMin = 7f;
@@ -432,7 +432,7 @@ public static class RelayoutS3Builder
                 SetTopLeftRect(bvRt, 10f, 38f, 237f, 26f);
                 oldBoardValue.fontSize = 14f;
                 oldBoardValue.enableAutoSizing = false;
-                oldBoardValue.enableWordWrapping = false;
+                oldBoardValue.textWrappingMode = TextWrappingModes.NoWrap;
                 oldBoardValue.overflowMode = TextOverflowModes.Ellipsis;
                 oldBoardValue.alignment = TextAlignmentOptions.MidlineLeft;
                 oldBoardValue.margin = Vector4.zero;
@@ -448,7 +448,7 @@ public static class RelayoutS3Builder
             nextSettlementLbl.rectTransform.pivot = new Vector2(1f, 1f);
             nextSettlementLbl.rectTransform.anchoredPosition = new Vector2(-10f, -38f);
             nextSettlementLbl.rectTransform.sizeDelta = new Vector2(-10f, 26f);
-            nextSettlementLbl.enableWordWrapping = false;
+            nextSettlementLbl.textWrappingMode = TextWrappingModes.NoWrap;
             nextSettlementLbl.overflowMode = TextOverflowModes.Ellipsis;
             nextSettlementLbl.alignment = TextAlignmentOptions.MidlineRight;
 
@@ -511,7 +511,7 @@ public static class RelayoutS3Builder
             var hintText = CreateLabel(_labelTemplate, hintBox, "ControlsHintText", 10f,
                 TextAlignmentOptions.TopLeft, _palette, UIPalette.ColorRole.TextSub);
             hintText.enableAutoSizing = false;
-            hintText.enableWordWrapping = true;
+            hintText.textWrappingMode = TextWrappingModes.Normal;
             SetTopLeftRect(hintText.rectTransform, 6f, 6f, 76f, 84f);
 
             // 보드 하위 슬롯들을 BoardContent로 순서대로 이동 (boardCells → placementSlots → outlineSlots → synergyArrows → PlacementCandidates)
@@ -770,7 +770,7 @@ public static class RelayoutS3Builder
         var tmp = go.GetComponent<TextMeshProUGUI>();
         tmp.fontSize = _fontSize;
         tmp.alignment = _alignment;
-        tmp.enableWordWrapping = false;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
         tmp.raycastTarget = false;
         tmp.color = _palette.GetColor(_role);
         BindPalette(go, _palette, _role);

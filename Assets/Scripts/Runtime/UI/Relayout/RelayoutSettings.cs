@@ -6,9 +6,9 @@ using UnityEngine;
 public static class RelayoutSettings
 {
     // 더는 바뀌지 않지만 구독 코드(옛·새 레이아웃 전환 처리)를 그대로 두기 위해 남긴다.
-#pragma warning disable 0067
+#pragma warning disable 0067, 0414
     public static event Action<bool> Changed;
-#pragma warning restore 0067
+#pragma warning restore 0067, 0414
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics()

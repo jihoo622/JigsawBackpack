@@ -588,18 +588,39 @@ public sealed class NotebookWindowView : MonoBehaviour
         buttonObject.transform.SetParent(mapTabContent.transform, false);
         var rect = (RectTransform)buttonObject.transform;
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
-        rect.anchoredPosition = new Vector2(-8f, -108f);
+        rect.anchoredPosition = new Vector2(-12f, -10f);
         rect.sizeDelta = new Vector2(40f, 40f);
-        buttonObject.GetComponent<Image>().color = new Color(0.08f, 0.13f, 0.20f, 1f);
+        var btnImg = buttonObject.GetComponent<Image>();
+        btnImg.color = new Color(0.15f, 0.31f, 0.31f, 1f);
+        var btnOutline = buttonObject.AddComponent<Outline>();
+        btnOutline.effectColor = new Color(0.82f, 0.63f, 0.29f, 1f);
+        btnOutline.effectDistance = new Vector2(2f, -2f);
         mapExpandButton = buttonObject.GetComponent<Button>();
-        mapExpandButton.onClick.AddListener(() => SetMapExpanded(!mapExpanded));
+        mapExpandButton.onClick.AddListener(OnMapExpandOrCloseClicked);
 
-        // Draw the diagonal double arrow with UI geometry (independent of font glyph coverage).
-        AddArrowStroke(rect, Vector2.zero, new Vector2(24f, 2f), 45f);
-        AddArrowStroke(rect, new Vector2(8f, 4f), new Vector2(2f, 10f), 0f);
-        AddArrowStroke(rect, new Vector2(4f, 8f), new Vector2(10f, 2f), 0f);
-        AddArrowStroke(rect, new Vector2(-8f, -4f), new Vector2(2f, 10f), 0f);
-        AddArrowStroke(rect, new Vector2(-4f, -8f), new Vector2(10f, 2f), 0f);
+        // X 닫기 아이콘 (확대 노선도에서 직관적 닫기 버튼, 폰트 글리프에 의존하지 않음)
+        AddArrowStroke(rect, Vector2.zero, new Vector2(20f, 3f), 45f);
+        AddArrowStroke(rect, Vector2.zero, new Vector2(20f, 3f), -45f);
+    }
+
+    void OnMapExpandOrCloseClicked()
+    {
+        if (mapExpanded)
+        {
+            var workspace = SceneServices.Find<BelleWorkspaceController>(gameObject.scene);
+            if (workspace)
+            {
+                workspace.CloseMapOverlay();
+                return;
+            }
+            SetMapExpanded(false);
+            if (floatingWindow && floatingWindow.IsOpen)
+            {
+                floatingWindow.SetOpen(false, false);
+            }
+            return;
+        }
+        SetMapExpanded(true);
     }
 
     void AddArrowStroke(RectTransform parent, Vector2 position, Vector2 size, float angle)
@@ -617,6 +638,20 @@ public sealed class NotebookWindowView : MonoBehaviour
 
     public bool IsMapExpanded => mapExpanded;
 
+    CanvasGroup shellCanvasGroup;
+
+    void SetShellVisible(bool _visible)
+    {
+        if (!shellCanvasGroup)
+        {
+            shellCanvasGroup = GetComponent<CanvasGroup>();
+            if (!shellCanvasGroup) shellCanvasGroup = gameObject.AddComponent<CanvasGroup>();
+        }
+        shellCanvasGroup.alpha = _visible ? 1f : 0f;
+        shellCanvasGroup.blocksRaycasts = _visible;
+        shellCanvasGroup.interactable = _visible;
+    }
+
     public void SetMapExpanded(bool expanded)
     {
         if (mapExpanded == expanded || !mapTabContent) return;
@@ -632,23 +667,44 @@ public sealed class NotebookWindowView : MonoBehaviour
             layer.layer = gameObject.layer;
             expandedMapLayer = (RectTransform)layer.transform;
             expandedMapLayer.SetParent(canvas.transform, false);
-            expandedMapLayer.anchorMin = Vector2.zero;
+            // v5.3: 상단 794px 영역을 깔끔하게 덮어 상단 HUD 삐져나옴을 막고, 하단 286px 긴 2D 기차 무대는 계속 보이게 한다.
+            expandedMapLayer.anchorMin = new Vector2(0f, 286f / 1080f);
             expandedMapLayer.anchorMax = Vector2.one;
             expandedMapLayer.offsetMin = expandedMapLayer.offsetMax = Vector2.zero;
-            layer.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.65f);
+            layer.GetComponent<Image>().color = new Color(0.24f, 0.17f, 0.12f, 0.98f);
             var frame = new GameObject("MapFrame", typeof(RectTransform), typeof(Image));
             frame.layer = gameObject.layer;
             expandedMapFrame = (RectTransform)frame.transform;
             expandedMapFrame.SetParent(expandedMapLayer, false);
             expandedMapSize = ExpandedMapSize(expandedMapLayer.rect.size);
             expandedMapFrame.sizeDelta = expandedMapSize;
-            frame.GetComponent<Image>().color = new Color(0.06f, 0.09f, 0.14f, 1f);
+            frame.GetComponent<Image>().color = new Color(0.93f, 0.85f, 0.66f, 1f);
+            var frameOutline = frame.AddComponent<Outline>();
+            frameOutline.effectColor = new Color(0.48f, 0.31f, 0.19f, 1f);
+            frameOutline.effectDistance = new Vector2(6f, -6f);
+            // 내부 황동 이중 테두리 느낌의 상단 띠
+            var headerBar = new GameObject("MapHeaderAccent", typeof(RectTransform), typeof(Image));
+            headerBar.layer = gameObject.layer;
+            var hbRt = (RectTransform)headerBar.transform;
+            hbRt.SetParent(expandedMapFrame, false);
+            hbRt.anchorMin = new Vector2(0f, 1f);
+            hbRt.anchorMax = new Vector2(1f, 1f);
+            hbRt.pivot = new Vector2(0.5f, 1f);
+            hbRt.anchoredPosition = Vector2.zero;
+            hbRt.sizeDelta = new Vector2(0f, 56f);
+            var hbImg = headerBar.GetComponent<Image>();
+            hbImg.color = new Color(0.87f, 0.76f, 0.54f, 0.92f);
+            hbImg.raycastTarget = false;
+
             mapTabContent.transform.SetParent(expandedMapFrame, false);
             var content = (RectTransform)mapTabContent.transform;
             content.anchorMin = Vector2.zero; content.anchorMax = Vector2.one;
             content.offsetMin = content.offsetMax = Vector2.zero;
+            // 빈 수첩 본체 창(522×928)이 하단 기관차·화차 위를 가리지 않도록 껍데기를 숨긴다.
+            SetShellVisible(false);
             ApplyExpandedMapLayout();
-            ((RectTransform)mapExpandButton.transform).anchoredPosition = new Vector2(-8f, -8f);
+            StyleEmbeddedMapParchment();
+            ((RectTransform)mapExpandButton.transform).anchoredPosition = new Vector2(-12f, -8f);
             mapExpanded = true;
             FitExpandedMapFrame();
             foreach (var tooltip in embeddedMapView.GetComponentsInChildren<PuzzleItemTooltipView>(true))
@@ -681,8 +737,9 @@ public sealed class NotebookWindowView : MonoBehaviour
                 expandedMapLayer.gameObject.SetActive(false);
                 Destroy(expandedMapLayer.gameObject);
             }
+            SetShellVisible(true);
             mapExpanded = false;
-            if (mapExpandButton) ((RectTransform)mapExpandButton.transform).anchoredPosition = new Vector2(-8f, -108f);
+            if (mapExpandButton) ((RectTransform)mapExpandButton.transform).anchoredPosition = new Vector2(-12f, -10f);
         }
         ApplyMapDetailVisibility();
         RefreshDestinationPins();
@@ -695,12 +752,103 @@ public sealed class NotebookWindowView : MonoBehaviour
         if (mapExpandButton) mapExpandButton.transform.SetAsLastSibling();
     }
 
+    // v5.3: 기존 다크 네이비 EmbeddedMap을 벨 에포크 양피지 노선도 톤으로 일관되게 전환한다.
+    void StyleEmbeddedMapParchment()
+    {
+        if (!embeddedMapView) return;
+        Color inkDark = new Color(0.14f, 0.08f, 0.04f, 1f);
+        Color tealBtn = new Color(0.14f, 0.31f, 0.31f, 1f);
+        Color creamTxt = new Color(1.0f, 0.96f, 0.85f, 1f);
+        Color parchmentSoft = new Color(0.95f, 0.88f, 0.71f, 1f);
+
+        foreach (var rt in embeddedMapView.GetComponentsInChildren<RectTransform>(true))
+        {
+            switch (rt.name)
+            {
+                case "MapPanel":
+                    if (rt.TryGetComponent<Image>(out var mpImg)) mpImg.color = parchmentSoft;
+                    break;
+                case "MapSeedLabel":
+                    rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
+                    rt.pivot = new Vector2(1f, 1f);
+                    rt.anchoredPosition = new Vector2(-68f, -10f);
+                    rt.sizeDelta = new Vector2(190f, 36f);
+                    if (rt.TryGetComponent<TextMeshProUGUI>(out var seedTmp))
+                    {
+                        seedTmp.color = inkDark;
+                        seedTmp.fontSize = 15f;
+                        seedTmp.fontStyle = FontStyles.Bold;
+                    }
+                    break;
+                case "CityInformation":
+                case "CityQuestInformation":
+                case "ZoomPercent":
+                    if (rt.TryGetComponent<TextMeshProUGUI>(out var infoTmp))
+                    {
+                        infoTmp.color = inkDark;
+                        infoTmp.fontStyle = FontStyles.Bold;
+                    }
+                    break;
+                case "MapLegend":
+                    if (rt.TryGetComponent<Image>(out var legImg)) legImg.color = new Color(0.92f, 0.84f, 0.65f, 0.96f);
+                    // 밝은 양피지 위에서 노랑·하늘·분홍·흰색 등 연한 권역 범례 글자도 선명히 읽히도록 대비 보정한다.
+                    foreach (var lTxt in rt.GetComponentsInChildren<TextMeshProUGUI>(true))
+                    {
+                        Color c = lTxt.color;
+                        float lum = c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
+                        if (lum > 0.72f)
+                        {
+                            lTxt.color = inkDark;
+                        }
+                        else if (lum > 0.45f)
+                        {
+                            lTxt.color = new Color(c.r * 0.52f, c.g * 0.52f, c.b * 0.52f, 1f);
+                        }
+                        lTxt.fontStyle = FontStyles.Bold;
+                    }
+                    break;
+                case "ZoomOut":
+                case "ZoomIn":
+                case "FitMap":
+                case "LocateCurrent":
+                    if (rt.TryGetComponent<Image>(out var btnImg)) btnImg.color = tealBtn;
+                    foreach (var lbl in rt.GetComponentsInChildren<TextMeshProUGUI>(true))
+                    {
+                        lbl.color = creamTxt;
+                        lbl.fontStyle = FontStyles.Bold;
+                    }
+                    break;
+            }
+        }
+
+        // 확대 노선도 좌상단 벨 에포크 표제 (최초 1회)
+        if (expandedMapFrame && !expandedMapFrame.Find("BelleMapTitle"))
+        {
+            var titleGo = new GameObject("BelleMapTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
+            titleGo.layer = gameObject.layer;
+            var tRt = (RectTransform)titleGo.transform;
+            tRt.SetParent(expandedMapFrame, false);
+            tRt.anchorMin = tRt.anchorMax = new Vector2(0f, 1f);
+            tRt.pivot = new Vector2(0f, 1f);
+            tRt.anchoredPosition = new Vector2(24f, -10f);
+            tRt.sizeDelta = new Vector2(780f, 36f);
+            var tmp = titleGo.GetComponent<TextMeshProUGUI>();
+            if (titleText && titleText.font) tmp.font = titleText.font;
+            tmp.text = "철도 노선도  ·  인접 역을 클릭해 출발 (하단 기차 실시간 주행)";
+            tmp.fontSize = 18f;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.color = inkDark;
+            tmp.alignment = TextAlignmentOptions.MidlineLeft;
+            tmp.raycastTarget = false;
+        }
+    }
+
     // 크게 보기 창은 화면(부동 창 캔버스)에서 좌우 40, 위 상단 정보 바 몫을 뺀 만큼 채운다. 최소는 원래 배치 1084 x 780.
     // 창을 띄운 뒤 화면이 작아지면 비율로 줄인다(FitExpandedMapFrame).
     const float EXPANDED_MIN_WIDTH = 1084f;
-    const float EXPANDED_MIN_HEIGHT = 780f;
-    const float EXPANDED_SIDE_MARGIN = 80f;
-    const float EXPANDED_VERTICAL_MARGIN = 112f;
+    const float EXPANDED_MIN_HEIGHT = 680f;
+    const float EXPANDED_SIDE_MARGIN = 48f;
+    const float EXPANDED_VERTICAL_MARGIN = 28f;
     Vector2 expandedMapSize = new Vector2(EXPANDED_MIN_WIDTH, EXPANDED_MIN_HEIGHT);
 
     static Vector2 ExpandedMapSize(Vector2 _available)

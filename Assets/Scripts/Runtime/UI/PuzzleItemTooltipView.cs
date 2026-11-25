@@ -62,6 +62,15 @@ public sealed class PuzzleItemTooltipView : PanelBase
     [SerializeField] TextMeshProUGUI cityTradeHeaderText;
     [SerializeField] CityTradePreferencesView cityTradePreferences;
 
+    // v5.3 통합 행선지 시세 렌즈 (TOP 3) + 적합 화차 배지 (호버 툴팁 내부에 런타임으로 구성)
+    GameObject lensSection;
+    TextMeshProUGUI lensFitText;
+    TextMeshProUGUI lensHeaderText;
+    readonly List<GameObject> lensRowObjects = new();
+    readonly List<Image> lensRowBgs = new();
+    readonly List<TextMeshProUGUI> lensRowCityTexts = new();
+    readonly List<TextMeshProUGUI> lensRowPriceTexts = new();
+
     [Header("Layout & Movement")]
     [SerializeField] float defaultFollowSpeed = 25f;
     [SerializeField] float pointerOffset = 24f;
@@ -112,11 +121,34 @@ public sealed class PuzzleItemTooltipView : PanelBase
             defaultTitleColor = itemNameText.color;
             hasDefaultTitleColor = true;
         }
+        // v5.3 벨 에포크 딥틸 + 황동 테두리 툴팁 스타일 일관화
+        ApplyBelleTooltipTheme();
+    }
+
+    void ApplyBelleTooltipTheme()
+    {
+        Color deepTeal = new Color(0.09f, 0.21f, 0.21f, 0.99f);
+        Color brass = new Color(0.96f, 0.84f, 0.43f, 1f);
+        if (panelRect)
+        {
+            if (panelRect.TryGetComponent<Image>(out var panelBg)) panelBg.color = deepTeal;
+            var bgChild = panelRect.Find("Background");
+            if (bgChild && bgChild.TryGetComponent<Image>(out var childBg)) childBg.color = deepTeal;
+            var outline = panelRect.GetComponent<Outline>();
+            if (!outline) outline = panelRect.gameObject.AddComponent<Outline>();
+            outline.effectColor = brass;
+            outline.effectDistance = new Vector2(2.5f, -2.5f);
+        }
+        if (pointer && pointer.TryGetComponent<Image>(out var ptrImg))
+        {
+            ptrImg.color = deepTeal;
+        }
     }
 
     void BeginShow(string _title, Color? _titleColor = null, string _headerStatus = null)
     {
         EnsureInitialized();
+        ApplyBelleTooltipTheme();
         if (synergySection)
         {
             synergySection.SetActive(false);
@@ -124,6 +156,10 @@ public sealed class PuzzleItemTooltipView : PanelBase
         if (cityTradeSection)
         {
             cityTradeSection.SetActive(false);
+        }
+        if (lensSection)
+        {
+            lensSection.SetActive(false);
         }
         cityTradePreferences?.Hide();
         needsSnap = true;
@@ -903,6 +939,177 @@ public sealed class PuzzleItemTooltipView : PanelBase
                 _value.gameObject.SetActive(true);
             }
         }
+    }
+
+    // v5.3: 호버 중인 화물의 적합 화차 안내 및 행선지 시세 TOP 3를 툴팁 하단에 직접 표시한다.
+    internal void SetDestinationLens(string _fitSummary, bool _hasFitWagon,
+        IReadOnlyList<(string cityLabel, string priceLabel, bool isTop, bool isPositive)> _rows,
+        Vector2 _screenPosition)
+    {
+        bool hasFit = !string.IsNullOrEmpty(_fitSummary);
+        bool hasRows = _rows != null && _rows.Count > 0;
+        if (!hasFit && !hasRows)
+        {
+            if (lensSection) lensSection.SetActive(false);
+            return;
+        }
+
+        EnsureDestinationLensSection();
+        if (!lensSection)
+        {
+            return;
+        }
+        lensSection.SetActive(true);
+        lensSection.transform.SetAsLastSibling();
+
+        if (lensFitText)
+        {
+            lensFitText.gameObject.SetActive(hasFit);
+            if (hasFit)
+            {
+                lensFitText.text = _fitSummary;
+                lensFitText.color = _hasFitWagon
+                    ? new Color(0.66f, 0.89f, 0.67f, 1f)
+                    : new Color(0.80f, 0.85f, 0.82f, 1f);
+            }
+        }
+
+        if (lensHeaderText)
+        {
+            lensHeaderText.gameObject.SetActive(hasRows);
+        }
+
+        int count = hasRows ? Mathf.Min(_rows.Count, lensRowObjects.Count) : 0;
+        for (int i = 0; i < lensRowObjects.Count; i++)
+        {
+            bool active = i < count;
+            lensRowObjects[i].SetActive(active);
+            if (!active)
+            {
+                continue;
+            }
+            var row = _rows[i];
+            lensRowBgs[i].color = row.isTop
+                ? new Color(0.98f, 0.92f, 0.76f, 0.98f)
+                : new Color(0.95f, 0.89f, 0.76f, 0.94f);
+            lensRowCityTexts[i].text = $"{i + 1}. {row.cityLabel}";
+            lensRowCityTexts[i].color = new Color(0.12f, 0.07f, 0.04f, 1f);
+            lensRowPriceTexts[i].text = row.priceLabel;
+            lensRowPriceTexts[i].color = row.isPositive
+                ? new Color(0.05f, 0.39f, 0.20f, 1f)
+                : new Color(0.62f, 0.12f, 0.09f, 1f);
+        }
+
+        RebuildLayouts();
+        SetPointerPosition(_screenPosition);
+    }
+
+    void EnsureDestinationLensSection()
+    {
+        if (lensSection || !bodyRect)
+        {
+            return;
+        }
+        var font = itemNameText ? itemNameText.font : null;
+
+        lensSection = new GameObject("DestinationLensSection", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
+        lensSection.layer = gameObject.layer;
+        var secRt = (RectTransform)lensSection.transform;
+        secRt.SetParent(bodyRect, false);
+        var vlg = lensSection.GetComponent<VerticalLayoutGroup>();
+        vlg.spacing = 4f;
+        vlg.padding = new RectOffset(0, 0, 6, 2);
+        vlg.childControlWidth = true;
+        vlg.childControlHeight = true;
+        vlg.childForceExpandWidth = true;
+        vlg.childForceExpandHeight = false;
+
+        // 구분선
+        var divGo = new GameObject("Divider", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+        divGo.layer = gameObject.layer;
+        divGo.transform.SetParent(secRt, false);
+        var divImg = divGo.GetComponent<Image>();
+        divImg.color = new Color(0.79f, 0.59f, 0.25f, 0.55f);
+        divImg.raycastTarget = false;
+        var divLe = divGo.GetComponent<LayoutElement>();
+        divLe.minHeight = 1.5f;
+        divLe.preferredHeight = 1.5f;
+
+        // 적합 화차 요약 줄
+        var fitGo = new GameObject("FitSummary", typeof(RectTransform), typeof(TextMeshProUGUI), typeof(LayoutElement));
+        fitGo.layer = gameObject.layer;
+        fitGo.transform.SetParent(secRt, false);
+        lensFitText = fitGo.GetComponent<TextMeshProUGUI>();
+        if (font) lensFitText.font = font;
+        lensFitText.fontSize = 13f;
+        lensFitText.fontStyle = FontStyles.Bold;
+        lensFitText.textWrappingMode = TextWrappingModes.Normal;
+        lensFitText.raycastTarget = false;
+
+        // 행선지 시세 렌즈 제목
+        var hdrGo = new GameObject("LensHeader", typeof(RectTransform), typeof(TextMeshProUGUI), typeof(LayoutElement));
+        hdrGo.layer = gameObject.layer;
+        hdrGo.transform.SetParent(secRt, false);
+        lensHeaderText = hdrGo.GetComponent<TextMeshProUGUI>();
+        if (font) lensHeaderText.font = font;
+        lensHeaderText.fontSize = 12f;
+        lensHeaderText.fontStyle = FontStyles.Bold;
+        lensHeaderText.color = new Color(0.95f, 0.79f, 0.41f, 1f);
+        lensHeaderText.text = "행선지 시세 렌즈 (TOP 3)";
+        lensHeaderText.raycastTarget = false;
+
+        // TOP 3 카드 행 (고정 좌/우 앵커 비율로 도시명·가격 폭 붕괴 완전 방지)
+        for (int i = 0; i < 3; i++)
+        {
+            var rowGo = new GameObject($"LensRow_{i}", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            rowGo.layer = gameObject.layer;
+            rowGo.transform.SetParent(secRt, false);
+            var rowBg = rowGo.GetComponent<Image>();
+            rowBg.raycastTarget = false;
+            var rowLe = rowGo.GetComponent<LayoutElement>();
+            rowLe.minHeight = 28f;
+            rowLe.preferredHeight = 28f;
+
+            var cityGo = new GameObject("City", typeof(RectTransform), typeof(TextMeshProUGUI));
+            cityGo.layer = gameObject.layer;
+            var cityRt = (RectTransform)cityGo.transform;
+            cityRt.SetParent(rowGo.transform, false);
+            cityRt.anchorMin = new Vector2(0f, 0f);
+            cityRt.anchorMax = new Vector2(0.62f, 1f);
+            cityRt.offsetMin = new Vector2(8f, 0f);
+            cityRt.offsetMax = new Vector2(-4f, 0f);
+            var cityTxt = cityGo.GetComponent<TextMeshProUGUI>();
+            if (font) cityTxt.font = font;
+            cityTxt.fontSize = 13f;
+            cityTxt.fontStyle = FontStyles.Bold;
+            cityTxt.alignment = TextAlignmentOptions.MidlineLeft;
+            cityTxt.overflowMode = TextOverflowModes.Ellipsis;
+            cityTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            cityTxt.raycastTarget = false;
+
+            var priceGo = new GameObject("Price", typeof(RectTransform), typeof(TextMeshProUGUI));
+            priceGo.layer = gameObject.layer;
+            var priceRt = (RectTransform)priceGo.transform;
+            priceRt.SetParent(rowGo.transform, false);
+            priceRt.anchorMin = new Vector2(0.62f, 0f);
+            priceRt.anchorMax = new Vector2(1f, 1f);
+            priceRt.offsetMin = new Vector2(4f, 0f);
+            priceRt.offsetMax = new Vector2(-8f, 0f);
+            var priceTxt = priceGo.GetComponent<TextMeshProUGUI>();
+            if (font) priceTxt.font = font;
+            priceTxt.fontSize = 13f;
+            priceTxt.fontStyle = FontStyles.Bold;
+            priceTxt.alignment = TextAlignmentOptions.MidlineRight;
+            priceTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            priceTxt.raycastTarget = false;
+
+            lensRowObjects.Add(rowGo);
+            lensRowBgs.Add(rowBg);
+            lensRowCityTexts.Add(cityTxt);
+            lensRowPriceTexts.Add(priceTxt);
+        }
+
+        lensSection.SetActive(false);
     }
 
 }

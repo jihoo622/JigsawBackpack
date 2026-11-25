@@ -247,7 +247,7 @@ public static class RelayoutS4Builder
                         if (!legendText.name.StartsWith("LineName_")) continue;
                         legendText.enableAutoSizing = false;
                         legendText.fontSize = 12f;
-                        legendText.enableWordWrapping = false;
+                        legendText.textWrappingMode = TextWrappingModes.NoWrap;
                         legendText.overflowMode = TextOverflowModes.Ellipsis;
                     }
                 }
@@ -283,7 +283,7 @@ public static class RelayoutS4Builder
                             if (ctrlText.transform != childRt) Stretch(ctrlText.rectTransform);
                             ctrlText.enableAutoSizing = false;
                             ctrlText.fontSize = 14f;
-                            ctrlText.enableWordWrapping = false;
+                            ctrlText.textWrappingMode = TextWrappingModes.NoWrap;
                             ctrlText.alignment = TextAlignmentOptions.Center;
                         }
                     }
@@ -315,7 +315,7 @@ public static class RelayoutS4Builder
                     {
                         infoText.enableAutoSizing = false;
                         infoText.fontSize = MAP_INFO_FONT_SIZE;
-                        infoText.enableWordWrapping = true;
+                        infoText.textWrappingMode = TextWrappingModes.Normal;
                         infoText.overflowMode = TextOverflowModes.Ellipsis;
                         infoText.alignment = TextAlignmentOptions.TopLeft;
                     }
@@ -729,7 +729,7 @@ public static class RelayoutS4Builder
         var tmp = go.GetComponent<TextMeshProUGUI>();
         tmp.fontSize = _fontSize;
         tmp.alignment = _alignment;
-        tmp.enableWordWrapping = false;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
         tmp.raycastTarget = false;
         tmp.color = _palette.GetColor(_role);
         BindPalette(go, _palette, _role);
@@ -797,7 +797,7 @@ public static class RelayoutS4Builder
                 // 행 머리(예: 모든 화물(거름·가축 제외))는 세 줄까지 들어가도록 더 작게 줄일 수 있게 한다.
                 text.fontSizeMin = text.transform.parent.name.StartsWith("Row") ? 7f : 9f;
                 text.fontSizeMax = 14f;
-                text.enableWordWrapping = true;
+                text.textWrappingMode = TextWrappingModes.Normal;
                 text.margin = new Vector4(2f, 1f, 2f, 1f);
             }
             // 축 설명(이 화물이 ↓ / 옆에 닿으면 →)은 60px 모서리 칸에 들어가지 않는다. 표 위 한 줄 설명으로 옮기고 모서리 칸은 비운다.
@@ -811,7 +811,7 @@ public static class RelayoutS4Builder
                 cornerText.enableAutoSizing = false;
                 cornerText.fontSize = 12f;
                 cornerText.alignment = TextAlignmentOptions.MidlineLeft;
-                cornerText.enableWordWrapping = true;
+                cornerText.textWrappingMode = TextWrappingModes.Normal;
                 cornerText.margin = Vector4.zero;
             }
         }
@@ -829,7 +829,7 @@ public static class RelayoutS4Builder
         if (!text) return;
         text.enableAutoSizing = false;
         text.fontSize = _fontSize;
-        text.enableWordWrapping = true;
+        text.textWrappingMode = TextWrappingModes.Normal;
         text.overflowMode = TextOverflowModes.Overflow;
     }
 

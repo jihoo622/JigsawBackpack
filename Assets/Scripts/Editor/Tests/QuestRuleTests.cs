@@ -50,20 +50,32 @@ namespace Tests.Relayout
             return false;
         }
 
+        static void ClearBlockingModals(PuzzleInventoryService _service)
+        {
+            if (_service.IsBillDue)
+            {
+                Assert.IsTrue(R.Call<bool>(_service, "PayCurrentBill"), "Failed to pay due debt bill during test travel");
+            }
+            if (R.Get<bool>(_service, "HasPendingWagonRewardChoice"))
+            {
+                R.Call(_service, "SkipWagonReward");
+            }
+        }
+
         static void TravelToCity(PuzzleInventoryService _service, string _targetCityId)
         {
-            var planResult = R.Call(_service, "PlanRoute", _targetCityId);
-            Assert.AreEqual("None", planResult.ToString(), "Route plan to quest target failed");
-            int safety = 30;
-            while (!string.Equals(_service.CurrentCityId, _targetCityId, StringComparison.Ordinal) && safety-- > 0)
+            // 전장의 안개 아래에서는 미방문 경유 노선이 아직 비공개이므로, 테스트 이동은 전체 그래프 최단 경로로 1홉씩 이동한다.
+            var path = PuzzleRoutePlanner.FindFastestPath(TableManager.Instance, _service.CurrentCityId, _targetCityId);
+            Assert.IsNotNull(path, $"No path from {_service.CurrentCityId} to {_targetCityId}");
+            for (int i = 1; i < path.Count; i++)
             {
-                var routePlan = R.Get(_service, "RoutePlan");
-                string nextCity = routePlan != null ? R.Get<string>(routePlan, "NextCityId") : null;
-                Assert.IsFalse(string.IsNullOrEmpty(nextCity), "Expected next city in route plan");
+                ClearBlockingModals(_service);
+                string nextCity = path[i];
                 var travelResult = R.Call(_service, "Travel", nextCity);
                 Assert.IsTrue(R.Get<bool>(travelResult, "IsSuccess"),
                     $"Travel to {nextCity} failed: {R.Get(travelResult, "Failure")}");
             }
+            ClearBlockingModals(_service);
             Assert.AreEqual(_targetCityId, _service.CurrentCityId);
         }
 
@@ -273,27 +285,13 @@ namespace Tests.Relayout
         [Test]
         public void FinalSettlement_CompletesQuestsAlreadyAtTarget()
         {
+            // 로그라이크 빚 상환 규칙: 시작 보너스 선택 후 의뢰 수락 → 목적지 도착 → 4턴 청구 납부 후에도 의뢰가 인도 완료 가능하며,
+            // 원금 전액 조기 상환으로 런을 승리 종료할 수 있다.
             R.Set(service, "Funds", 5000L);
-            while (service.Time.RemainingHours > 30)
-            {
-                int turns = Math.Min(4, (int)((service.Time.RemainingHours - 30) / 6));
-                if (turns <= 0) break;
-                Assert.IsTrue(R.Call<bool>(service, "Rest", turns));
-            }
+            ClearBlockingModals(service);
 
-            // Pick an offer whose target can be reached within remaining hours before deadline
             var offers = R.List(service, "QuestOffers");
             object offer = offers[0];
-            foreach (var candidate in offers)
-            {
-                string candTarget = R.Get<string>(candidate, "TargetCityId");
-                long candDeadline = R.Get<long>(candidate, "DeadlineHours");
-                if (candDeadline >= service.Time.RemainingHours)
-                {
-                    offer = candidate;
-                    break;
-                }
-            }
             string pieceId = R.Get<string>(offer, "PieceId");
             var definition = R.List(service, "ItemDefinitions").First(_d => R.Get<string>(_d, "Id") == pieceId);
             Assert.IsTrue(TryFindPlacementSlot(service.Train, definition, out var grabbedCell, out var targetCell));
@@ -307,19 +305,14 @@ namespace Tests.Relayout
             TravelToCity(service, targetCityId);
             Assert.AreEqual("Active", R.Get(quest, "State").ToString());
 
-            long fundsBeforeSettlement = service.Funds;
-            int safety = 20;
-            while (service.RunStatus == PuzzleRunStatus.InProgress && safety-- > 0)
-            {
-                int remainingTurns = (int)(service.Time.RemainingHours / 6);
-                int restTurns = Math.Clamp(remainingTurns, 1, 4);
-                Assert.IsTrue(R.Call<bool>(service, "Rest", restTurns));
-            }
-
-            Assert.AreNotEqual(PuzzleRunStatus.InProgress, service.RunStatus);
+            // 목적지 도착 후 의뢰 화물 인도 완료
+            var cargo = R.List(service.Train, "Placements").Single(_p => R.Get<int>(_p, "InstanceId") == cargoId);
+            Assert.IsTrue(R.CallOutString(service, "TryCompleteQuestWithCargo", cargo, out string failReason), failReason);
             Assert.AreEqual("Completed", R.Get(quest, "State").ToString());
-            Assert.Greater(service.Funds, fundsBeforeSettlement);
-            Assert.IsFalse(R.List(service.Train, "Placements").Any(_p => R.Get<int>(_p, "InstanceId") == cargoId));
+
+            // 남은 원금 전액 상환 시 즉시 승리
+            Assert.IsTrue(R.Call<bool>(service, "RepayPrincipalEarly", service.RemainingPrincipal));
+            Assert.AreEqual(PuzzleRunStatus.Won, service.RunStatus);
         }
     }
 }

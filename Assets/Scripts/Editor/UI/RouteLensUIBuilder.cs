@@ -77,7 +77,7 @@ public static class RouteLensUIBuilder
                 label.fontSize = i == 0 ? 18f : 14f;
                 label.color = GOLD;
                 label.alignment = TextAlignmentOptions.Center;
-                label.enableWordWrapping = false;
+                label.textWrappingMode = TextWrappingModes.NoWrap;
                 label.rectTransform.sizeDelta = new Vector2(80f, 24f);
                 marker.gameObject.SetActive(false);
                 markers[i] = marker;
@@ -287,7 +287,7 @@ public static class RouteLensUIBuilder
     {
         var label = CloneLabel(_template, _parent, _name);
         label.fontSize = _size;
-        label.enableWordWrapping = true;
+        label.textWrappingMode = TextWrappingModes.Normal;
         label.alignment = TextAlignmentOptions.TopLeft;
         return label;
     }

@@ -144,6 +144,12 @@ public static class RelayoutWindowKit
 
         var bg = _root.GetComponent<Image>();
         bg.raycastTarget = true;
+        var panelSp = AssetDatabase.LoadAssetAtPath<Sprite>(BelleEpoqueSpriteGen.SPRITE_DIR + "/BelleRoundRect9.png");
+        if (panelSp)
+        {
+            bg.sprite = panelSp;
+            bg.type = Image.Type.Sliced;
+        }
         Paint(bg, _p, UIPalette.ColorRole.Panel);
 
         var outline = _root.GetComponent<Outline>();
@@ -162,7 +168,7 @@ public static class RelayoutWindowKit
         title.fontSize = _t.fontTitle;
         title.fontStyle = FontStyles.Bold;
         title.alignment = TextAlignmentOptions.MidlineLeft;
-        title.enableWordWrapping = false;
+        title.textWrappingMode = TextWrappingModes.NoWrap;
         title.overflowMode = TextOverflowModes.Ellipsis;
         title.raycastTarget = false;
         PaintText(title, _p, UIPalette.ColorRole.TitleText);
@@ -180,8 +186,9 @@ public static class RelayoutWindowKit
         close.anchoredPosition = new Vector2(-_t.closeButtonInset, 0f);
         close.sizeDelta = new Vector2(_t.closeButtonSize, _t.closeButtonSize);
         var closeImg = close.GetComponent<Image>();
-        closeImg.sprite = null;
-        closeImg.type = Image.Type.Simple;
+        var smSp = AssetDatabase.LoadAssetAtPath<Sprite>(BelleEpoqueSpriteGen.SPRITE_DIR + "/BelleRoundRectSm9.png");
+        closeImg.sprite = smSp;
+        closeImg.type = smSp ? Image.Type.Sliced : Image.Type.Simple;
         Paint(closeImg, _p, UIPalette.ColorRole.Panel);
         var closeBtn = close.GetComponent<Button>();
         var colors = closeBtn.colors;
@@ -193,7 +200,7 @@ public static class RelayoutWindowKit
         closeLabel.fontSize = _t.fontButton;
         closeLabel.fontStyle = FontStyles.Bold;
         closeLabel.alignment = TextAlignmentOptions.Center;
-        closeLabel.enableWordWrapping = false;
+        closeLabel.textWrappingMode = TextWrappingModes.NoWrap;
         closeLabel.raycastTarget = false;
         PaintText(closeLabel, _p, UIPalette.ColorRole.Text);
         Stretch(closeLabel.rectTransform);
@@ -249,13 +256,15 @@ public static class RelayoutWindowKit
         img.raycastTarget = false;
     }
 
-    const string FONT_PATH = "Assets/TextMesh Pro/Resources/Fonts & Materials/NotoSansKR-Medium SDF.asset";
+    const string FONT_PATH = BelleEpoqueFontBuilder.DOS_FONT_ASSET_PATH;
+    const string FALLBACK_FONT_PATH = BelleEpoqueFontBuilder.NOTO_FALLBACK_PATH;
 
     static TextMeshProUGUI NewLabel(TextMeshProUGUI _template, Transform _parent, string _name)
     {
         var label = NewLabelCore(_template, _parent, _name);
-        // 템플릿 없이 만들어도 한글이 나오도록 글꼴을 고정한다.
-        var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FONT_PATH);
+        // 템플릿 없이 만들어도 도스이야기 폰트가 우선 적용되도록 고정한다.
+        var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FONT_PATH)
+            ?? AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FALLBACK_FONT_PATH);
         if (font) label.font = font;
         return label;
     }

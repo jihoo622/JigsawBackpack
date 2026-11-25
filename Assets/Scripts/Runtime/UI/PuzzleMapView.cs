@@ -604,13 +604,14 @@ public sealed class PuzzleMapView : PanelBase
         var rect = (RectTransform)labelObject.transform;
         rect.anchorMin = rect.anchorMax = new Vector2(1f, 1f);
         rect.pivot = new Vector2(1f, 1f);
-        rect.anchoredPosition = new Vector2(-24f, -14f);
-        rect.sizeDelta = new Vector2(150f, 40f);
+        rect.anchoredPosition = new Vector2(-68f, -12f);
+        rect.sizeDelta = new Vector2(168f, 36f);
         var label = labelObject.GetComponent<TMPro.TextMeshProUGUI>();
         label.font = title ? title.font : guide ? guide.font : label.font;
         label.alignment = TMPro.TextAlignmentOptions.MidlineRight;
-        label.fontSize = 18f;
-        label.color = Presentation.PuzzleHeading;
+        label.fontSize = 15f;
+        label.fontStyle = TMPro.FontStyles.Bold;
+        label.color = new Color(0.32f, 0.21f, 0.13f, 1f);
         label.raycastTarget = false;
         label.enableAutoSizing = false;
         label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;

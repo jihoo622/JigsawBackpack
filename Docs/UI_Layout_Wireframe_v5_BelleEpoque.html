@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Trainventory — UI Redesign v5.3 (Hover Tooltip Lens + Trade Notebook + Bottom Long Train · 1920×1080)</title>
+<style>
+:root {
+  --ink: #243236;
+  --cream: #f8edcc;
+  --paper: #f1d9a5;
+  --paper2: #dfbd78;
+  --brass: #c9963f;
+  --brass2: #efc965;
+  --brick: #a44e36;
+  --teal: #315e5a;
+  --teal2: #1e403f;
+  --green: #459968;
+  --red: #a03e35;
+  --wood: #77452d;
+  --wood2: #4b2e24;
+  --shadow: 0 14px 32px rgba(20, 24, 23, 0.28);
+  --soft: 0 6px 14px rgba(23, 26, 24, 0.22);
+
+  --tag-ore: #7c5642;
+  --tag-metal: #586c70;
+  --tag-machinery: #3c656e;
+  --tag-wood: #965f35;
+  --tag-food: #b85340;
+  --tag-fish: #447d91;
+  --tag-water: #4885a1;
+  --tag-grain: #b3953d;
+  --tag-salt: #6899b5;
+  --tag-luxury: #8a539c;
+}
+
+body.wireframe-mode {
+  --cream: #ffffff;
+  --paper: #f4f5f7;
+  --paper2: #e7eaef;
+  --brass: #22262e;
+  --brass2: #111317;
+  --brick: #e4e7ec;
+  --teal: #22262e;
+  --teal2: #111317;
+  --wood: #d6dbe3;
+  --wood2: #22262e;
+  --ink: #111317;
+}
+body.wireframe-mode .world-bg,
+body.wireframe-mode .rail-scenery { filter: grayscale(1) opacity(0.22); }
+body.wireframe-mode .cargo-emoji { filter: grayscale(1); opacity: 0.55; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%;
+  background: #101c1f; color: var(--ink);
+  font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", -apple-system, sans-serif;
+  overflow: hidden; user-select: none;
+}
+
+/* OUTSIDE-CANVAS REVIEW BAR */
+.review-bar {
+  position: fixed; top: 0; left: 0; right: 0; height: 42px;
+  background: #111f21; border-bottom: 1px solid #2b4547;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 14px; gap: 8px; z-index: 1000; font-size: 12px; color: #e8dec0;
+}
+.rb-group { display: flex; align-items: center; gap: 7px; }
+.rb-badge {
+  background: linear-gradient(135deg, #efc965, #b07a24);
+  color: #1c1406; font-weight: 900; padding: 3px 9px; border-radius: 4px; font-size: 11px;
+}
+.rb-btn {
+  background: #1d3537; border: 1px solid #3c6366; color: #f1e4bf;
+  padding: 4px 10px; border-radius: 5px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.rb-btn:hover { border-color: #efc965; color: #efc965; }
+.rb-btn.active { background: #315e5a; border-color: #efc965; color: #ffe9a8; }
+.rb-btn.go { background: #2c664a; border-color: #7ee0ae; color: #d8ffea; }
+
+.viewport {
+  position: fixed; top: 42px; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 42%, #1d3235 0%, #0d1719 80%);
+}
+.stage {
+  width: 1920px; height: 1080px;
+  position: relative; overflow: hidden;
+  transform-origin: center center;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72);
+  background: #cbb690;
+}
+
+.anno {
+  display: none; position: absolute; top: 4px; right: 6px;
+  background: rgba(14, 165, 233, 0.94); color: #031522;
+  font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 4px;
+  z-index: 140; pointer-events: none;
+}
+body.show-annotations .anno { display: inline-block; }
+body.show-annotations .anno-zone { outline: 1px dashed rgba(14, 165, 233, 0.75); outline-offset: -1px; }
+
+/* BELLE ÉPOQUE 2D STATION WORLD BACKDROP */
+.world-bg {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(252,248,219,0.92) 0 13%, rgba(238,249,244,0.22) 13% 30%, transparent 30%),
+    linear-gradient(180deg, #9ac1c0 0 19%, #b86142 19% 65%, #c5ae87 65% 74%, #3c3128 74% 100%);
+}
+.world-bg::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 144px;
+  border-bottom: 9px solid #355b5c;
+  background:
+    repeating-linear-gradient(72deg, transparent 0 160px, rgba(34,65,65,0.28) 161px 168px, transparent 169px 320px),
+    repeating-linear-gradient(108deg, transparent 0 160px, rgba(34,65,65,0.22) 161px 168px, transparent 169px 320px);
+}
+.world-bg::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 144px; height: 550px;
+  background:
+    repeating-linear-gradient(0deg, rgba(67,34,25,0.06) 0 2px, transparent 2px 42px),
+    repeating-linear-gradient(90deg, rgba(67,34,25,0.055) 0 2px, transparent 2px 86px);
+}
+.station-pillar {
+  position: absolute; top: 106px; width: 28px; height: 688px; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, #244749, #547978 48%, #1e3d3f);
+  border: 3px solid #173436; opacity: 0.7;
+}
+.p-c1 { left: 142px; } .p-c2 { left: 942px; }
+
+/* =========================================================
+   [1] TOP DIEGETIC HUD (1920 x 108)
+   ========================================================= */
+.top-hud { position: absolute; left: 0; right: 0; top: 0; height: 108px; z-index: 40; }
+
+.station-plaque {
+  position: absolute; left: 18px; top: 11px; width: 326px; height: 86px;
+  padding: 11px 18px 10px 68px; color: #fff4d1;
+  background: linear-gradient(180deg, #315c5d, #203f41);
+  border: 4px solid #c79743; border-radius: 9px;
+  box-shadow: 0 7px 0 #1b3538, 0 14px 22px rgba(0,0,0,0.26);
+}
+.station-plaque::before {
+  content: attr(data-emblem);
+  position: absolute; left: 15px; top: 16px; width: 42px; height: 42px;
+  border-radius: 50%; display: grid; place-items: center; font-size: 22px;
+  background: #1b3538; border: 3px solid #efca68;
+}
+.kicker { font-size: 10px; letter-spacing: 0.14em; font-weight: 900; color: #bfd7d0; }
+.station-plaque h1 { font-family: Georgia, "Times New Roman", serif; font-size: 21px; margin: 1px 0 4px; }
+.st-meta-chips { display: flex; gap: 6px; font-size: 10px; font-weight: 800; color: #f2d998; }
+.st-meta-chips span { padding: 2px 7px; border: 1px solid rgba(255,255,255,0.25); border-radius: 99px; }
+
+/* Clickable Rumor Ticket -> Opens Trade Notebook (N)! */
+.rumor-ticket {
+  position: absolute; left: 364px; top: 12px; width: 426px; height: 82px;
+  padding: 10px 30px 10px 60px; cursor: pointer;
+  background: linear-gradient(#fff3cb, #ebcf94);
+  border: 2px solid #b37f34; box-shadow: 0 8px 16px rgba(0,0,0,0.18);
+  clip-path: polygon(0 0,97% 0,100% 20%,97% 40%,100% 60%,97% 80%,100% 100%,0 100%,2% 80%,0 60%,2% 40%,0 20%);
+  transform: rotate(-0.5deg); transition: transform 0.14s;
+}
+.rumor-ticket:hover { transform: rotate(0deg) translateY(-2px); }
+.rumor-ticket::before {
+  content: "!"; position: absolute; left: 15px; top: 18px; width: 34px; height: 34px;
+  border-radius: 50%; display: grid; place-items: center;
+  background: #a45a2e; color: #fff2ce; border: 3px solid #d79c42;
+  font-family: Georgia, serif; font-size: 22px; font-weight: 900;
+}
+.rumor-ticket .rt-t { font-family: Georgia, serif; font-size: 13px; font-weight: 900; color: #67422c; display: flex; justify-content: space-between; }
+.rumor-ticket .rt-c { font-size: 11.5px; line-height: 1.35; color: #4d3929; margin-top: 2px; }
+
+.clock-cluster {
+  position: absolute; left: 822px; top: 6px; width: 292px; height: 96px;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.clock-wing {
+  background: rgba(31, 61, 62, 0.94); border: 2px solid #c99743; border-radius: 8px;
+  padding: 6px 11px; color: #f8edcc; font-size: 11px; font-weight: 800; text-align: center;
+  box-shadow: var(--soft); min-width: 82px;
+}
+.clock-wing b { display: block; font-size: 15px; color: #ffd978; margin-top: 1px; }
+.clock-dial {
+  width: 80px; height: 80px; border-radius: 50%; border: 6px solid #c99743;
+  background: radial-gradient(circle, #fff6d9 0 65%, #d4b673 66% 71%, #263f42 72%);
+  box-shadow: 0 7px 0 #1c3739, 0 12px 20px rgba(0,0,0,0.28);
+  cursor: pointer; position: relative; flex-shrink: 0; transition: transform 0.12s;
+}
+.clock-dial:hover { transform: scale(1.05); }
+.clock-dial::before {
+  content: ""; position: absolute; width: 4px; height: 22px; background: #233438;
+  left: 50%; top: 14px; transform-origin: 50% 100%; transform: translateX(-50%) rotate(54deg); border-radius: 3px;
+}
+.clock-dial::after {
+  content: ""; position: absolute; width: 3.5px; height: 16px; background: #9d3a31;
+  left: 50%; top: 20px; transform-origin: 50% 100%; transform: translateX(-50%) rotate(176deg); border-radius: 3px;
+}
+.clock-wait-tag {
+  position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%);
+  background: #203f41; color: #ffe7a6; border: 2px solid #c99743;
+  padding: 2px 10px; border-radius: 99px; font-size: 10px; font-weight: 900;
+  white-space: nowrap; pointer-events: none;
+}
+
+.debt-tag {
+  position: absolute; right: 274px; top: 11px; width: 256px; height: 86px;
+  cursor: pointer; text-align: left; padding: 10px 16px 10px 22px;
+  border: 0; border-left: 9px solid #a03d34;
+  background: linear-gradient(155deg, #f5dec3, #e8ba92);
+  filter: drop-shadow(0 8px 8px rgba(0,0,0,0.24));
+  clip-path: polygon(0 0,94% 0,100% 15%,97% 32%,100% 50%,97% 68%,100% 85%,96% 100%,0 100%);
+}
+.debt-tag:hover { transform: translateY(-2px); }
+.debt-tag.due { background: linear-gradient(155deg, #f9c8c0, #ee9a8e); animation: pulseRed 1.3s infinite; }
+@keyframes pulseRed { 0%,100% { filter: drop-shadow(0 0 0 rgba(160,62,53,0.7)); } 50% { filter: drop-shadow(0 0 12px rgba(210,55,45,0.9)); } }
+.debt-tag::before {
+  content: "RMC"; position: absolute; right: 14px; bottom: 10px; width: 32px; height: 32px;
+  border-radius: 50%; display: grid; place-items: center; font-size: 8.5px; font-weight: 900; color: #f6d4bc;
+  background: #9e3b33; box-shadow: inset 0 0 0 3px #c66b56;
+}
+.wax-pips { display: inline-flex; gap: 3px; vertical-align: middle; margin-left: 6px; }
+.wax-pip { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #7d2925; }
+.wax-pip.on { background: #a03e35; }
+
+.coin-purse {
+  position: absolute; right: 18px; top: 12px; width: 238px; height: 84px;
+  padding: 10px 16px 10px 70px; color: #fff3c9;
+  background: linear-gradient(145deg, #7d4930, #56331f);
+  border: 4px solid #d1a14b; border-radius: 15px 15px 24px 24px;
+  box-shadow: 0 7px 0 #3b251a, 0 14px 22px rgba(0,0,0,0.26);
+}
+.coin-purse::before {
+  content: "$"; position: absolute; left: 14px; top: 14px; width: 44px; height: 44px;
+  border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle, #f3cf68 0 56%, #aa6e26 58% 70%, #efc75d 72%);
+  color: #653f1b; font-family: Georgia, serif; font-size: 27px; font-weight: 900;
+}
+
+/* HELD CARGO BAR */
+.held-banner {
+  display: none; position: absolute; top: 106px; left: 50%; transform: translateX(-50%);
+  background: #203f41; color: #fff2cc; border: 3px solid #efc965;
+  border-radius: 999px; padding: 6px 18px; align-items: center; gap: 11px;
+  box-shadow: 0 10px 26px rgba(0,0,0,0.45); z-index: 150; font-size: 13px;
+}
+.held-banner.show { display: flex; }
+
+/* =========================================================
+   [2~4] SPACIOUS 3-PART MIDDLE STAGE (y: 108..788, height: 680px!)
+   [Signpost 122px] | [Station Booth 786px] | [Wagon Grid + Clean Vertical Console 952px]
+   ========================================================= */
+.mid-stage {
+  position: absolute; left: 16px; right: 16px; top: 108px; height: 678px;
+  display: grid;
+  grid-template-columns: 122px 786px 952px;
+  gap: 14px;
+  z-index: 15;
+}
+
+/* [2] Left Wooden Signpost (Facilities 1-4 + Personal Props N Notebook / M Map) */
+.signpost {
+  position: relative; height: 100%;
+  display: flex; flex-direction: column; gap: 11px; padding-top: 10px;
+}
+.signpost::before {
+  content: ""; position: absolute; left: 50px; top: -6px; bottom: 8px; width: 20px;
+  border: 3px solid #3c281d; border-radius: 7px;
+  background: linear-gradient(90deg, #533423, #9b6240 45%, #523322);
+  box-shadow: 6px 6px 12px rgba(0,0,0,0.2); z-index: 0;
+}
+.sign-btn {
+  position: relative; z-index: 2; width: 122px; height: 74px;
+  border: 4px solid #533521; background: linear-gradient(#efd292, #c79449);
+  color: #38281e; font-family: Georgia, "Times New Roman", serif;
+  font-size: 16.5px; font-weight: 900; cursor: pointer;
+  box-shadow: 0 6px 0 rgba(67,42,27,0.6), 0 8px 12px rgba(0,0,0,0.18);
+  clip-path: polygon(0 0,90% 0,100% 50%,90% 100%,0 100%,5% 50%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  transition: all 0.14s;
+}
+.sign-btn:hover:not(.locked) { filter: brightness(1.07); transform: translateX(4px); }
+.sign-btn.active {
+  background: linear-gradient(#366b67, #244a49); color: #ffe7a9;
+  border-color: #d4a54b; transform: translateX(8px); box-shadow: 0 6px 0 #173534;
+}
+.sign-btn.prop-btn {
+  background: linear-gradient(#e4d2a8, #b59967);
+}
+.sign-btn.locked { opacity: 0.45; filter: grayscale(0.5); cursor: not-allowed; }
+.sign-key {
+  position: absolute; right: 13px; top: 6px;
+  font-family: "Pretendard", sans-serif; font-size: 9.5px; font-weight: 900;
+  border: 1px solid rgba(55,38,27,0.45); border-radius: 3px; padding: 1px 4px;
+}
+.sign-badge {
+  position: absolute; right: 11px; bottom: 6px;
+  min-width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center;
+  background: #a53d34; color: #fff; font-family: "Pretendard", sans-serif; font-size: 10px; font-weight: 900;
+}
+
+/* [3] LEFT STATION BOOTH (786 x 678 — BIGGEST, CLEANEST 13x9 MARKET!) */
+.facility-booth {
+  position: relative; height: 100%;
+  border: 8px solid #4c3024; border-radius: 16px 16px 10px 10px;
+  background: linear-gradient(180deg, #9c5339 0%, #6d3425 58%, #4f2c22 100%);
+  box-shadow: inset 0 0 0 4px #c58d40, var(--shadow);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+body.wireframe-mode .facility-booth { background: var(--paper); box-shadow: none; }
+.awning {
+  height: 32px; flex-shrink: 0; border-bottom: 4px solid #5c3022;
+  background: repeating-linear-gradient(90deg, #f1d89f 0 54px, #a54d37 54px 108px);
+}
+.fac-panel { display: none; flex-direction: column; flex: 1; min-height: 0; padding: 12px 16px; gap: 10px; }
+.fac-panel.active { display: flex; }
+
+.mkt-top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mkt-sign {
+  padding: 6px 14px; background: #265250; color: #ffe7a8;
+  border: 3px solid #d0a14b; border-radius: 6px; box-shadow: 0 4px 0 #173635;
+  font-family: Georgia, serif; font-size: 18px; font-weight: 900;
+}
+.rate-row { display: flex; gap: 7px; }
+.rate-chip {
+  padding: 4px 10px; border: 2px solid #754b2d; border-radius: 5px;
+  background: #f1deaf; font-size: 10px; font-weight: 900; color: #5e402c; text-align: center;
+}
+.rate-chip b { display: block; font-family: Georgia, serif; font-size: 15px; color: #24574f; }
+.rate-chip.rare b { color: #9a3e32; }
+
+.board-well {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  background: rgba(34, 21, 15, 0.34); border-radius: 10px; padding: 8px;
+}
+.mkt-tip-line {
+  height: 38px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 13px; border-radius: 8px;
+  background: linear-gradient(165deg, #f6e4bc, #dfbe7e); border: 3px solid #6d472d;
+  color: #453122; font-size: 12px; font-weight: 800; box-shadow: 0 4px 0 #4b3024;
+}
+
+/* [4] RIGHT-CENTER WAGON INVENTORY: BIG GRID + CLEAN VERTICAL CONSOLE (952 x 678) */
+.wagon-inv-stage {
+  position: relative; height: 100%;
+  border: 8px solid #3c291f; border-radius: 16px;
+  background: linear-gradient(180deg, #865139 0%, #683b2a 65%, #4d2e23 100%);
+  box-shadow: inset 0 0 0 4px #c58d40, var(--shadow);
+  display: flex; flex-direction: column; padding: 12px 14px; gap: 10px;
+}
+body.wireframe-mode .wagon-inv-stage { background: var(--paper); box-shadow: none; }
+.wagon-inv-stage::after {
+  content: "▼ 하단 선택 화차와 실시간 연동 ▼";
+  position: absolute; bottom: -16px; left: 50%; transform: translateX(-50%);
+  background: #234948; color: #ffe59e; border: 2px solid #d4a54b;
+  font-size: 10.5px; font-weight: 900; padding: 2px 12px; border-radius: 99px;
+  white-space: nowrap; z-index: 20; box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+}
+
+.wi-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wagon-nameplate {
+  height: 46px; padding: 0 14px 0 48px; position: relative;
+  border: 3px solid #6a442b; border-radius: 7px;
+  background: linear-gradient(#e6ba5d, #be7e34);
+  box-shadow: 0 4px 0 #4b3023; color: #1e3536;
+  font-family: Georgia, serif; font-size: 18px; font-weight: 900;
+  display: flex; align-items: center; gap: 8px;
+}
+.wagon-nameplate .medal {
+  position: absolute; left: 8px; top: 5px; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; background: #26504f; color: #ffe081;
+  border: 2.5px solid #e6ba5d; font-size: 15px;
+}
+
+.wi-body {
+  flex: 1; min-height: 0;
+  display: grid; grid-template-columns: 1fr 316px; gap: 12px;
+}
+.cargo-bay-col { display: flex; flex-direction: column; gap: 9px; min-height: 0; }
+.cargo-bay-well {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  background: rgba(34, 21, 15, 0.36); border-radius: 10px; padding: 8px;
+}
+.staging-strip {
+  height: 46px; flex-shrink: 0;
+  background: #2f1f17; border: 2px dashed #c9963f; border-radius: 8px;
+  padding: 0 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  color: #f0dfa8; font-size: 11.5px;
+}
+.staging-chip {
+  background: #203f41; border: 1.5px solid #efc965; color: #ffe8a6;
+  padding: 3px 8px; border-radius: 5px; font-size: 11px; font-weight: 800; cursor: pointer;
+}
+
+/* CLEAN VERTICAL DEEP-TEAL WAGON CONSOLE */
+.console-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.wagon-console {
+  flex: 1; border: 4px solid #d1a34d; border-radius: 11px;
+  background: linear-gradient(160deg, #244c4b, #173533);
+  color: #f2e0b2; padding: 15px 15px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  box-shadow: inset 0 0 0 3px rgba(255,255,255,0.05);
+}
+body.wireframe-mode .wagon-console { background: var(--paper2); color: var(--ink); }
+.fill-gauge {
+  position: relative; height: 22px; margin-top: 10px;
+  border: 3px solid #6f8e78; border-radius: 999px; background: #1c2c2a;
+}
+.fill-gauge > i {
+  display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #789d62, #e5b449); transition: width 0.2s;
+}
+.thresh { position: absolute; top: -6px; width: 2.5px; height: 28px; background: #f5e5b9; }
+.thresh em {
+  position: absolute; top: 29px; left: 50%; transform: translateX(-50%);
+  white-space: nowrap; font-style: normal; font-size: 9px; color: #bfd1c5;
+}
+.console-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 24px; }
+.c-chip {
+  padding: 9px 10px; border: 1px solid rgba(255,255,255,0.18); border-radius: 7px;
+  background: rgba(255,255,255,0.06); font-size: 10px; color: #abc2b8; font-weight: 800;
+}
+.c-chip b { display: block; font-family: Georgia, serif; font-size: 17px; color: #f4d896; margin-top: 2px; }
+.relic-box {
+  padding: 11px; border: 1.5px dashed rgba(240,217,159,0.34); border-radius: 7px;
+  font-size: 11.5px; line-height: 1.45;
+}
+.preview-banner {
+  padding: 10px 11px; border-radius: 7px;
+  background: #dfc075; color: #1e3635; font-size: 11.5px; font-weight: 900; line-height: 1.4;
+}
+.console-depart-row {
+  height: 54px; flex-shrink: 0;
+  display: grid; grid-template-columns: 116px 1fr; gap: 9px;
+}
+.btn-paper {
+  height: 100%; border: 3px solid #6b442b; border-radius: 8px;
+  background: linear-gradient(#f0d696, #c99b50); box-shadow: 0 4px 0 #4b3023;
+  color: #3a271a; font-family: Georgia, serif; font-size: 13.5px; font-weight: 900; cursor: pointer;
+}
+.btn-paper:hover { filter: brightness(1.06); }
+.btn-teal-cta {
+  height: 100%; border: 3px solid #d4a54b; border-radius: 9px;
+  background: linear-gradient(#356a65, #234947); box-shadow: 0 5px 0 #153130;
+  color: #ffe9aa; font-family: Georgia, serif; font-size: 15.5px; font-weight: 900; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+}
+.btn-teal-cta:hover { filter: brightness(1.08); }
+
+/* POLYOMINO GRIDS */
+.poly-grid {
+  position: relative; display: grid;
+  background: #d8c18f; border: 6px solid #593a27; border-radius: 8px;
+  padding: 5px; gap: 2px;
+  box-shadow: inset 0 0 0 3px rgba(255,255,255,0.2);
+}
+body.wireframe-mode .poly-grid { background: #ffffff; border-color: #111; }
+.g-cell {
+  background: rgba(94, 67, 40, 0.12); border: 1px solid rgba(94, 67, 40, 0.24);
+  border-radius: 4px; cursor: pointer;
+}
+.g-cell.ghost-ok { background: rgba(69,153,104,0.48) !important; border-color: #1d5737 !important; }
+.g-cell.ghost-bad { background: rgba(160,62,53,0.48) !important; border-color: #70201a !important; }
+.c-layer { position: absolute; inset: 5px; pointer-events: none; }
+.c-piece { position: absolute; pointer-events: auto; cursor: pointer; transition: transform 0.1s; }
+.c-piece:hover { z-index: 20; filter: brightness(1.1); }
+.c-piece.holding-mode { pointer-events: none; opacity: 0.72; }
+.c-sub { position: absolute; display: flex; align-items: center; justify-content: center; }
+.cargo-emoji { line-height: 1; pointer-events: none; }
+.c-price {
+  position: absolute; bottom: 1px; right: 2px;
+  background: #f4df9b; border: 1.5px solid #7d5324; color: #362517;
+  font-size: 10px; font-weight: 900; padding: 0 4px; border-radius: 99px;
+}
+.c-fit {
+  position: absolute; top: 1px; left: 2px;
+  background: #296b4d; color: #f2ffea;
+  font-size: 8.5px; font-weight: 900; padding: 1px 4px; border-radius: 3px;
+}
+
+/* =========================================================
+   [5] BOTTOM LONG LIVING 2D BELLE ÉPOQUE TRAIN (1920 x 286)
+   ========================================================= */
+.bottom-train-stage {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 286px;
+  z-index: 30; overflow: hidden;
+  background: linear-gradient(180deg, #b89e76 0 22%, #6e5a45 22% 76%, #3f3328 76% 100%);
+  border-top: 6px solid #e6d09c;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 0 22px 26px;
+}
+body.wireframe-mode .bottom-train-stage { background: var(--paper2); }
+.rail-scenery {
+  position: absolute; left: 0; top: 0; width: 3840px; height: 240px; display: flex; pointer-events: none;
+}
+.bottom-train-stage.traveling .rail-scenery { animation: scrollScenery 3.8s linear infinite; }
+@keyframes scrollScenery { 0% { transform: translateX(0); } 100% { transform: translateX(-1920px); } }
+.rail-track-bed {
+  position: absolute; left: 0; right: 0; bottom: 6px; height: 20px;
+  border-top: 4px solid #35383c; border-bottom: 4px solid #222528;
+  background: #574534; overflow: hidden; pointer-events: none; z-index: 3;
+}
+.rail-sleepers {
+  width: 3840px; height: 100%;
+  background: repeating-linear-gradient(90deg, #33251a 0 14px, transparent 14px 36px);
+}
+.bottom-train-stage.traveling .rail-sleepers { animation: scrollSleepers 0.6s linear infinite; }
+@keyframes scrollSleepers { 0% { transform: translateX(0); } 100% { transform: translateX(-360px); } }
+
+.train-ribbon-bar {
+  position: absolute; top: 8px; left: 20px; right: 20px;
+  display: flex; justify-content: space-between; align-items: center; z-index: 20; pointer-events: none;
+}
+.train-ribbon-bar > * { pointer-events: auto; }
+.station-sign-mini {
+  background: #224445; color: #ffe7a6; border: 2px solid #c9963f;
+  padding: 3px 12px; border-radius: 6px; font-size: 12px; font-weight: 900;
+  box-shadow: var(--soft); transition: opacity 0.4s;
+}
+.bottom-train-stage.traveling .station-sign-mini { opacity: 0; }
+
+.consist-row { position: relative; z-index: 10; width: 100%; display: flex; align-items: flex-end; gap: 0; }
+.bottom-train-stage.traveling .consist-row { animation: chugTrain 0.4s ease-in-out infinite alternate; }
+@keyframes chugTrain { 0% { transform: translateY(0) translateX(5px); } 100% { transform: translateY(-3px) translateX(-4px); } }
+
+.t-coupler {
+  width: 24px; height: 12px; margin-bottom: 50px; flex-shrink: 0;
+  background: linear-gradient(180deg, #545b61, #262b2e);
+  border-top: 2px solid #7e878f; border-bottom: 2px solid #121517;
+}
+.t-loco {
+  width: 264px; height: 184px; flex-shrink: 0;
+  background: linear-gradient(135deg, #274f4e 0%, #1a3435 100%);
+  border: 4px solid #c9963f; border-radius: 30px 10px 8px 8px;
+  padding: 12px 15px; color: #f6e7be;
+  display: flex; flex-direction: column; justify-content: space-between;
+  position: relative; box-shadow: 0 10px 20px rgba(0,0,0,0.35);
+}
+.t-chimney {
+  position: absolute; top: -24px; left: 36px; width: 26px; height: 24px;
+  background: #1d3638; border: 3px solid #c9963f; border-bottom: none; border-radius: 5px 5px 0 0;
+}
+.t-steam {
+  position: absolute; top: -38px; left: 40px; width: 20px; height: 20px; border-radius: 50%;
+  background: rgba(255, 248, 226, 0.72); opacity: 0; pointer-events: none;
+}
+.bottom-train-stage.traveling .t-steam.s1 { animation: puffUp 1.05s ease-out infinite; }
+.bottom-train-stage.traveling .t-steam.s2 { animation: puffUp 1.05s ease-out 0.35s infinite; }
+.bottom-train-stage.traveling .t-steam.s3 { animation: puffUp 1.05s ease-out 0.7s infinite; }
+@keyframes puffUp { 0% { opacity: 0.85; transform: translate(0,0) scale(0.7); } 100% { opacity: 0; transform: translate(120px,-52px) scale(2.8); } }
+.t-beam {
+  display: none; position: absolute; left: -140px; top: 38px; width: 140px; height: 76px;
+  background: linear-gradient(90deg, transparent, rgba(255,232,145,0.48));
+  clip-path: polygon(0 0, 100% 35%, 100% 65%, 0 100%); pointer-events: none;
+}
+.bottom-train-stage.traveling .t-beam { display: block; }
+
+.t-wagon {
+  flex: 1; min-width: 280px; max-width: 374px; height: 184px;
+  background: linear-gradient(180deg, #865139 0%, #653827 65%, #4a2a1f 100%);
+  border: 4px solid #3c261c; border-radius: 12px 12px 6px 6px;
+  box-shadow: inset 0 0 0 3px #b9823c, 0 10px 18px rgba(0,0,0,0.34);
+  padding: 9px 12px 10px; color: #f6e7be;
+  display: flex; flex-direction: column; justify-content: space-between;
+  position: relative; cursor: pointer;
+  transition: transform 0.16s, box-shadow 0.16s, border-color 0.16s;
+}
+.t-wagon:hover { transform: translateY(-4px); border-color: #efc965; }
+.t-wagon.active {
+  border-color: #ffe285;
+  box-shadow: inset 0 0 0 3px #ffe285, 0 -8px 24px rgba(239,201,101,0.42);
+  transform: translateY(-7px);
+}
+.t-wagon.fit-glow {
+  border-color: #7ee0ae;
+  box-shadow: inset 0 0 0 3px #7ee0ae, 0 -10px 26px rgba(70,200,135,0.5);
+  transform: translateY(-10px);
+}
+.t-wheels { position: absolute; bottom: -17px; left: 22px; right: 22px; display: flex; justify-content: space-between; pointer-events: none; }
+.t-wheel {
+  width: 30px; height: 30px; border-radius: 50%;
+  background:
+    linear-gradient(0deg, transparent 43%, #c9963f 43%, #c9963f 57%, transparent 57%),
+    linear-gradient(90deg, transparent 43%, #c9963f 43%, #c9963f 57%, transparent 57%),
+    radial-gradient(circle, #2a3236 52%, #13181a 100%);
+  border: 3px solid #14191b;
+}
+.bottom-train-stage.traveling .t-wheel { animation: spinW 0.5s linear infinite; }
+@keyframes spinW { 0% { transform: rotate(0deg); } 100% { transform: rotate(-360deg); } }
+
+.tw-cutaway {
+  background: #d9c392; border: 3px solid #4a2e1f; border-radius: 6px;
+  padding: 3px; display: grid; gap: 2px; flex-shrink: 0;
+}
+.tw-cell {
+  width: 17px; height: 17px; border-radius: 3px; background: rgba(88, 60, 34, 0.14);
+  display: flex; align-items: center; justify-content: center; font-size: 10px;
+}
+.tw-chip {
+  background: rgba(23, 52, 51, 0.86); border: 1px solid #c9963f;
+  color: #ffe9ad; border-radius: 4px; padding: 2px 6px; font-size: 11px; font-weight: 800;
+}
+
+.roof-pop {
+  display: none; position: absolute; top: -32px; left: 50%; transform: translateX(-50%);
+  background: #296b4d; color: #f2ffea; border: 2px solid #96ebbf;
+  font-size: 12.5px; font-weight: 900; padding: 3px 12px; border-radius: 99px; white-space: nowrap; z-index: 30;
+}
+.roof-pop.cold { background: #2d6f82; border-color: #9be8ff; }
+.roof-pop.cost { background: #8f352c; border-color: #f5b1a8; }
+.bottom-train-stage.traveling .roof-pop { display: block; }
+
+.fit-tag {
+  display: none; position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
+  background: #2f7d58; color: #fff; border: 2px solid #9ef0c5;
+  font-size: 10.5px; font-weight: 900; padding: 1px 9px; border-radius: 99px; white-space: nowrap; z-index: 25;
+}
+.t-wagon.fit-glow .fit-tag { display: block; }
+
+.manifest-pop {
+  display: none; position: absolute; bottom: 194px; left: 0; right: 0;
+  background: #f6e4bc; color: #362519; border: 3px solid #754b2d;
+  border-radius: 9px; padding: 9px 11px; box-shadow: 0 12px 24px rgba(0,0,0,0.45);
+  z-index: 80; font-size: 11.5px;
+}
+body.show-manifests .manifest-pop,
+.t-wagon:hover .manifest-pop { display: block; }
+
+.t-rear-slot {
+  width: 162px; height: 170px; flex-shrink: 0;
+  border: 3px dashed #5e4733; border-radius: 12px;
+  background: rgba(246, 228, 188, 0.14);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  color: #f3e4bc; font-size: 12px; cursor: pointer;
+}
+.t-rear-slot:hover { border-color: #ffe285; background: rgba(239,201,101,0.22); }
+
+/* =========================================================
+   DIEGETIC PARCHMENT OVERLAYS:
+   [A] MAP (M)  [B] LEATHER TRADE NOTEBOOK (N)  [C] DEBT NOTICE (6)
+   ========================================================= */
+.map-overlay {
+  display: none; position: absolute; left: 0; right: 0; top: 0; height: 794px; z-index: 90;
+  background: repeating-linear-gradient(90deg, #59402e 0 150px, #634733 150px 154px);
+  padding: 20px 26px;
+}
+.map-overlay.open { display: flex; }
+.map-paper {
+  flex: 1; position: relative; border: 12px double #7b5133;
+  background: repeating-linear-gradient(0deg, rgba(102,71,36,0.04) 0 1px, transparent 1px 6px), #ead7aa;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+  display: grid; grid-template-columns: 1fr 370px; gap: 16px; padding: 18px 22px;
+}
+.map-close {
+  position: absolute; right: 16px; top: 14px; width: 40px; height: 40px; border-radius: 50%;
+  border: 3px solid #d0a14b; background: #26504f; color: #ffe7a6;
+  font-size: 22px; font-weight: 900; cursor: pointer; z-index: 15;
+}
+.travel-banner {
+  display: none; position: absolute; left: 20px; right: 396px; bottom: 18px;
+  background: #203f41; color: #fff2cc; border: 3px solid #efc965; border-radius: 10px;
+  padding: 10px 16px; align-items: center; justify-content: space-between; gap: 14px; z-index: 25;
+}
+.travel-banner.show { display: flex; }
+.tr-bar { flex: 1; height: 10px; background: #122627; border-radius: 99px; overflow: hidden; border: 1px solid #c9963f; }
+.tr-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #c9963f, #ffe285); transition: width 2.6s linear; }
+
+/* 2-PAGE LEATHER TRADE NOTEBOOK OVERLAY (N) */
+.modal-backdrop {
+  display: none; position: absolute; inset: 0;
+  background: rgba(34, 24, 17, 0.76); backdrop-filter: blur(3px);
+  align-items: center; justify-content: center; z-index: 200;
+}
+.modal-backdrop.open { display: flex; }
+
+.notebook-cover {
+  width: 1220px; height: 760px; position: relative;
+  background: linear-gradient(90deg, #4b2d1f 0%, #633d29 48%, #2e1b12 50%, #633d29 52%, #4b2d1f 100%);
+  border: 6px solid #2e1b12; border-radius: 16px;
+  padding: 18px 22px;
+  box-shadow: 0 32px 75px rgba(0,0,0,0.65);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 22px;
+}
+.nb-page {
+  background: repeating-linear-gradient(0deg, rgba(100,70,35,0.05) 0 1px, transparent 1px 28px), #f4e2b8;
+  border: 2px solid #9c7a4c; border-radius: 6px;
+  padding: 24px 26px; color: #433022;
+  display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+  box-shadow: inset 0 0 24px rgba(100,70,35,0.16);
+}
+.nb-h {
+  font-family: Georgia, serif; font-size: 22px; font-weight: 900; color: #5c3622;
+  border-bottom: 3px double #9c7a4c; padding-bottom: 8px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.prof-row {
+  background: rgba(255,255,255,0.45); border: 1.5px solid #b5996f;
+  border-radius: 6px; padding: 7px 10px;
+}
+.prof-track { height: 7px; background: #d6c198; border-radius: 99px; overflow: hidden; margin-top: 5px; }
+.prof-fill { height: 100%; background: linear-gradient(90deg, #356a65, #c9963f); }
+
+/* DEBT PAPER */
+.debt-paper {
+  width: 780px; padding: 38px 52px; position: relative;
+  border: 14px double #7c5031;
+  background: repeating-linear-gradient(0deg, rgba(100,70,35,0.045) 0 1px, transparent 1px 6px), #f4e0b3;
+  box-shadow: 0 30px 65px rgba(0,0,0,0.55); color: #4a3525;
+}
+.debt-seal {
+  position: absolute; right: 54px; top: 44px; width: 70px; height: 70px; border-radius: 50%;
+  display: grid; place-items: center; background: #a13d34; color: #efc99f;
+  border: 5px solid #78302c; box-shadow: inset 0 0 0 4px #c45d49;
+  font-family: Georgia, serif; font-size: 19px; font-weight: 900; transform: rotate(8deg);
+}
+.coin-tok {
+  height: 70px; border: 4px solid #7a5233; border-radius: 50%;
+  background: radial-gradient(circle, #f0ce6a 0 56%, #b67c2d 58% 69%, #f0ca64 70%);
+  font-family: Georgia, serif; font-size: 17px; font-weight: 900; color: #593b24;
+  cursor: pointer; box-shadow: 0 6px 0 #684329;
+}
+.coin-tok.selected { outline: 5px solid #2b665d; transform: translateY(-3px); }
+
+/* =========================================================
+   RICH HOVER TOOLTIP WITH INTEGRATED DESTINATION LENS (0px EYE JUMP!)
+   ========================================================= */
+.cargo-tooltip {
+  position: absolute; width: 326px;
+  background: linear-gradient(160deg, #244a48, #173332);
+  color: #f6e7be;
+  border: 4px solid #efc965; border-radius: 11px;
+  padding: 13px 14px;
+  pointer-events: none; z-index: 300; display: none; font-size: 12px;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.55);
+}
+.tt-dest-row {
+  background: #f3e1b7; color: #433022;
+  border: 1.5px solid #8d663b; border-radius: 6px;
+  padding: 6px 9px; margin-top: 5px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.tt-dest-row.top1 { background: #fff0c7; border-color: #d4a13d; }
+.tt-rank {
+  display: inline-grid; place-items: center; width: 19px; height: 19px; border-radius: 50%;
+  background: #285654; color: #fff; font-size: 10.5px; font-weight: 900; margin-right: 6px;
+}
+
+.toast {
+  position: absolute; top: 114px; left: 50%; transform: translateX(-50%);
+  background: #203f41; color: #ffe7a6; border: 3px solid #d4a54b;
+  padding: 8px 20px; border-radius: 999px; font-size: 13px; font-weight: 900;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 250;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body class="show-annotations">
+
+<div class="review-bar">
+  <div class="rb-group">
+    <span class="rb-badge">v5.3 · 툴팁 통합 렌즈(시선 0px) + 양면 거래 수첩(N) + 세로 화차 콘솔 + 하단 긴 주행 기차</span>
+  </div>
+  <div class="rb-group">
+    <button class="rb-btn go" onclick="triggerDemoTravel()">🚂 마을 이동 주행 체험</button>
+    <button class="rb-btn" onclick="openNotebook()">📒 거래 수첩 (N)</button>
+    <button class="rb-btn" id="btnManifests" onclick="toggleManifests()">👁️ 전 화차 내용물</button>
+    <button class="rb-btn" onclick="openDebtModal(true)">📜 채무 통지서</button>
+    <button class="rb-btn" id="btnWireframe" onclick="toggleWireframe()">📐 와이어프레임</button>
+    <button class="rb-btn active" id="btnAnno" onclick="toggleAnnotations()">🏷️ 주석</button>
+    <button class="rb-btn" onclick="resetSim()">🔄 초기화</button>
+  </div>
+</div>
+
+<div class="viewport">
+  <div class="stage" id="stage">
+    <div class="world-bg"></div>
+    <div class="station-pillar p-c1"></div>
+    <div class="station-pillar p-c2"></div>
+
+    <!-- [1] TOP BELLE ÉPOQUE HUD (1920 x 108) -->
+    <header class="top-hud anno-zone">
+      <span class="anno">[1] 상단 벨 에포크 소품 HUD · 1920×108</span>
+      <div class="station-plaque" id="stationPlaque" data-emblem="⛏️">
+        <div class="kicker" id="stKicker">CURRENT STATION · D1</div>
+        <h1 id="stName">브라스웰 중앙역</h1>
+        <div class="st-meta-chips" id="stChips"></div>
+      </div>
+      <div class="rumor-ticket" onclick="openNotebook()" title="클릭: 거래 수첩(소문·숙련도) 열기">
+        <div class="rt-t"><span>도착 소문 · 역무원의 귀띔</span><span style="font-size:10.5px; color:#8f4c24;">수첩 보기 (N) ▸</span></div>
+        <div class="rt-c" id="rumorText"></div>
+      </div>
+      <div class="clock-cluster">
+        <div class="clock-wing"><span id="clockDay">2일차</span><b id="clockPeriod">오후</b></div>
+        <button class="clock-dial" title="클릭: 1턴 대기" onclick="waitOneTurn()"></button>
+        <div class="clock-wing">현재 턴<b id="clockTurn">6 / 20</b></div>
+        <span class="clock-wait-tag">시계 클릭 · 1턴 대기</span>
+      </div>
+      <button class="debt-tag" id="debtTag" onclick="openDebtModal(false)">
+        <div style="font-size:10px; font-weight:900; color:#8c4036;">다음 빚 청구 <span class="wax-pips" id="hudPips"></span></div>
+        <div style="font-family:Georgia,serif; font-size:24px; font-weight:900; color:#683029; line-height:1.1;" id="hudBillAmt">177$</div>
+        <div style="font-size:11px; font-weight:900; color:#8c302b;" id="hudDebtSub"></div>
+      </button>
+      <div class="coin-purse">
+        <div style="font-size:10px; letter-spacing:0.12em; color:#e3c89b; font-weight:900;">보유 자금</div>
+        <div style="font-family:Georgia,serif; font-size:28px; font-weight:900; line-height:1.05;" id="hudGold">465$</div>
+        <div style="font-size:10.5px; color:#b2e3b0; font-weight:800; margin-top:2px; cursor:pointer;" onclick="openNotebook()" id="hudRepSub"></div>
+      </div>
+    </header>
+
+    <!-- HELD CARGO BAR -->
+    <div class="held-banner" id="heldBanner">
+      <strong id="heldLabel" style="color:#ffe59e;">✋ 들고 있음</strong>
+      <span style="font-size:12px; opacity:0.85;">우측 화차 빈 칸 클릭 배치</span>
+      <button class="rb-btn" onclick="rotateHeld()">↻ 회전 (R)</button>
+      <button class="rb-btn" onclick="putHeldInStaging()">📥 임시 보관</button>
+      <button class="rb-btn go" id="heldSellBtn" onclick="sellHeld()">💰 매각</button>
+      <button class="rb-btn" style="border-color:#e8857d; color:#ffb8b2;" onclick="cancelHeld()">✕ 취소</button>
+    </div>
+
+    <!-- [2~4] SPACIOUS 3-PART MIDDLE STAGE (1920 x 678) -->
+    <main class="mid-stage">
+
+      <!-- [2] LEFT WOODEN SIGNPOST (122px) -->
+      <nav class="signpost anno-zone" id="signpostNav">
+        <span class="anno">이정표 · 122px</span>
+      </nav>
+
+      <!-- [3] LEFT STATION BOOTH (786 x 678 — SPACIOUS 13x9 MARKET!) -->
+      <section class="facility-booth anno-zone">
+        <span class="anno">[3] 좌측 역 시설 (13×9 시장 48px셀 · 겹침 0 · 호버 시 커서 옆에 행선지 렌즈 툴팁!) · 786×678</span>
+        <div class="awning"></div>
+
+        <!-- Market -->
+        <div class="fac-panel active" id="fp-market">
+          <div class="mkt-top-row">
+            <div class="mkt-sign" id="mktSign">BRASSWELL MARKET</div>
+            <div class="rate-row" id="mktRates"></div>
+          </div>
+          <div class="board-well" id="marketGridHost"></div>
+          <div class="mkt-tip-line">
+            <span>🎩 화물에 마우스를 올리면 <strong>커서 바로 옆 툴팁에 행선지 TOP 3 시세</strong>가 뜹니다!</span>
+            <span>클릭: 구매·적재 · R: 회전</span>
+          </div>
+        </div>
+
+        <!-- Tavern / Quests -->
+        <div class="fac-panel" id="fp-quests" style="background:linear-gradient(180deg,#3d5c5a,#233d3c); color:#f5e5b9;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-family:Georgia,serif; font-size:20px; font-weight:900; color:#ffe6a7;">📜 술집 의뢰 게시판</span>
+            <button class="rb-btn" onclick="openNotebook()">📒 수첩에서 소문·숙련도 보기 (N)</button>
+          </div>
+          <div id="questList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+
+        <!-- Wagon Shop -->
+        <div class="fac-panel" id="fp-shop" style="background:linear-gradient(180deg,#5e402e,#372822); color:#f5e5b9;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-family:Georgia,serif; font-size:20px; font-weight:900; color:#ffe6a7;">🚂 화차고 · 유물 화차 편성</span>
+            <strong id="shopCap" style="color:#ffd978;">3/4량</strong>
+          </div>
+          <div id="shopCards" style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; flex:1;"></div>
+          <div style="background:rgba(160,62,53,0.22); border:2px dashed #e58e85; border-radius:8px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:12px;" id="sellWagonDesc">선택 화차 일괄 매각</span>
+            <button class="rb-btn" style="border-color:#f09c93; color:#ffd0cb;" onclick="sellSelectedWagon()">일괄 매각</button>
+          </div>
+        </div>
+
+        <!-- Workshop -->
+        <div class="fac-panel" id="fp-workshop" style="background:linear-gradient(180deg,#4c5550,#243030); color:#f5e5b9;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-family:Georgia,serif; font-size:20px; font-weight:900; color:#ffe6a7;">⚒️ 작업장 · 0턴 즉시 정제</span>
+            <span style="color:#a9dfa9; font-size:12px; font-weight:800;">수수료 10$ · 0턴 소모</span>
+          </div>
+          <div class="board-well" style="flex-direction:column; gap:12px;">
+            <div id="wsGridHost"></div>
+            <button class="btn-paper" style="height:46px; padding:0 22px;" onclick="runRefine()">⚒️ 10$ 내고 즉시 정제 → 우측 화차 적재</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- [4] RIGHT-CENTER WAGON INVENTORY: BIG GRID + CLEAN VERTICAL CONSOLE (952 x 678) -->
+      <section class="wagon-inv-stage anno-zone">
+        <span class="anno">[4] 우중단 화차 인벤토리 (대형 격자 + 깔끔한 세로 화차 콘솔 + 출발) · 952×678</span>
+        <div class="wi-head">
+          <div class="wagon-nameplate">
+            <span class="medal" id="wiMedal">⛏️</span>
+            <span id="wiName">02 · 광석 호퍼</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:9px;">
+            <span style="font-size:12px; color:#f4e0a8; font-weight:800;" id="wiFitTags">광석 · 금속 +15%</span>
+            <button class="rb-btn" id="btnDual" onclick="toggleDual()">⊞ 2량 동시 보기</button>
+          </div>
+        </div>
+
+        <div class="wi-body">
+          <div class="cargo-bay-col">
+            <div class="cargo-bay-well" id="wagonGridHost"></div>
+            <div class="staging-strip">
+              <span>📥 임시 보관: <span id="stagingHost" style="margin-left:4px;"></span></span>
+              <span style="opacity:0.75; font-size:10.5px;">클릭: 들기 · [R] 회전</span>
+            </div>
+          </div>
+
+          <div class="console-col">
+            <div class="wagon-console">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                  <div>
+                    <div style="font-size:9.5px; letter-spacing:0.1em; color:#aac6bb; font-weight:900;">적재율 · 유물 증폭</div>
+                    <strong style="font-family:Georgia,serif; font-size:26px; color:#f2c858;" id="conPctMult">71% · ×1.25</strong>
+                  </div>
+                  <div style="text-align:right;">
+                    <div style="font-size:9.5px; color:#cbd9cf; font-weight:800;">이번 이동 정산</div>
+                    <b style="font-family:Georgia,serif; font-size:20px; color:#a9dfa9;" id="conYield">+24$</b>
+                  </div>
+                </div>
+                <div class="fill-gauge">
+                  <i id="conFill" style="width:71%;"></i>
+                  <span class="thresh" style="left:50%"><em>50% ×1.25</em></span>
+                  <span class="thresh" style="left:75%"><em>75% ×1.5</em></span>
+                  <span class="thresh" style="right:0"><em>100% ×2</em></span>
+                </div>
+              </div>
+
+              <div class="console-grid">
+                <div class="c-chip">현재 화물 가치<b id="conVal">276$</b></div>
+                <div class="c-chip">빈 칸 수<b id="conFree">7칸</b></div>
+                <div class="c-chip">적재 칸수<b id="conOcc">17 / 24</b></div>
+                <div class="c-chip">보유 화물<b id="conCount">5묶음</b></div>
+              </div>
+
+              <div class="relic-box">
+                <strong style="display:block; color:#f1ca67; font-family:Georgia,serif; font-size:15px; margin-bottom:3px;" id="conRelicTitle">광석 호퍼 유물</strong>
+                <span id="conRelicDesc">광석·금속 적합(+15%). 50%/75%/100% 적재 구간마다 정산 배율 증폭.</span>
+              </div>
+
+              <div class="preview-banner" id="conPreview">
+                💡 화물 호버·들기 시 적재율과 배수 변화가 즉시 표시됩니다.
+              </div>
+            </div>
+
+            <div class="console-depart-row">
+              <button class="btn-paper" onclick="openMapOverlay()">🗺️ 노선도 (M)</button>
+              <button class="btn-teal-cta" onclick="openMapOverlay()">🚂 다음 역으로 출발 ▸</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- [5] BOTTOM LONG LIVING 2D BELLE ÉPOQUE TRAIN (1920 x 286) -->
+    <footer class="bottom-train-stage anno-zone" id="bottomTrain">
+      <span class="anno">[5] 하단 전폭 긴 2D 기차 무대 (투시창 + 내용물 요약 + 이동 시 직접 주행!) · 1920×286</span>
+      <div class="rail-scenery">
+        <svg viewBox="0 0 1920 240" width="1920" height="240" preserveAspectRatio="none">
+          <path d="M0 130 L280 55 L560 115 L880 42 L1240 108 L1580 48 L1920 100 L1920 240 L0 240 Z" fill="#8f7859" opacity="0.45"/>
+          <g stroke="#594533" stroke-width="3" opacity="0.5">
+            <line x1="220" y1="26" x2="220" y2="210"/><line x1="206" y1="38" x2="234" y2="38"/>
+            <line x1="680" y1="26" x2="680" y2="210"/><line x1="666" y1="38" x2="694" y2="38"/>
+            <line x1="1140" y1="26" x2="1140" y2="210"/><line x1="1126" y1="38" x2="1154" y2="38"/>
+            <line x1="1600" y1="26" x2="1600" y2="210"/><line x1="1586" y1="38" x2="1614" y2="38"/>
+          </g>
+        </svg>
+        <svg viewBox="0 0 1920 240" width="1920" height="240" preserveAspectRatio="none">
+          <path d="M0 130 L280 55 L560 115 L880 42 L1240 108 L1580 48 L1920 100 L1920 240 L0 240 Z" fill="#8f7859" opacity="0.45"/>
+          <g stroke="#594533" stroke-width="3" opacity="0.5">
+            <line x1="220" y1="26" x2="220" y2="210"/><line x1="206" y1="38" x2="234" y2="38"/>
+            <line x1="680" y1="26" x2="680" y2="210"/><line x1="666" y1="38" x2="694" y2="38"/>
+            <line x1="1140" y1="26" x2="1140" y2="210"/><line x1="1126" y1="38" x2="1154" y2="38"/>
+            <line x1="1600" y1="26" x2="1600" y2="210"/><line x1="1586" y1="38" x2="1614" y2="38"/>
+          </g>
+        </svg>
+      </div>
+      <div class="train-ribbon-bar">
+        <span class="station-sign-mini" id="railPlatformSign"></span>
+        <button class="rb-btn" id="btnRailManifest" onclick="toggleManifests()">👁️ 전 화차 내용물 고정</button>
+      </div>
+      <div class="rail-track-bed"><div class="rail-sleepers"></div></div>
+      <div class="consist-row" id="consistRow"></div>
+    </footer>
+
+    <!-- [A] PARCHMENT HEX MAP OVERLAY (M) -->
+    <div class="map-overlay" id="mapOverlay">
+      <div class="map-paper">
+        <button class="map-close" onclick="closeMapOverlay()">×</button>
+        <div style="position:relative; display:flex; flex-direction:column;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+            <div style="padding:6px 14px; border:3px double #8b5637; color:#6b3f2d; font-family:Georgia,serif; font-size:20px; font-weight:900;">왕립 철도 노선도 · SEED 27143</div>
+            <div style="font-size:12px; color:#5e4630; font-weight:800;">🚂 화차고 · ⚒️ 정제소 · 🏛️ 시청 · 🌫️ 미개척 (하단 기차 보며 목적지 선택!)</div>
+          </div>
+          <svg id="hexMapSvg" viewBox="0 0 1400 660" style="flex:1; width:100%;"></svg>
+          <div class="travel-banner" id="travelBanner">
+            <div>
+              <div style="font-size:11px; color:#ffd978; font-weight:900;">🚂 선로 주행 중 — 하단 기차 UI 직접 주행 &amp; 화차 정산!</div>
+              <div style="font-size:15px; font-weight:900;" id="trRouteTxt"></div>
+            </div>
+            <div class="tr-bar"><div class="tr-bar-fill" id="trBarFill"></div></div>
+            <strong style="color:#a9dfa9;" id="trNetTxt"></strong>
+            <button class="btn-paper" style="height:36px; padding:0 14px; font-size:12.5px;" onclick="arriveNow()">⚡ 즉시 도착</button>
+          </div>
+        </div>
+        <div style="background:#f6e4ba; border:3px solid #8c653e; padding:20px; display:flex; flex-direction:column; justify-content:space-between;" id="mapRouteTicket"></div>
+      </div>
+    </div>
+
+    <!-- [B] 2-PAGE LEATHER TRADE NOTEBOOK OVERLAY (N) -->
+    <div class="modal-backdrop" id="notebookModal" onclick="if(event.target===this) closeNotebook()">
+      <div class="notebook-cover">
+        <button class="map-close" style="right:-14px; top:-14px;" onclick="closeNotebook()">×</button>
+        <div class="nb-page">
+          <div class="nb-h"><span>🗣️ 수집한 소문 기록</span><span style="font-size:12px; color:#7d5a3b;">역 도착 시 자동 기록</span></div>
+          <div id="nbRumors" style="display:flex; flex-direction:column; gap:9px;"></div>
+          <div class="nb-h" style="margin-top:8px;"><span>📜 진행 중인 의뢰</span><span style="font-size:12px; color:#7d5a3b;">평판 4/8 시 상한 증가</span></div>
+          <div id="nbQuests" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+        <div class="nb-page">
+          <div class="nb-h"><span>⭐ 거래 숙련도 (10태그)</span><span style="font-size:12px; color:#2b6958;">레벨당 매입 -2% / 매각 +2%</span></div>
+          <div style="background:rgba(49,94,90,0.12); border:1.5px solid #315e5a; border-radius:7px; padding:10px 12px; font-size:12px; line-height:1.5;">
+            현재 총 평판 <strong style="color:#2b6958; font-size:15px;" id="nbRepTotal">18</strong> · 최대 편성 <strong id="nbMaxWagons">4량</strong> (최대 6량까지 확장)
+          </div>
+          <div id="nbProfGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- [C] STAMPED PARCHMENT DEBT NOTICE MODAL (6) -->
+    <div class="modal-backdrop" id="debtModal">
+      <div class="debt-paper">
+        <button class="map-close" style="right:18px; top:16px;" onclick="closeDebtModal()">×</button>
+        <div class="debt-seal">RMC</div>
+        <div style="text-align:center; font-size:11px; letter-spacing:0.2em; color:#985443; font-weight:900;">ROYAL MERCANTILE CREDIT OFFICE</div>
+        <h1 style="text-align:center; font-family:Georgia,serif; font-size:34px; color:#6c352c; margin:6px 0 14px;">채무 납부 통지서</h1>
+        <div style="border-top:4px double #8e5836; padding-top:14px; text-align:center;">
+          <div style="font-family:Georgia,serif; font-size:16px; color:#8f4338;" id="dmCountTitle">다음 청구까지</div>
+          <strong style="font-family:Georgia,serif; font-size:46px; color:#a13d34; line-height:1.1;" id="dmCountVal">2턴</strong>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:18px 0;">
+          <div style="padding:12px; text-align:center; background:rgba(172,121,68,0.14); border:2px solid #9b7145;"><div style="font-size:11px; color:#7a5a3e;">남은 원금</div><b style="font-family:Georgia,serif; font-size:23px;" id="dmDebt">920$</b></div>
+          <div style="padding:12px; text-align:center; background:rgba(172,121,68,0.14); border:2px solid #9b7145;"><div style="font-size:11px; color:#7a5a3e;">현재 보유 자금</div><b style="font-family:Georgia,serif; font-size:23px; color:#2b6958;" id="dmGold">465$</b></div>
+          <div style="padding:12px; text-align:center; background:rgba(172,121,68,0.14); border:2px solid #9b7145;"><div style="font-size:11px; color:#7a5a3e;">이번 최소 납부</div><b style="font-family:Georgia,serif; font-size:23px; color:#a13d34;" id="dmBill">177$</b></div>
+        </div>
+        <div style="font-family:Georgia,serif; font-size:16px; font-weight:900; margin-bottom:8px;">조기 상환 금액 선택</div>
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px;">
+          <button class="coin-tok selected" id="tok100" onclick="selectEarlyAmt(100)">+100$</button>
+          <button class="coin-tok" id="tok500" onclick="selectEarlyAmt(500)">+500$</button>
+          <button class="coin-tok" id="tokAll" onclick="selectEarlyAmt(99999)">전액</button>
+        </div>
+        <div style="display:grid; grid-template-columns:1.6fr 1fr; gap:12px;" id="dmActions"></div>
+      </div>
+    </div>
+
+    <!-- INTEGRATED CARGO + DESTINATION LENS TOOLTIP -->
+    <div class="cargo-tooltip" id="cargoTooltip"></div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<script>
+const TAG_COLORS = { ore:'#7c5642', metal:'#586c70', machinery:'#3c656e', wood:'#965f35', food:'#b85340', fish:'#447d91', water:'#4885a1', grain:'#b3953d', salt:'#6899b5', luxury:'#8a539c' };
+const TAG_KR = { ore:'광석', metal:'금속', machinery:'기계', wood:'목재', food:'신선식품', fish:'어물', water:'물', grain:'곡물', salt:'소금', luxury:'사치품' };
+
+const STATIONS = {
+  S0: {
+    id:'S0', name:'브라스웰 중앙역', eng:'BRASSWELL MARKET', region:'광공업 권역', depth:1, emblem:'⛏️',
+    x:250, y:360, neighbors:['S1','S2','S4'], fareFrom:{S1:12,S2:10,S4:14},
+    facilities:{ market:true, quests:true, shop:false, workshop:true }, nearestShop:'1칸 앞 [스틸야드 화차고]',
+    priceMod:{ ore:0.75, metal:0.90, machinery:1.05, food:1.30, grain:1.15, salt:1.10, wood:1.00, luxury:1.10 },
+    rumor:'북동쪽 [스틸야드] 화차고에서 광석 호퍼·텃밭 화차를 진열 중이며 광석 매입가가 +35% 올랐습니다!',
+    discovered:true,
+    market:[
+      { id:'m1', name:'십자 철광석', emoji:'⛏️', tag:'ore', unitVal:14, cells:[[1,0],[0,1],[1,1],[2,1],[1,2]], x:0, y:0 },
+      { id:'m2', name:'철광석 묶음', emoji:'⛏️', tag:'ore', unitVal:15, cells:[[0,0],[1,0],[1,1]], x:4, y:0 },
+      { id:'m3', name:'기계 프레임', emoji:'⚙️', tag:'machinery', unitVal:20, cells:[[0,0],[2,0],[0,1],[1,1],[2,1]], x:8, y:0 },
+      { id:'m4', name:'금속 공구함', emoji:'🧱', tag:'metal', unitVal:22, cells:[[0,0],[1,0],[1,1]], x:0, y:4 },
+      { id:'m5', name:'침목 목재', emoji:'🪵', tag:'wood', unitVal:14, cells:[[0,0],[1,0],[2,0]], x:4, y:4 },
+      { id:'m6', name:'햇사과 상자', emoji:'🍎', tag:'food', unitVal:18, cells:[[0,0],[0,1],[1,1],[1,2]], x:8, y:3, fresh:4 },
+      { id:'m7', name:'소금 포대', emoji:'🧂', tag:'salt', unitVal:15, cells:[[0,0]], x:0, y:7 },
+      { id:'m8', name:'밀 포대', emoji:'🌾', tag:'grain', unitVal:13, cells:[[0,0],[1,0],[0,1],[1,1]], x:3, y:6 },
+      { id:'m9', name:'물통 묶음', emoji:'💧', tag:'water', unitVal:14, cells:[[1,0],[0,1],[1,1],[2,1]], x:9, y:6 }
+    ]
+  },
+  S1: {
+    id:'S1', name:'스틸야드 공작소', eng:'STEELYARD MARKET', region:'산업 권역', depth:2, emblem:'⚙️',
+    x:580, y:190, neighbors:['S0','S3','S4','S5'], fareFrom:{S0:12,S3:15,S4:13,S5:20},
+    facilities:{ market:true, quests:true, shop:true, workshop:true }, nearestShop:'현재 역 이용 가능',
+    priceMod:{ ore:1.35, metal:1.25, machinery:0.85, food:1.20, grain:1.05, salt:0.90, wood:0.85, luxury:1.05 },
+    rumor:'동쪽 [그린베일]에서 십자 광석(+55%)과 금속 주괴(+45%) 수요가 폭증했습니다!',
+    discovered:true,
+    market:[
+      { id:'s1m1', name:'정밀 주괴', emoji:'🧱', tag:'metal', unitVal:26, cells:[[0,0],[1,0],[0,1],[1,1]], x:0, y:0 },
+      { id:'s1m2', name:'가공 목재', emoji:'🪵', tag:'wood', unitVal:14, cells:[[0,0],[1,0],[2,0]], x:5, y:0 },
+      { id:'s1m3', name:'고급 회중시계', emoji:'⌚', tag:'luxury', unitVal:40, cells:[[0,0],[1,0]], x:9, y:0 },
+      { id:'s1m4', name:'소금 포대', emoji:'🧂', tag:'salt', unitVal:15, cells:[[0,0]], x:1, y:4 }
+    ]
+  },
+  S2: {
+    id:'S2', name:'오처드힐 농장', eng:'ORCHARD HILL', region:'농목 권역', depth:1, emblem:'🌾',
+    x:470, y:520, neighbors:['S0','S4'], fareFrom:{S0:10,S4:11},
+    facilities:{ market:true, quests:true, shop:false, workshop:false }, nearestShop:'2칸 앞 [스틸야드]',
+    priceMod:{ ore:1.10, metal:1.35, machinery:1.20, food:0.70, grain:0.70, salt:0.80, wood:0.90, luxury:1.25 },
+    rumor:'이곳 햇사과를 냉장 화차에 실어 [그린베일]로 보내면 2배 차익!',
+    discovered:true,
+    market:[
+      { id:'s2m1', name:'햇사과 묶음', emoji:'🍎', tag:'food', unitVal:18, cells:[[0,0],[1,0],[0,1]], x:0, y:0, fresh:5 },
+      { id:'s2m2', name:'황금 밀포대', emoji:'🌾', tag:'grain', unitVal:13, cells:[[0,0],[1,0],[0,1],[1,1]], x:5, y:0 },
+      { id:'s2m3', name:'암염 포대', emoji:'🧂', tag:'salt', unitVal:15, cells:[[0,0]], x:1, y:4 }
+    ]
+  },
+  S3: {
+    id:'S3', name:'그린베일 항구', eng:'GREENVALE PORT', region:'해안 권역', depth:2, emblem:'⚓',
+    x:960, y:260, neighbors:['S1','S4','S5'], fareFrom:{S1:15,S4:16,S5:22},
+    facilities:{ market:true, quests:true, shop:true, workshop:false }, nearestShop:'현재 역 이용 가능',
+    priceMod:{ ore:1.55, metal:1.45, machinery:1.30, food:1.40, grain:1.25, salt:0.75, wood:1.15, luxury:1.35 },
+    rumor:'심도 3 [설원 종착역] 개척 시 보상 180$ · 평판 +6!',
+    discovered:true,
+    market:[
+      { id:'s3m1', name:'수입 보석함', emoji:'💎', tag:'luxury', unitVal:46, cells:[[0,0],[1,0],[1,1]], x:1, y:0 },
+      { id:'s3m2', name:'해염 묶음', emoji:'🧂', tag:'salt', unitVal:15, cells:[[0,0],[1,0]], x:6, y:0 }
+    ]
+  },
+  S4: {
+    id:'S4', name:'벨글라스 본역', eng:'BELLGLASS CENTRAL', region:'수도 권역', depth:2, emblem:'🏛️',
+    x:730, y:460, neighbors:['S0','S1','S2','S3'], fareFrom:{S0:14,S1:13,S2:11,S3:16},
+    facilities:{ market:true, quests:true, shop:false, workshop:false }, nearestShop:'1칸 앞 [스틸야드]',
+    priceMod:{ ore:1.15, metal:1.20, machinery:1.25, food:1.20, grain:1.10, salt:1.00, wood:1.05, luxury:1.45 },
+    rumor:'시청 조기 상환 시 다음 회차 이자 부담이 즉시 감소합니다.',
+    discovered:true,
+    market:[
+      { id:'s4m1', name:'황실 와인', emoji:'🍷', tag:'luxury', unitVal:42, cells:[[0,0],[0,1]], x:1, y:0 },
+      { id:'s4m2', name:'밀 포대', emoji:'🌾', tag:'grain', unitVal:13, cells:[[0,0],[1,0],[2,0]], x:5, y:0 }
+    ]
+  },
+  S5: {
+    id:'S5', name:'설원 종착역', eng:'FROST TERMINUS', region:'고산 미개척지', depth:3, emblem:'🏔️',
+    x:1200, y:140, neighbors:['S1','S3'], fareFrom:{S1:20,S3:22},
+    facilities:{ market:true, quests:true, shop:true, workshop:true }, nearestShop:'현재 역 이용 가능',
+    priceMod:{ ore:1.65, metal:1.55, machinery:1.50, food:1.60, grain:1.40, salt:1.30, wood:1.35, luxury:1.60 },
+    rumor:'심도 3 종착역 개척 완료!',
+    discovered:false,
+    market:[ { id:'s5m1', name:'빙정 보석', emoji:'💎', tag:'luxury', unitVal:54, cells:[[0,0],[1,0]], x:1, y:1 } ]
+  }
+};
+
+const SHOP_CATALOG = [
+  { id:'sh1', name:'광석 호퍼', cols:6, rows:4, price:120, fitTags:['ore','metal'], medal:'⛏️', desc:'광석·금속 적합(+15%). 적재 50/75/100% 배수 정산.' },
+  { id:'sh2', name:'텃밭 화차', cols:5, rows:4, price:200, fitTags:['food','grain','water'], medal:'🌱', desc:'식량·곡물 적합(+15%). 물·곡물 투입 시 농산물 번식!' },
+  { id:'sh3', name:'장물 평판 화차', cols:6, rows:4, price:190, fitTags:['wood','machinery'], medal:'🪵', desc:'목재·기계 운임 면제(0$). 대형 화물 특화 유물.' }
+];
+
+const PROF_DATA = [
+  { tag:'ore', icon:'⛏️', lv:4, xp:78 }, { tag:'metal', icon:'🧱', lv:3, xp:52 },
+  { tag:'food', icon:'🍎', lv:3, xp:40 }, { tag:'grain', icon:'🌾', lv:2, xp:65 },
+  { tag:'wood', icon:'🪵', lv:2, xp:30 }, { tag:'salt', icon:'🧂', lv:1, xp:80 },
+  { tag:'machinery', icon:'⚙️', lv:1, xp:45 }, { tag:'fish', icon:'🐟', lv:1, xp:25 },
+  { tag:'water', icon:'💧', lv:1, xp:15 }, { tag:'luxury', icon:'💎', lv:0, xp:35 }
+];
+
+let state, travelTimer;
+function initState() {
+  clearTimeout(travelTimer);
+  state = {
+    stationId:'S0',
+    facility:'market',
+    activeWagonIdx:1,
+    dualWagon:false,
+    selectedMapId:'S1',
+    hoveredCargo:null,
+    held:null,
+    staging:[],
+    earlyAmt:100,
+    traveling:false,
+    travelCtx:null,
+
+    turn:6, gold:465, debt:920, rep:18, maxWagons:4,
+    billRound:2, turnsInCycle:2, billDue:false,
+    billAmounts:[160,177,195,220,260],
+
+    wagons:[
+      {
+        id:'w1', name:'기본 화차', cols:5, rows:4, fitTags:['grain','wood','salt'], medal:'📦', cold:false, basePrice:80,
+        relicDesc:'범용 화차 · 모든 화물 적재 · 50%/75%/만재 배수 정산',
+        items:[
+          { id:'wi1', name:'밀 포대', emoji:'🌾', tag:'grain', unitVal:13, cells:[[0,0],[1,0],[2,0],[0,1]], x:0, y:0 },
+          { id:'wi2', name:'침목 목재', emoji:'🪵', tag:'wood', unitVal:14, cells:[[0,0],[1,0],[1,1],[2,1]], x:2, y:1 },
+          { id:'wi3', name:'소금 포대', emoji:'🧂', tag:'salt', unitVal:15, cells:[[0,0],[1,0]], x:0, y:2 },
+          { id:'wi4', name:'밀 포대', emoji:'🌾', tag:'grain', unitVal:13, cells:[[0,0],[1,0],[2,0]], x:0, y:3 },
+          { id:'wi5', name:'소금 포대', emoji:'🧂', tag:'salt', unitVal:15, cells:[[0,0],[1,0]], x:3, y:3 }
+        ]
+      },
+      {
+        id:'w2', name:'광석 호퍼', cols:6, rows:4, fitTags:['ore','metal'], medal:'⛏️', cold:false, basePrice:120,
+        relicDesc:'광석·금속 적합(+15%) · 50%/75%/100% 적재 배수 정산',
+        items:[
+          { id:'wi6', name:'철광석 묶음', emoji:'⛏️', tag:'ore', unitVal:15, cells:[[0,0],[1,0],[2,0],[0,1],[1,1]], x:0, y:0 },
+          { id:'wi7', name:'금속 주괴', emoji:'🧱', tag:'metal', unitVal:26, cells:[[0,0],[1,0],[0,1],[1,1]], x:3, y:0 },
+          { id:'wi8', name:'철광석 기둥', emoji:'⛏️', tag:'ore', unitVal:15, cells:[[0,0],[0,1],[0,2]], x:5, y:0 },
+          { id:'wi9', name:'철광석 묶음', emoji:'⛏️', tag:'ore', unitVal:15, cells:[[0,0],[1,0],[2,0]], x:0, y:2 },
+          { id:'wi10', name:'금속 주괴', emoji:'🧱', tag:'metal', unitVal:26, cells:[[0,0],[1,0]], x:3, y:2 }
+        ]
+      },
+      {
+        id:'w3', name:'냉장 화차', cols:5, rows:4, fitTags:['food','fish'], medal:'❄️', cold:true, basePrice:160,
+        relicDesc:'❄️ 신선식품 부패 속도 -50% · 음식 적합(+15%)',
+        items:[
+          { id:'wi12', name:'햇사과 상자', emoji:'🍎', tag:'food', unitVal:18, cells:[[0,0],[1,0],[2,0]], x:0, y:0, fresh:5 },
+          { id:'wi13', name:'햇사과 묶음', emoji:'🍎', tag:'food', unitVal:18, cells:[[0,0],[1,0],[0,1],[1,1]], x:0, y:1, fresh:4 },
+          { id:'wi14', name:'건어물 상자', emoji:'🐟', tag:'fish', unitVal:20, cells:[[0,0],[1,0]], x:3, y:0, fresh:4 }
+        ]
+      }
+    ],
+    quests:[
+      { id:'q1', title:'[스틸야드] 철광석 긴급 납품', target:'S1', reward:95, rep:3, desc:'철광석 소지 상태로 스틸야드 도착 시 보상 지급', accepted:true, done:false },
+      { id:'q2', title:'[그린베일] 신선한 사과 특송', target:'S3', reward:135, rep:4, desc:'사과 상자를 그린베일 항구까지 운송', accepted:false, done:false },
+      { id:'q3', title:'[설원 종착역] 심도 3 개척', target:'S5', reward:180, rep:6, desc:'미개척 설원 종착역 최초 방문', accepted:false, done:false }
+    ],
+    markets:{}
+  };
+  Object.keys(STATIONS).forEach(k => {
+    state.markets[k] = JSON.parse(JSON.stringify(STATIONS[k].market));
+    STATIONS[k].discovered = (k !== 'S5');
+  });
+}
+
+function norm(c){ let mx=99,my=99; c.forEach(([x,y])=>{mx=Math.min(mx,x);my=Math.min(my,y);}); return c.map(([x,y])=>[x-mx,y-my]); }
+function rotCW(c){ return norm(c.map(([x,y])=>[-y,x])); }
+function canPlace(w, cells, ox, oy){
+  const occ=new Set(); w.items.forEach(it=>it.cells.forEach(([cx,cy])=>occ.add(`${it.x+cx},${it.y+cy}`)));
+  return cells.every(([cx,cy])=>{ const tx=ox+cx, ty=oy+cy; return tx>=0&&ty>=0&&tx<w.cols&&ty<w.rows&&!occ.has(`${tx},${ty}`); });
+}
+function findSpace(w, cells){ for(let y=0;y<w.rows;y++) for(let x=0;x<w.cols;x++) if(canPlace(w,cells,x,y)) return {x,y}; return null; }
+function getStats(w){
+  const cap=w.cols*w.rows; let occ=0, totalVal=0;
+  w.items.forEach(it=>{ occ+=it.cells.length; totalVal+=Math.round(it.unitVal*it.cells.length*(w.fitTags.includes(it.tag)?1.15:1)); });
+  const r=cap?occ/cap:0; let mult=1, label='×1.0';
+  if(r>=1){mult=2;label='만재 ×2.0';} else if(r>=0.75){mult=1.5;label='75% ×1.5';} else if(r>=0.5){mult=1.25;label='50% ×1.25';}
+  return { cap, occ, free:cap-occ, pct:Math.round(r*100), mult, label, totalVal, turnYield:Math.round(totalVal*0.07*mult) };
+}
+function totalYield(){ return state.wagons.reduce((s,w)=>s+getStats(w).turnYield, 0); }
+function priceAt(item, sid){ return Math.round(item.unitVal*item.cells.length*(STATIONS[sid].priceMod[item.tag]||1)); }
+
+function renderAll() {
+  renderTopHud();
+  renderSignpost();
+  renderFacilityBooth();
+  renderWagonInventory();
+  renderBottomTrain();
+  if (document.getElementById('mapOverlay').classList.contains('open')) renderHexMap();
+}
+
+function renderTopHud() {
+  const st = STATIONS[state.stationId];
+  document.getElementById('stationPlaque').setAttribute('data-emblem', st.emblem);
+  document.getElementById('stKicker').textContent = `CURRENT STATION · D${st.depth}`;
+  document.getElementById('stName').textContent = st.name;
+  document.getElementById('stChips').innerHTML = `<span>${st.region}</span><span>${st.facilities.shop?'화차고 이용 가능':st.facilities.workshop?'정제소 이용 가능':'교역 거점'}</span>`;
+  document.getElementById('rumorText').textContent = st.rumor;
+
+  const day = Math.floor((state.turn*6)/24)+1, h = (state.turn*6)%24;
+  document.getElementById('clockDay').textContent = `${day}일차`;
+  document.getElementById('clockPeriod').textContent = h<12?'오전':'오후';
+  document.getElementById('clockTurn').textContent = `${state.turn} / 20`;
+
+  const amt = state.billAmounts[Math.min(state.billRound-1,4)];
+  document.getElementById('debtTag').classList.toggle('due', state.billDue);
+  document.getElementById('hudPips').innerHTML = [0,1,2,3].map(i=>`<span class="wax-pip ${i<state.turnsInCycle||state.billDue?'on':''}"></span>`).join('');
+  document.getElementById('hudBillAmt').textContent = `${amt}$`;
+  document.getElementById('hudDebtSub').textContent = state.billDue ? `⚠️ 미납! 출발 차단` : `남은 원금 ${state.debt}$ · ${Math.max(0,4-state.turnsInCycle)}턴 후`;
+
+  document.getElementById('hudGold').textContent = `${state.gold}$`;
+  document.getElementById('hudRepSub').textContent = `평판 ${state.rep} · 편성 ${state.wagons.length}/${state.maxWagons}량`;
+
+  const hb = document.getElementById('heldBanner');
+  hb.classList.toggle('show', !!state.held);
+  if (state.held) {
+    document.getElementById('heldLabel').textContent = `✋ 들고 있음: ${state.held.item.emoji} ${state.held.item.name} (${state.held.item.cells.length}칸)`;
+    document.getElementById('heldSellBtn').textContent = `💰 매각 (+${priceAt(state.held.item, state.stationId)}$)`;
+  }
+}
+
+function renderSignpost() {
+  const st = STATIONS[state.stationId];
+  const signs = [
+    { id:'market', k:'1', icon:'▦', label:'시장', avail:true },
+    { id:'quests', k:'2', icon:'✦', label:'의뢰', avail:true, badge:state.quests.filter(q=>!q.done).length },
+    { id:'shop', k:'3', icon:'⚙', label:'화차고', avail:st.facilities.shop, badge:st.facilities.shop?'!':null },
+    { id:'workshop', k:'4', icon:'⚒', label:'작업장', avail:st.facilities.workshop },
+    { id:'notebook', k:'N', icon:'📒', label:'수첩', avail:true, prop:true, badge:Object.values(STATIONS).filter(s=>s.discovered).length },
+    { id:'map', k:'M', icon:'⬡', label:'노선도', avail:true, prop:true }
+  ];
+  document.getElementById('signpostNav').innerHTML = signs.map((s, idx) => `
+    ${idx === 4 ? '<div style="height:10px;"></div>' : ''}
+    <button class="sign-btn ${state.facility===s.id?'active':''} ${s.prop?'prop-btn':''} ${s.avail?'':'locked'}"
+      onclick="${s.avail ? (s.id==='map'?'openMapOverlay()':s.id==='notebook'?'openNotebook()':`setFacility('${s.id}')`) : `showToast('이 역에는 ${s.label}이(가) 없습니다. (${st.nearestShop})')`}">
+      <span class="sign-key">${s.k}</span>
+      ${s.badge ? `<span class="sign-badge">${s.badge}</span>` : ''}
+      <span style="font-size:16px; line-height:1;">${s.icon}</span>
+      <span>${s.label}</span>
+    </button>
+  `).join('');
+}
+
+function buildPolyGrid({ cols, rows, cellSize, items, fitTags, sid, mode, wIdx }) {
+  const gap = 2;
+  const g = document.createElement('div');
+  g.className = 'poly-grid';
+  g.style.gridTemplateColumns = `repeat(${cols},${cellSize}px)`;
+  g.style.gridTemplateRows = `repeat(${rows},${cellSize}px)`;
+  const cellEls = [];
+  for (let y=0; y<rows; y++) for (let x=0; x<cols; x++) {
+    const c = document.createElement('div'); c.className='g-cell';
+    c.style.width=`${cellSize}px`; c.style.height=`${cellSize}px`;
+    if (mode === 'wagon') {
+      c.onmouseenter = () => {
+        if (!state.held) return;
+        cellEls.forEach(el=>el.classList.remove('ghost-ok','ghost-bad'));
+        const ok = canPlace(state.wagons[wIdx], state.held.item.cells, x, y);
+        state.held.item.cells.forEach(([cx,cy])=>{
+          const tx=x+cx, ty=y+cy;
+          if (tx>=0&&ty>=0&&tx<cols&&ty<rows) cellEls[ty*cols+tx].classList.add(ok?'ghost-ok':'ghost-bad');
+        });
+      };
+      c.onclick = () => { if (state.held) placeHeld(wIdx, x, y); };
+    }
+    cellEls.push(c); g.appendChild(c);
+  }
+  g.onmouseleave = () => cellEls.forEach(el=>el.classList.remove('ghost-ok','ghost-bad'));
+
+  const layer = document.createElement('div'); layer.className='c-layer';
+  items.forEach(item => {
+    const p = document.createElement('div');
+    p.className = 'c-piece' + (state.held && mode==='wagon' ? ' holding-mode' : '');
+    const col = TAG_COLORS[item.tag] || '#7c5642';
+    const set = new Set(item.cells.map(([cx,cy])=>`${cx},${cy}`));
+    const fit = fitTags && fitTags.includes(item.tag);
+
+    item.cells.forEach(([cx,cy], idx) => {
+      const s = document.createElement('div'); s.className='c-sub';
+      const r=set.has(`${cx+1},${cy}`), l=set.has(`${cx-1},${cy}`), d=set.has(`${cx},${cy+1}`), u=set.has(`${cx},${cy-1}`);
+      s.style.left=`${(item.x+cx)*(cellSize+gap)}px`; s.style.top=`${(item.y+cy)*(cellSize+gap)}px`;
+      s.style.width=`${cellSize+(r?gap:0)}px`; s.style.height=`${cellSize+(d?gap:0)}px`;
+      s.style.background=`${col}dd`;
+      s.style.borderTop=u?'none':`2.5px solid #2b1d14`; s.style.borderBottom=d?'none':`2.5px solid #2b1d14`;
+      s.style.borderLeft=l?'none':`2.5px solid #2b1d14`; s.style.borderRight=r?'none':`2.5px solid #2b1d14`;
+      const em=document.createElement('span'); em.className='cargo-emoji'; em.style.fontSize=`${Math.round(cellSize*0.48)}px`; em.textContent=item.emoji;
+      s.appendChild(em);
+      if (idx===0 && fit) s.innerHTML += `<span class="c-fit">적합</span>`;
+      if (idx===item.cells.length-1) s.innerHTML += `<span class="c-price">${priceAt(item, sid)}$</span>`;
+      p.appendChild(s);
+    });
+    p.onmouseenter = e => onHoverCargo(item, e);
+    p.onmousemove = e => moveTooltip(e);
+    p.onmouseleave = () => onLeaveCargo();
+    p.onclick = () => {
+      if (mode==='wagon') pickupFromWagon(wIdx, item);
+      else if (mode==='market') pickupBuyFromMarket(item);
+    };
+    layer.appendChild(p);
+  });
+  g.appendChild(layer);
+  return g;
+}
+
+function renderFacilityBooth() {
+  document.querySelectorAll('.fac-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`fp-${state.facility}`).classList.add('active');
+  const st = STATIONS[state.stationId];
+
+  if (state.facility === 'market') {
+    document.getElementById('mktSign').textContent = st.eng;
+    document.getElementById('mktRates').innerHTML = `<div class="rate-chip">풍부<b>70%</b></div><div class="rate-chip">선호<b>130%</b></div><div class="rate-chip rare">희귀<b>200%</b></div>`;
+    const mh = document.getElementById('marketGridHost'); mh.innerHTML='';
+    mh.appendChild(buildPolyGrid({ cols:13, rows:9, cellSize:48, items:state.markets[st.id], fitTags:null, sid:st.id, mode:'market', wIdx:-1 }));
+  } else if (state.facility === 'quests') {
+    document.getElementById('questList').innerHTML = state.quests.map(q=>`
+      <div style="background:#f3e1b7; color:#4a3525; border:2px solid #8d663b; padding:13px 15px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div>
+          <strong style="font-family:Georgia,serif; font-size:15.5px;">${q.done?'✅ ':''}${q.title}</strong>
+          <div style="font-size:12px; margin-top:4px;">${q.desc} · <strong style="color:#2b6958;">+${q.reward}$ / 평판 +${q.rep}</strong></div>
+        </div>
+        ${q.done?'<strong>완료</strong>':q.accepted?`<button class="btn-paper" style="height:36px; padding:0 11px; font-size:12px;" onclick="state.selectedMapId='${q.target}'; openMapOverlay();">노선도 ▸</button>`:`<button class="btn-paper" style="height:36px; padding:0 13px; font-size:12px;" onclick="acceptQuest('${q.id}')">수락</button>`}
+      </div>`).join('');
+  } else if (state.facility === 'shop') {
+    document.getElementById('shopCap').textContent = `${state.wagons.length}/${state.maxWagons}량`;
+    document.getElementById('shopCards').innerHTML = SHOP_CATALOG.map(c=>{
+      const ok = state.gold>=c.price && state.wagons.length<state.maxWagons;
+      return `
+        <div style="background:linear-gradient(#f2dfb4,#c8a36a); border:3px solid #68432c; border-radius:10px; padding:14px; color:#453122; display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
+          <div>
+            <div style="font-size:26px;">${c.medal}</div>
+            <strong style="font-family:Georgia,serif; font-size:16.5px;">${c.name}</strong>
+            <div style="font-size:11px; color:#6b4f37;">${c.cols}×${c.rows} (${c.cols*c.rows}칸)</div>
+            <p style="font-size:12px; margin-top:8px; line-height:1.45;">${c.desc}</p>
+          </div>
+          <button class="btn-teal-cta" style="height:40px; font-size:13px;" ${ok?'':'disabled'} onclick="buyShopWagon('${c.id}')">${state.wagons.length>=state.maxWagons?'편성 한도':'연결 · '+c.price+'$'}</button>
+        </div>`;
+    }).join('');
+    const aw=state.wagons[state.activeWagonIdx], sv=Math.round(aw.basePrice*0.5)+getStats(aw).totalVal;
+    document.getElementById('sellWagonDesc').innerHTML = `선택 화차 <strong>[${state.activeWagonIdx+1}량 ${aw.name}]</strong> + 화물 일괄 매각 (예상 <strong style="color:#ffd978;">+${sv}$</strong>)`;
+  } else if (state.facility === 'workshop') {
+    const wh=document.getElementById('wsGridHost'); wh.innerHTML='';
+    wh.appendChild(buildPolyGrid({
+      cols:7, rows:5, cellSize:58,
+      items:[{ id:'ws1', name:'투입 철광석', emoji:'⛏️', tag:'ore', unitVal:15, cells:[[0,0],[1,0]], x:1, y:1 }, { id:'ws2', name:'투입 철광석', emoji:'⛏️', tag:'ore', unitVal:15, cells:[[0,0],[1,0]], x:4, y:2 }],
+      fitTags:null, sid:st.id, mode:'none', wIdx:-1
+    }));
+  }
+}
+
+function updateConsolePreview() {
+  const w = state.wagons[state.activeWagonIdx], ws = getStats(w);
+  const cand = state.held ? state.held.item : state.hoveredCargo;
+  if (cand) {
+    const newOcc = Math.min(ws.cap, ws.occ + cand.cells.length);
+    const newPct = Math.round((newOcc / ws.cap) * 100);
+    const newMult = newPct >= 100 ? 2.0 : newPct >= 75 ? 1.5 : newPct >= 50 ? 1.25 : 1.0;
+    const fit = w.fitTags.includes(cand.tag);
+    document.getElementById('conPreview').innerHTML = `
+      <strong>${cand.emoji} ${cand.name} 적재 시: ${ws.pct}% → ${newPct}%</strong><br>
+      배율 ×${ws.mult} → <strong>×${newMult}</strong> ${fit ? '· ★ 적합 (+15%)' : '· 비적합'}
+    `;
+  } else {
+    document.getElementById('conPreview').innerHTML = `💡 화물을 호버하거나 집으면 <strong>적재율 &amp; 배수 변화</strong> 프리뷰가 표시됩니다.`;
+  }
+}
+
+function renderWagonInventory() {
+  const w = state.wagons[state.activeWagonIdx], ws = getStats(w);
+  document.getElementById('wiMedal').textContent = w.medal;
+  document.getElementById('wiName').textContent = `0${state.activeWagonIdx+1} · ${w.name}`;
+  document.getElementById('wiFitTags').textContent = `${w.fitTags.map(t=>TAG_KR[t]).join('·')} 적합 (+15%)`;
+  document.getElementById('btnDual').classList.toggle('active', state.dualWagon);
+
+  document.getElementById('conPctMult').textContent = w.cold ? `❄️ ${ws.pct}%` : `${ws.pct}% · ×${ws.mult}`;
+  document.getElementById('conFill').style.width = `${ws.pct}%`;
+  document.getElementById('conYield').textContent = `+${ws.turnYield}$`;
+  document.getElementById('conVal').textContent = `${ws.totalVal}$`;
+  document.getElementById('conFree').textContent = `${ws.free}칸`;
+  document.getElementById('conOcc').textContent = `${ws.occ} / ${ws.cap}`;
+  document.getElementById('conCount').textContent = `${w.items.length}묶음`;
+  document.getElementById('conRelicTitle').textContent = `${w.name} 유물`;
+  document.getElementById('conRelicDesc').textContent = w.relicDesc;
+  updateConsolePreview();
+
+  const wh = document.getElementById('wagonGridHost'); wh.innerHTML='';
+  if (state.dualWagon && state.wagons.length > 1) {
+    const oIdx=(state.activeWagonIdx+1)%state.wagons.length, w2=state.wagons[oIdx];
+    const wrap=document.createElement('div'); wrap.style.cssText='display:flex; flex-direction:column; gap:10px; align-items:center;';
+    const b1=document.createElement('div');
+    b1.innerHTML=`<div style="font-size:11.5px; color:#ffe59e; font-weight:900; margin-bottom:3px;">0${state.activeWagonIdx+1} · ${w.name} (${ws.pct}%)</div>`;
+    b1.appendChild(buildPolyGrid({ cols:w.cols, rows:w.rows, cellSize:48, items:w.items, fitTags:w.fitTags, sid:state.stationId, mode:'wagon', wIdx:state.activeWagonIdx }));
+    const b2=document.createElement('div');
+    b2.innerHTML=`<div style="font-size:11.5px; color:#a9dfa9; font-weight:900; margin-bottom:3px;">0${oIdx+1} · ${w2.name} (${getStats(w2).pct}%)</div>`;
+    b2.appendChild(buildPolyGrid({ cols:w2.cols, rows:w2.rows, cellSize:48, items:w2.items, fitTags:w2.fitTags, sid:state.stationId, mode:'wagon', wIdx:oIdx }));
+    wrap.appendChild(b1); wrap.appendChild(b2); wh.appendChild(wrap);
+  } else {
+    wh.appendChild(buildPolyGrid({ cols:w.cols, rows:w.rows, cellSize: w.cols>=6?78:86, items:w.items, fitTags:w.fitTags, sid:state.stationId, mode:'wagon', wIdx:state.activeWagonIdx }));
+  }
+
+  document.getElementById('stagingHost').innerHTML = state.staging.map((it, idx)=>`
+    <span class="staging-chip" onclick="pickupFromStaging(${idx})">${it.emoji} ${it.name}</span>
+  `).join('') || '<span style="opacity:0.65;">비어 있음</span>';
+}
+
+function renderBottomTrain() {
+  const st = STATIONS[state.stationId];
+  document.getElementById('bottomTrain').classList.toggle('traveling', state.traveling);
+  document.getElementById('railPlatformSign').textContent = `🚉 ${st.emblem} ${st.name} 1번 승강장 정차 중 · 화차 클릭 시 우중단 인벤토리 전환 · ◀▶ 편성 순서`;
+
+  const focusTag = state.held ? state.held.item.tag : (state.hoveredCargo ? state.hoveredCargo.tag : null);
+  const fareShow = state.travelCtx ? state.travelCtx.fare : 12;
+
+  let html = `
+    <div class="t-loco">
+      <div class="t-chimney"></div>
+      <div class="t-steam s1"></div><div class="t-steam s2"></div><div class="t-steam s3"></div>
+      <div class="t-beam"></div>
+      <span class="roof-pop cost">운임 -${fareShow}$</span>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-family:Georgia,serif; font-size:15.5px; color:#ffe7a6;">🚂 벨 에포크 기관차</strong>
+        <span style="font-size:10.5px; background:rgba(239,201,101,0.2); border:1px solid #c9963f; padding:2px 7px; border-radius:99px;">${state.wagons.length}/${state.maxWagons}량</span>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:11px;">
+        <div style="background:rgba(16,32,34,0.65); border:1px solid #487373; border-radius:6px; padding:6px 8px;">
+          <div style="font-size:9.5px; color:#b3cfc6;">전 열차 정산</div>
+          <strong style="font-size:15px; color:#a9dfa9;">+${totalYield()}$</strong>
+        </div>
+        <div style="background:rgba(16,32,34,0.65); border:1px solid #487373; border-radius:6px; padding:6px 8px;">
+          <div style="font-size:9.5px; color:#b3cfc6;">적재 화물</div>
+          <strong style="font-size:15px; color:#ffe59e;">${state.wagons.reduce((a,w)=>a+w.items.length,0)}묶음</strong>
+        </div>
+      </div>
+      <div style="font-size:10.5px; color:#c8d9d2;">마을 이동 시 이 긴 기차가 직접 주행!</div>
+      <div class="t-wheels"><span class="t-wheel"></span><span class="t-wheel"></span><span class="t-wheel"></span></div>
+    </div>
+  `;
+
+  state.wagons.forEach((w, idx) => {
+    const ws = getStats(w), isAct = idx === state.activeWagonIdx, isFit = focusTag && w.fitTags.includes(focusTag);
+    const cmap = {};
+    w.items.forEach(it => it.cells.forEach(([cx,cy], ci) => { cmap[`${it.x+cx},${it.y+cy}`] = { col: TAG_COLORS[it.tag], em: ci===0?it.emoji:'' }; }));
+    let cut = '';
+    for (let y=0; y<w.rows; y++) for (let x=0; x<w.cols; x++) {
+      const m = cmap[`${x},${y}`];
+      cut += m ? `<div class="tw-cell" style="background:${m.col}; border:1px solid #2b1d14;">${m.em}</div>` : `<div class="tw-cell"></div>`;
+    }
+    const grp = {};
+    w.items.forEach(it => { grp[it.emoji] = (grp[it.emoji]||0) + 1; });
+    const chips = Object.entries(grp).map(([em,cnt])=>`<span class="tw-chip">${em}×${cnt}</span>`).join('') || '<span style="font-size:11px; opacity:0.7;">비어 있음</span>';
+    const mRows = w.items.map(it=>`<div style="display:flex; justify-content:space-between; padding:2px 0; border-bottom:1px solid rgba(90,60,30,0.15);"><span>${it.emoji} ${it.name} (${it.cells.length}칸)</span><strong>${priceAt(it,state.stationId)}$</strong></div>`).join('') || '적재 화물 없음';
+
+    html += `<div class="t-coupler"></div>`;
+    html += `
+      <div class="t-wagon ${isAct?'active':''} ${isFit?'fit-glow':''}" onclick="selectWagon(${idx})">
+        <span class="fit-tag">★ 적합 화차 (+15%)</span>
+        <span class="roof-pop ${w.cold?'cold':''}">${w.cold?'❄️ 신선도 유지':`+${ws.turnYield}$ (${ws.label})`}</span>
+        <div class="manifest-pop">
+          <div style="font-weight:900; color:#6b3f24; margin-bottom:4px; display:flex; justify-content:space-between;">
+            <span>📦 0${idx+1} · ${w.name} 내용물</span><span style="color:#256e50;">+${ws.turnYield}$/턴</span>
+          </div>
+          ${mRows}
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-family:Georgia,serif; font-size:13.5px; font-weight:900; display:flex; align-items:center; gap:5px;">
+            <span style="color:#ffe285;">0${idx+1}</span> ${w.name}
+            <span onclick="event.stopPropagation()" style="display:inline-flex; gap:2px;">
+              <button style="background:#382319; border:1px solid #c9963f; color:#ffe285; width:17px; height:17px; border-radius:3px; font-size:9px; cursor:pointer;" onclick="moveWagon(${idx},-1)">◀</button>
+              <button style="background:#382319; border:1px solid #c9963f; color:#ffe285; width:17px; height:17px; border-radius:3px; font-size:9px; cursor:pointer;" onclick="moveWagon(${idx},1)">▶</button>
+            </span>
+          </span>
+          <span style="background:#203f41; border:1.5px solid #efc965; color:#ffe59e; font-size:10.5px; font-weight:900; padding:1px 7px; border-radius:99px;">${w.cold?'❄️-50%':ws.label}</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; flex:1; margin:4px 0;">
+          <div class="tw-cutaway" style="grid-template-columns:repeat(${w.cols},17px);">${cut}</div>
+          <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
+            <div style="font-size:10px; color:#e6d4a8; font-weight:800;">내용물 요약</div>
+            <div style="display:flex; flex-wrap:wrap; gap:4px;">${chips}</div>
+            <div style="font-size:11.5px; color:#a9dfa9; font-weight:900;">정산 +${ws.turnYield}$/턴</div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; font-size:11px;">
+          <span><strong>${ws.occ}/${ws.cap}칸</strong> (${ws.pct}%)</span>
+          <div style="flex:1; height:7px; background:#2b1b13; border-radius:99px; overflow:hidden; border:1px solid #c9963f;"><div style="height:100%; width:${ws.pct}%; background:${ws.pct>=100?'#6ce8a3':'#efc965'};"></div></div>
+          <strong style="color:#ffe285;">${ws.totalVal}$</strong>
+        </div>
+        <div class="t-wheels"><span class="t-wheel"></span><span class="t-wheel"></span></div>
+      </div>`;
+  });
+
+  if (state.wagons.length < state.maxWagons) {
+    const hasShop = STATIONS[state.stationId].facilities.shop;
+    html += `<div class="t-coupler" style="opacity:0.4;"></div>`;
+    html += `<div class="t-rear-slot" onclick="${hasShop ? `setFacility('shop')` : `openMapOverlay(); showToast('화차고(⚙) 역으로 이동하면 새 화차를 연결할 수 있습니다!')`}"><span style="font-size:26px;">＋</span><strong>0${state.wagons.length+1} 화차 연결</strong><span style="font-size:10.5px;">${hasShop?'화차고 열기':'화차고 역 이동'}</span></div>`;
+  }
+  document.getElementById('consistRow').innerHTML = html;
+}
+
+// =========================================================
+// [B] 2-PAGE LEATHER TRADE NOTEBOOK (N)
+// =========================================================
+function openNotebook() {
+  document.getElementById('nbRumors').innerHTML = Object.values(STATIONS).filter(s=>s.discovered).map(s=>`
+    <div style="background:rgba(255,255,255,0.5); border:1.5px solid #b5996f; border-radius:6px; padding:9px 11px;">
+      <div style="font-weight:900; font-size:13px; color:#5c3622;">${s.emblem} ${s.name} <span style="font-size:11px; color:#7d5a3b;">(${s.region} · D${s.depth})</span></div>
+      <div style="font-size:12px; margin-top:3px; line-height:1.4;">${s.rumor}</div>
+    </div>`).join('');
+
+  document.getElementById('nbQuests').innerHTML = state.quests.filter(q=>q.accepted).map(q=>`
+    <div style="background:rgba(49,94,90,0.12); border:1.5px solid #315e5a; border-radius:6px; padding:9px 11px; display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <strong style="font-size:13px;">${q.done?'✅ ':''}${q.title}</strong>
+        <div style="font-size:11.5px; color:#5c4430;">${q.desc}</div>
+      </div>
+      <strong style="color:#2b6958;">+${q.reward}$</strong>
+    </div>`).join('') || '<div style="font-size:12px; color:#7d5a3b;">진행 중인 의뢰가 없습니다.</div>';
+
+  document.getElementById('nbRepTotal').textContent = state.rep;
+  document.getElementById('nbMaxWagons').textContent = `${state.maxWagons}량`;
+  document.getElementById('nbProfGrid').innerHTML = PROF_DATA.map(p=>`
+    <div class="prof-row">
+      <div style="display:flex; justify-content:space-between; font-size:12.5px;">
+        <strong>${p.icon} ${TAG_KR[p.tag]} <span style="color:#2b6958;">Lv.${p.lv}</span></strong>
+        <span style="font-size:11px; color:#6b4e34;">매입-${p.lv*2}% / 매각+${p.lv*2}%</span>
+      </div>
+      <div class="prof-track"><div class="prof-fill" style="width:${p.xp}%"></div></div>
+    </div>`).join('');
+
+  document.getElementById('notebookModal').classList.add('open');
+}
+function closeNotebook() { document.getElementById('notebookModal').classList.remove('open'); }
+
+// MAP & TRAVEL
+function openMapOverlay(){ const cur=STATIONS[state.stationId]; if(!cur.neighbors.includes(state.selectedMapId)) state.selectedMapId=cur.neighbors[0]; document.getElementById('mapOverlay').classList.add('open'); renderHexMap(); }
+function closeMapOverlay(){ if(state.traveling) return; document.getElementById('mapOverlay').classList.remove('open'); }
+function renderHexMap(){
+  const cur=STATIONS[state.stationId], ref=state.wagons[state.activeWagonIdx].items[0];
+  let svg=''; const drawn=new Set();
+  Object.values(STATIONS).forEach(s=>s.neighbors.forEach(nid=>{
+    const k=[s.id,nid].sort().join('-'); if(drawn.has(k)) return; drawn.add(k);
+    const t=STATIONS[nid];
+    const isSel=(s.id===cur.id&&t.id===state.selectedMapId)||(t.id===cur.id&&s.id===state.selectedMapId);
+    const isTr=state.traveling&&state.travelCtx&&((s.id===state.travelCtx.fromId&&t.id===state.travelCtx.toId)||(t.id===state.travelCtx.fromId&&s.id===state.travelCtx.toId));
+    svg += `<line x1="${s.x}" y1="${s.y}" x2="${t.x}" y2="${t.y}" stroke="${isTr?'#256e50':isSel?'#a83b2e':'#7d6649'}" stroke-width="${isTr||isSel?8:4}" stroke-dasharray="${isTr||isSel?'':'10 8'}"/>`;
+  }));
+  Object.values(STATIONS).forEach(s=>{
+    const isCur=s.id===cur.id, isSel=s.id===state.selectedMapId, fog=!s.discovered;
+    const pts=Array.from({length:6},(_,i)=>{ const a=Math.PI/3*i-Math.PI/6; return `${s.x+56*Math.cos(a)},${s.y+56*Math.sin(a)}`; }).join(' ');
+    const fill=fog?'#828282':isCur?'#2d625a':isSel?'#b14b38':s.id==='S2'?'#7e965e':s.id==='S3'?'#5a91a5':s.id==='S4'?'#c49d50':'#a05b3e';
+    const facs=[s.facilities.shop?'🚂':'',s.facilities.workshop?'⚒️':''].filter(Boolean).join(' ');
+    svg += `
+      <g style="cursor:pointer;" onclick="if(!state.traveling){state.selectedMapId='${s.id}'; renderHexMap();}">
+        <polygon points="${pts}" fill="${fill}" stroke="${isCur||isSel?'#f0ca67':'#5c432c'}" stroke-width="${isCur||isSel?5:3}"/>
+        <text x="${s.x}" y="${s.y-6}" text-anchor="middle" font-size="24">${fog?'🌫️':s.emblem}</text>
+        <text x="${s.x}" y="${s.y+18}" text-anchor="middle" fill="#fff6dc" font-size="13" font-weight="900">${fog?'미개척 역':s.name}</text>
+        <text x="${s.x}" y="${s.y+34}" text-anchor="middle" fill="#f0dfb8" font-size="11">${fog?'D'+s.depth:facs||'교역 거점'}</text>
+        ${!isCur&&!fog&&ref?(()=>{
+          const p=priceAt(ref,s.id), pct=Math.round(((s.priceMod[ref.tag]||1)-1)*100);
+          return `<rect x="${s.x-54}" y="${s.y-76}" width="108" height="24" rx="12" fill="#224a47" stroke="#e8be63" stroke-width="2"/><text x="${s.x}" y="${s.y-60}" text-anchor="middle" fill="#ffe9ad" font-size="11.5" font-weight="900">${ref.emoji} ${p}$ (${pct>=0?'+':''}${pct}%)</text>`;
+        })():''}
+      </g>`;
+  });
+  if(state.traveling&&state.travelCtx){
+    const f=STATIONS[state.travelCtx.fromId], t=STATIONS[state.travelCtx.toId];
+    svg += `<g><circle r="20" fill="#a83b2e" stroke="#fff3cf" stroke-width="3"><animateMotion dur="2.6s" fill="freeze" path="M ${f.x} ${f.y} L ${t.x} ${t.y}"/></circle><text text-anchor="middle" dy="7" font-size="20">🚂<animateMotion dur="2.6s" fill="freeze" path="M ${f.x} ${f.y} L ${t.x} ${t.y}"/></text></g>`;
+  }
+  document.getElementById('hexMapSvg').innerHTML=svg;
+  const dest=STATIONS[state.selectedMapId], isCur=dest.id===cur.id, isAdj=cur.neighbors.includes(dest.id), fare=isAdj?(dest.fareFrom[cur.id]||14):26;
+  const blocked=state.staging.length>0||!!state.held, ok=!state.traveling&&!isCur&&isAdj&&!state.billDue&&!blocked&&state.gold>=fare;
+  document.getElementById('mapRouteTicket').innerHTML = `
+    <div>
+      <div style="font-size:10px; letter-spacing:0.16em; color:#93624a; font-weight:900;">SELECTED ROUTE</div>
+      <h2 style="font-family:Georgia,serif; font-size:26px; margin:4px 0 12px; color:#3d2b1e;">${dest.discovered?dest.name:'미개척 역'}</h2>
+      <div style="padding:10px 0; border-top:2px dashed #a37d50; border-bottom:2px dashed #a37d50; font-weight:900; font-size:13px; color:#6b4a31;">
+        ${cur.name} ──▶ ${dest.discovered?dest.name:'미개척 역 (D'+dest.depth+')'}
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
+        <div style="padding:11px; background:#e3c895; border:1px solid #a07a48; text-align:center;"><div style="font-size:11px;">예상 운임</div><b style="font-family:Georgia,serif; font-size:21px; color:#9c352c;">-${fare}$</b></div>
+        <div style="padding:11px; background:#e3c895; border:1px solid #a07a48; text-align:center;"><div style="font-size:11px;">전 화차 정산</div><b style="font-family:Georgia,serif; font-size:21px; color:#256e50;">+${totalYield()}$</b></div>
+      </div>
+      <div style="margin-top:14px; padding:10px; background:rgba(160,100,50,0.14); font-size:12px; line-height:1.5; color:#573d28;">
+        • 시설: 시장 · 의뢰 ${dest.facilities.shop?'· 🚂화차고':''} ${dest.facilities.workshop?'· ⚒️작업장':''}<br>
+        • 발차 시 <strong>아래 긴 기차 UI가 직접 선로를 달립니다!</strong>
+      </div>
+    </div>
+    <button class="btn-teal-cta" style="height:56px;" ${ok?'':'disabled'} onclick="startTravel('${dest.id}', ${fare})">
+      ${state.traveling?'🚂 선로 주행 중…':blocked?'⚠️ 임시 보관 화물 적재 필요':state.billDue?'⚠️ 청구 미납 — 출발 차단':isCur?'현재 정차 역':!isAdj?'1턴 인접 역을 선택하세요':`🚂 ${dest.name}(으)로 발차!`}
+    </button>`;
+}
+
+function startTravel(destId, fare){
+  if(state.traveling) return;
+  const fromSt=STATIONS[state.stationId], toSt=STATIONS[destId], yg=totalYield();
+  state.traveling=true; state.travelCtx={ fromId:fromSt.id, toId:destId, fare, yg };
+  document.getElementById('mapOverlay').classList.add('open'); renderAll();
+  const tb=document.getElementById('travelBanner'); tb.classList.add('show');
+  document.getElementById('trRouteTxt').textContent=`${fromSt.emblem} ${fromSt.name} ━━━🚂━━━▶ ${toSt.emblem} ${toSt.name}`;
+  document.getElementById('trNetTxt').textContent=`운임 -${fare}$ · 화차 정산 +${yg}$`;
+  const bf=document.getElementById('trBarFill'); bf.style.transition='none'; bf.style.width='0%';
+  requestAnimationFrame(()=>{ bf.style.transition='width 2.6s linear'; bf.style.width='100%'; });
+  clearTimeout(travelTimer); travelTimer=setTimeout(()=>arriveNow(), 2650);
+}
+function arriveNow(){
+  if(!state.traveling||!state.travelCtx) return; clearTimeout(travelTimer);
+  const { toId, fare, yg }=state.travelCtx, toSt=STATIONS[toId];
+  state.gold=Math.max(0, state.gold-fare+yg); state.turn+=1; state.turnsInCycle+=1; state.stationId=toId; toSt.discovered=true;
+  if(toId==='S1'||toId==='S3') STATIONS.S5.discovered=true;
+  let qb=''; state.quests.forEach(q=>{ if(q.accepted&&!q.done&&q.target===toId){ q.done=true; state.gold+=q.reward; state.rep+=q.rep; qb=` · 📜 의뢰 완료 +${q.reward}$!`; } });
+  if(state.turnsInCycle>=4) state.billDue=true;
+  state.traveling=false; state.travelCtx=null; state.facility='market';
+  document.getElementById('travelBanner').classList.remove('show');
+  document.getElementById('mapOverlay').classList.remove('open');
+  renderAll(); showToast(`🚉 ${toSt.name} 도착! (화차 정산 +${yg}$ · 운임 -${fare}$${qb})`);
+  if(state.billDue) openDebtModal(true);
+}
+function triggerDemoTravel(){ if(state.traveling) return; const cur=STATIONS[state.stationId], nid=cur.neighbors[0]; state.selectedMapId=nid; startTravel(nid, STATIONS[nid].fareFrom[cur.id]||12); }
+
+// INTERACTIONS
+function selectWagon(idx){ state.activeWagonIdx=idx; renderAll(); }
+function moveWagon(idx, dir){
+  const ni=idx+dir; if(ni<0||ni>=state.wagons.length) return;
+  const tmp=state.wagons[idx]; state.wagons[idx]=state.wagons[ni]; state.wagons[ni]=tmp;
+  if(state.activeWagonIdx===idx) state.activeWagonIdx=ni; else if(state.activeWagonIdx===ni) state.activeWagonIdx=idx;
+  showToast(`화차 편성 순서 변경 (0${idx+1} ↔ 0${ni+1})`); renderAll();
+}
+function setFacility(f){ state.facility=f; renderAll(); }
+function toggleDual(){ state.dualWagon=!state.dualWagon; renderWagonInventory(); }
+function toggleManifests(){ const on=document.body.classList.toggle('show-manifests'); document.getElementById('btnManifests').classList.toggle('active',on); document.getElementById('btnRailManifest').classList.toggle('active',on); }
+
+function pickupFromWagon(wIdx, item){
+  if(state.held){ showToast('손에 든 화물을 먼저 배치하거나 취소하세요!'); return; }
+  state.wagons[wIdx].items=state.wagons[wIdx].items.filter(x=>x.id!==item.id);
+  state.held={ item:JSON.parse(JSON.stringify(item)), source:'wagon', wIdx, ox:item.x, oy:item.y, oc:JSON.parse(JSON.stringify(item.cells)) };
+  onLeaveCargo(); renderAll();
+}
+function pickupFromStaging(idx){ if(state.held) return; const it=state.staging.splice(idx,1)[0]; state.held={ item:it, source:'staging', wIdx:-1, ox:0, oy:0, oc:JSON.parse(JSON.stringify(it.cells)) }; renderAll(); }
+function pickupBuyFromMarket(item){
+  const p=priceAt(item, state.stationId); if(state.gold<p){ showToast(`자금 부족 (${p}$ 필요)`); return; }
+  state.gold-=p; state.markets[state.stationId]=state.markets[state.stationId].filter(x=>x.id!==item.id);
+  const bought={ ...JSON.parse(JSON.stringify(item)), id:'b_'+Date.now()+Math.random() };
+  const w=state.wagons[state.activeWagonIdx], pos=findSpace(w, bought.cells);
+  onLeaveCargo();
+  if(pos){ bought.x=pos.x; bought.y=pos.y; w.items.push(bought); showToast(`매입 & 우측 화차 적재 (-${p}$)`); }
+  else { state.held={ item:bought, source:'market', wIdx:-1, ox:0, oy:0, oc:JSON.parse(JSON.stringify(bought.cells)) }; showToast('빈 공간 부족! [R] 회전하거나 하단에서 다른 화차를 선택하세요.'); }
+  renderAll();
+}
+function rotateHeld(){ if(!state.held) return; state.held.item.cells=rotCW(state.held.item.cells); renderAll(); }
+function placeHeld(wIdx, x, y){
+  if(!state.held) return; const w=state.wagons[wIdx];
+  if(!canPlace(w, state.held.item.cells, x, y)){ showToast('겹치거나 범위 초과! [R] 회전'); return; }
+  const it=state.held.item; it.x=x; it.y=y; w.items.push(it); state.held=null;
+  showToast(`적재 완료 → 0${wIdx+1} · ${w.name}`); renderAll();
+}
+function putHeldInStaging(){ if(!state.held) return; state.staging.push(state.held.item); state.held=null; renderAll(); }
+function sellHeld(){ if(!state.held) return; const p=priceAt(state.held.item, state.stationId); state.gold+=p; state.held=null; showToast(`💰 매각 완료 (+${p}$)`); renderAll(); }
+function cancelHeld(){
+  if(!state.held) return; const h=state.held;
+  if(h.source==='wagon'){ h.item.x=h.ox; h.item.y=h.oy; h.item.cells=h.oc; state.wagons[h.wIdx].items.push(h.item); }
+  else state.staging.push(h.item);
+  state.held=null; renderAll();
+}
+function buyShopWagon(cid){
+  const c=SHOP_CATALOG.find(x=>x.id===cid); if(!c||state.gold<c.price||state.wagons.length>=state.maxWagons) return;
+  state.gold-=c.price; state.wagons.push({ id:'w_'+Date.now(), name:c.name, cols:c.cols, rows:c.rows, fitTags:c.fitTags, medal:c.medal, cold:false, basePrice:c.price, relicDesc:c.desc, items:[] });
+  state.activeWagonIdx=state.wagons.length-1; showToast(`🚂 새 유물 화차 [${c.name}] 연결 완료!`); renderAll();
+}
+function sellSelectedWagon(){
+  if(state.wagons.length<=1){ showToast('최소 1량은 유지해야 합니다.'); return; }
+  const w=state.wagons[state.activeWagonIdx], g=Math.round(w.basePrice*0.5)+getStats(w).totalVal;
+  state.gold+=g; state.wagons.splice(state.activeWagonIdx,1); state.activeWagonIdx=0;
+  showToast(`[${w.name}] 매각 (+${g}$)`); renderAll();
+}
+function runRefine(){
+  if(state.gold<10){ showToast('수수료 10$ 부족'); return; }
+  state.gold-=10; const ing={ id:'ref_'+Date.now(), name:'정제 금속 주괴', emoji:'🧱', tag:'metal', unitVal:26, cells:[[0,0],[1,0],[0,1],[1,1]] };
+  const w=state.wagons[state.activeWagonIdx], pos=findSpace(w, ing.cells);
+  if(pos){ ing.x=pos.x; ing.y=pos.y; w.items.push(ing); showToast('⚒️ 0턴 즉시 정제 완료 → 우측 화차 적재!'); }
+  else { state.staging.push(ing); showToast('⚒️ 정제 완료 → 임시 보관에 보관!'); }
+  renderAll();
+}
+function acceptQuest(id){ const q=state.quests.find(x=>x.id===id); if(q) q.accepted=true; renderFacilityBooth(); }
+function waitOneTurn(){
+  if(state.billDue){ openDebtModal(true); return; }
+  const g=totalYield(); state.gold+=g; state.turn+=1; state.turnsInCycle+=1;
+  if(state.turnsInCycle>=4) state.billDue=true;
+  showToast(`🕰️ 1턴 대기: 전 화차 정산 +${g}$`); renderAll();
+  if(state.billDue) openDebtModal(true);
+}
+
+function selectEarlyAmt(a){ state.earlyAmt=a; document.getElementById('tok100').classList.toggle('selected',a===100); document.getElementById('tok500').classList.toggle('selected',a===500); document.getElementById('tokAll').classList.toggle('selected',a>1000); }
+function openDebtModal(forceDue){
+  if(forceDue) state.billDue=true; renderTopHud();
+  const amt=state.billAmounts[Math.min(state.billRound-1,4)];
+  document.getElementById('dmCountTitle').textContent=state.billDue?'⚠️ 이번 회차 청구 납부 필요':'다음 청구까지';
+  document.getElementById('dmCountVal').textContent=state.billDue?'납부 대기!':`${Math.max(0,4-state.turnsInCycle)}턴`;
+  document.getElementById('dmDebt').textContent=`${state.debt}$`; document.getElementById('dmGold').textContent=`${state.gold}$`; document.getElementById('dmBill').textContent=`${amt}$`;
+  document.getElementById('dmActions').innerHTML=state.billDue
+    ? `<button class="btn-teal-cta" style="height:54px;" ${state.gold>=amt?'':'disabled'} onclick="payBill()">💳 이번 청구 납부 (${amt}$)</button><button class="btn-paper" style="height:54px; background:#f2d2cb; color:#8c2a22;" onclick="closeDebtModal(); showToast('파산 선언')">파산 선언</button>`
+    : `<button class="btn-teal-cta" style="height:54px;" onclick="payEarly()">선택 금액 조기 상환</button><button class="btn-paper" style="height:54px; background:#f2d2cb; color:#8c2a22;" onclick="closeDebtModal()">닫기</button>`;
+  document.getElementById('debtModal').classList.add('open');
+}
+function payBill(){ const amt=state.billAmounts[Math.min(state.billRound-1,4)]; if(state.gold<amt) return; state.gold-=amt; state.debt=Math.max(0,state.debt-amt); state.billDue=false; state.turnsInCycle=0; state.billRound=Math.min(5,state.billRound+1); closeDebtModal(); showToast(`✅ 채무 청구 납부 완료 (-${amt}$)`); renderAll(); }
+function payEarly(){ const amt=Math.min(state.earlyAmt,state.debt,state.gold); if(amt<=0){showToast('자금 부족'); return;} state.gold-=amt; state.debt-=amt; showToast(`💰 조기 상환 (-${amt}$)`); openDebtModal(false); renderAll(); }
+function closeDebtModal(){ document.getElementById('debtModal').classList.remove('open'); }
+
+// =========================================================
+// INTEGRATED CARGO + DESTINATION LENS TOOLTIP (0px EYE JUMP!)
+// =========================================================
+function onHoverCargo(item, e){
+  state.hoveredCargo=item;
+  updateConsolePreview();
+  renderBottomTrain();
+
+  const curP = priceAt(item, state.stationId);
+  const fits = state.wagons.map((w,i)=>w.fitTags.includes(item.tag)?`0${i+1} ${w.name}`:null).filter(Boolean);
+  const qs = Object.values(STATIONS).filter(s=>s.discovered&&s.id!==state.stationId)
+    .map(s=>({ s, p:priceAt(item,s.id), diff:priceAt(item,s.id)-curP }))
+    .sort((a,b)=>b.p-a.p);
+
+  const tt = document.getElementById('cargoTooltip');
+  tt.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-family:Georgia,serif; color:#ffe59e; font-size:16px;">${item.emoji} ${item.name}</strong>
+      <strong style="font-family:Georgia,serif; color:#a9dfa9; font-size:17px;">${curP}$</strong>
+    </div>
+    <div style="color:#b8cfc7; font-size:11px; margin:3px 0 7px;">#${TAG_KR[item.tag]} · ${item.cells.length}칸 폴리오미노 ${item.fresh?`· ❄️ 신선도 ${item.fresh}턴`:''}</div>
+    <div style="background:rgba(169,223,169,0.16); border:1px solid #88d8a2; padding:6px 8px; border-radius:6px; font-size:11.5px; margin-bottom:9px;">
+      ${fits.length ? `★ 적합 화차: <strong>${fits.join(', ')}</strong> (+15%)` : '적합 화차 미보유 (아이템 간 시너지 없음)'}
+    </div>
+    <div style="font-size:10px; letter-spacing:0.12em; color:#f3ca69; font-weight:900; margin-bottom:4px;">📍 행선지 시세 렌즈 (TOP 3)</div>
+    ${qs.slice(0,3).map((q,i)=>`
+      <div class="tt-dest-row ${i===0?'top1':''}">
+        <span><span class="tt-rank">${i+1}</span><strong style="font-family:Georgia,serif;">${q.s.name}</strong> <span style="font-size:10px; color:#775f47;">D${q.s.depth}</span></span>
+        <strong style="font-family:Georgia,serif; color:${q.diff>=0?'#256e50':'#9c352c'};">${q.p}$ <span style="font-size:10.5px;">(${q.diff>=0?'+':''}${q.diff}$)</span></strong>
+      </div>
+    `).join('')}
+  `;
+  tt.style.display='block'; moveTooltip(e);
+}
+function moveTooltip(e){
+  const rect=document.getElementById('stage').getBoundingClientRect(), sc=rect.width/1920;
+  let x=(e.clientX-rect.left)/sc+20, y=(e.clientY-rect.top)/sc-10;
+  if(x+340>1920) x-=366;
+  if(y+290>1080) y=1080-300;
+  if(y<12) y=12;
+  const tt=document.getElementById('cargoTooltip'); tt.style.left=`${x}px`; tt.style.top=`${y}px`;
+}
+function onLeaveCargo(){ state.hoveredCargo=null; document.getElementById('cargoTooltip').style.display='none'; updateConsolePreview(); renderBottomTrain(); }
+
+let toastT;
+function showToast(m){ const el=document.getElementById('toast'); el.textContent=m; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),2600); }
+function toggleWireframe(){ document.body.classList.toggle('wireframe-mode'); document.getElementById('btnWireframe').classList.toggle('active'); }
+function toggleAnnotations(){ document.body.classList.toggle('show-annotations'); document.getElementById('btnAnno').classList.toggle('active'); }
+function resetSim(){ closeDebtModal(); closeNotebook(); document.getElementById('mapOverlay').classList.remove('open'); document.getElementById('travelBanner').classList.remove('show'); initState(); renderAll(); showToast('초기 상태로 복원했습니다.'); }
+function fitStage(){ const vp=document.querySelector('.viewport'); document.getElementById('stage').style.transform=`scale(${Math.min((vp.clientWidth-20)/1920,(vp.clientHeight-20)/1080)})`; }
+
+window.addEventListener('resize', fitStage);
+window.addEventListener('keydown', e=>{
+  const k=e.key.toLowerCase();
+  if(k==='r'&&state.held){ rotateHeld(); return; }
+  if(k==='1'){ closeMapOverlay(); closeNotebook(); setFacility('market'); }
+  else if(k==='2'){ closeMapOverlay(); closeNotebook(); setFacility('quests'); }
+  else if(k==='3'&&STATIONS[state.stationId].facilities.shop){ closeMapOverlay(); closeNotebook(); setFacility('shop'); }
+  else if(k==='4'&&STATIONS[state.stationId].facilities.workshop){ closeMapOverlay(); closeNotebook(); setFacility('workshop'); }
+  else if(k==='n'){ if(document.getElementById('notebookModal').classList.contains('open')) closeNotebook(); else openNotebook(); }
+  else if(k==='m'){ if(document.getElementById('mapOverlay').classList.contains('open')) closeMapOverlay(); else openMapOverlay(); }
+  else if(k==='6') openDebtModal(false);
+  else if(e.key==='Escape'){ if(state.held) cancelHeld(); else { closeDebtModal(); closeNotebook(); closeMapOverlay(); } }
+});
+
+initState();
+fitStage();
+renderAll();
+</script>
+</body>
+</html>

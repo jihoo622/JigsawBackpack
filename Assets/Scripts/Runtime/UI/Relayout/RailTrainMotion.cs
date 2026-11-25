@@ -10,13 +10,20 @@ using UnityEngine;
 public sealed class RailTrainMotion : MonoBehaviour
 {
     [SerializeField] RectTransform[] movingParts;
-    [Tooltip("위로 빠져나가고 아래에서 들어오는 거리(px). 0이면 선로 높이를 쓴다.")]
+    [SerializeField] bool horizontalMotion;
+    [SerializeField] RectTransform[] wheelTransforms;
+    [SerializeField] RectTransform scrollingSleepers;
+    [SerializeField] float sleeperWrapWidth = 48f;
+    [Tooltip("위로(또는 가로 모드에서는 왼쪽으로) 빠져나가고 반대쪽에서 들어오는 거리(px). 0이면 선로 크기를 쓴다.")]
     [SerializeField] float travelDistance;
     [Tooltip("도착해 멈출 때까지 걸리는 시간(초)")]
     [SerializeField] float arrivalSeconds = 0.9f;
 
     Vector2[] basePositions;
+    Vector2 sleepersBasePos;
     float offset;
+    float wheelAngle;
+    float sleeperScroll;
     Coroutine routine;
 
     // 지금 제자리에 서 있지 않은지(출발 중·떠나 있음·도착 중)
@@ -31,7 +38,8 @@ public sealed class RailTrainMotion : MonoBehaviour
                 return travelDistance;
             }
             var rt = transform as RectTransform;
-            return rt ? rt.rect.height : 1000f;
+            if (!rt) return 1000f;
+            return horizontalMotion ? Mathf.Max(1400f, rt.rect.width) : rt.rect.height;
         }
     }
 
@@ -56,6 +64,10 @@ public sealed class RailTrainMotion : MonoBehaviour
         for (int i = 0; i < movingParts.Length; i++)
         {
             basePositions[i] = movingParts[i] ? movingParts[i].anchoredPosition : Vector2.zero;
+        }
+        if (scrollingSleepers)
+        {
+            sleepersBasePos = scrollingSleepers.anchoredPosition;
         }
     }
 
@@ -130,16 +142,39 @@ public sealed class RailTrainMotion : MonoBehaviour
 
     void SetOffset(float _offset)
     {
+        float delta = _offset - offset;
         offset = _offset;
         if (movingParts == null || basePositions == null)
         {
             return;
         }
+        float bob = horizontalMotion && routine != null ? Mathf.Sin(Time.unscaledTime * 28f) * 2.5f : 0f;
         for (int i = 0; i < movingParts.Length; i++)
         {
             if (movingParts[i])
             {
-                movingParts[i].anchoredPosition = basePositions[i] + new Vector2(0f, _offset);
+                movingParts[i].anchoredPosition = horizontalMotion
+                    ? basePositions[i] + new Vector2(-_offset, bob)
+                    : basePositions[i] + new Vector2(0f, _offset);
+            }
+        }
+        if (horizontalMotion && !Mathf.Approximately(delta, 0f))
+        {
+            wheelAngle = Mathf.Repeat(wheelAngle + delta * 1.4f, 360f);
+            if (wheelTransforms != null)
+            {
+                for (int i = 0; i < wheelTransforms.Length; i++)
+                {
+                    if (wheelTransforms[i])
+                    {
+                        wheelTransforms[i].localRotation = Quaternion.Euler(0f, 0f, wheelAngle);
+                    }
+                }
+            }
+            if (scrollingSleepers && sleeperWrapWidth > 1f)
+            {
+                sleeperScroll = Mathf.Repeat(sleeperScroll + delta * 0.45f, sleeperWrapWidth);
+                scrollingSleepers.anchoredPosition = sleepersBasePos + new Vector2(sleeperScroll, 0f);
             }
         }
     }

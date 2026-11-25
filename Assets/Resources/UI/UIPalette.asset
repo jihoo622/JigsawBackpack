@@ -12,13 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 21ba8893848f93c468d5b87eebb68c60, type: 3}
   m_Name: UIPalette
   m_EditorClassIdentifier: Assembly-CSharp::UIPalette
-  panel: {r: 0.0588, g: 0.0902, b: 0.1412, a: 0.96}
-  panel2: {r: 0.0824, g: 0.1255, b: 0.2, a: 1}
-  border: {r: 0.1647, g: 0.2471, b: 0.3529, a: 1}
-  borderBright: {r: 0.2431, g: 0.3569, b: 0.502, a: 1}
-  titleText: {r: 0.9451, g: 0.9608, b: 0.9765, a: 1}
-  text: {r: 0.9451, g: 0.9608, b: 0.9765, a: 1}
-  textSub: {r: 0.5804, g: 0.6392, b: 0.7216, a: 1}
-  goldAccent: {r: 0.9412, g: 0.7059, b: 0.1608, a: 1}
-  positive: {r: 0.1333, g: 0.7725, b: 0.3686, a: 1}
-  negative: {r: 0.9373, g: 0.2667, b: 0.2667, a: 1}
+  panel: {r: 0.09411765, g: 0.20784314, b: 0.20784314, a: 0.98}
+  panel2: {r: 0.14509805, g: 0.30588236, b: 0.29411766, a: 1}
+  border: {r: 0.80784315, g: 0.60784316, b: 0.25882354, a: 1}
+  borderBright: {r: 0.9607843, g: 0.8352941, b: 0.41568628, a: 1}
+  titleText: {r: 1, g: 0.9019608, b: 0.654902, a: 1}
+  text: {r: 0.98039216, g: 0.9411765, b: 0.827451, a: 1}
+  textSub: {r: 0.7764706, g: 0.8509804, b: 0.8117647, a: 1}
+  goldAccent: {r: 0.9607843, g: 0.8352941, b: 0.41568628, a: 1}
+  positive: {r: 0.42352942, g: 0.9098039, b: 0.6392157, a: 1}
+  negative: {r: 0.9098039, g: 0.45490196, b: 0.41960785, a: 1}
+  miniGridEmpty: {r: 0.7411765, g: 0.6666667, b: 0.49411765, a: 1}
+  miniGridCargoA: {r: 0.80784315, g: 0.60784316, b: 0.25882354, a: 1}
+  miniGridCargoB: {r: 0.6431373, g: 0.2901961, b: 0.19607843, a: 1}
+  miniGridBlocked: {r: 0.29411766, g: 0.22352941, b: 0.16862746, a: 1}

@@ -26,6 +26,28 @@ public sealed class RailWagonCarView : MonoBehaviour, IBeginDragHandler, IDragHa
     [SerializeField] TextMeshProUGUI label;
     [SerializeField] Image[] miniGridCells;
     [SerializeField] UIPalette palette;
+    // v5.3 벨 에포크 하단 가로 장대 화차 카드 필드 (프리팹에 있으면 자동 바인딩)
+    [SerializeField] TextMeshProUGUI headerTitleText;
+    [SerializeField] TextMeshProUGUI loadMultiplierText;
+    [SerializeField] TextMeshProUGUI cargoSummaryText;
+    [SerializeField] TextMeshProUGUI turnYieldText;
+    [SerializeField] TextMeshProUGUI loadStatsText;
+    [SerializeField] TextMeshProUGUI totalValueText;
+    [SerializeField] RectTransform loadBarFill;
+    [SerializeField] Image loadBarFillImage;
+    [SerializeField] GameObject fitTagBadge;
+    [SerializeField] Button moveLeftButton;
+    [SerializeField] Button moveRightButton;
+
+    static readonly Color[] CargoPieceTones =
+    {
+        new Color(0.79f, 0.59f, 0.25f, 1f), // 황동
+        new Color(0.64f, 0.34f, 0.23f, 1f), // 테라코타
+        new Color(0.28f, 0.53f, 0.56f, 1f), // 청록
+        new Color(0.45f, 0.64f, 0.38f, 1f), // 세이지
+        new Color(0.56f, 0.38f, 0.62f, 1f), // 보라
+        new Color(0.74f, 0.48f, 0.22f, 1f)  // 구리
+    };
 
     readonly Dictionary<int, int> placementToneById = new();
     // 8단계: 화차 보드가 7×5를 넘어 7×7·6×8로 커졌다. 미니 격자 자리(프리팹 7×5칸)는 그대로 두고
@@ -42,6 +64,7 @@ public sealed class RailWagonCarView : MonoBehaviour, IBeginDragHandler, IDragHa
     Vector2 lastHoverScreenPos;
 
     public event Action<int> Selected;
+    public event Action<int, int> MoveRequested;
     public event Action<int, PointerEventData> DragStarted;
     public event Action<int, PointerEventData> Dragged;
     public event Action<int, PointerEventData> DragEnded;
@@ -57,6 +80,14 @@ public sealed class RailWagonCarView : MonoBehaviour, IBeginDragHandler, IDragHa
         {
             button.onClick.AddListener(OnClicked);
         }
+        if (moveLeftButton)
+        {
+            moveLeftButton.onClick.AddListener(OnMoveLeftClicked);
+        }
+        if (moveRightButton)
+        {
+            moveRightButton.onClick.AddListener(OnMoveRightClicked);
+        }
     }
 
     void OnDisable()
@@ -68,9 +99,46 @@ public sealed class RailWagonCarView : MonoBehaviour, IBeginDragHandler, IDragHa
         {
             button.onClick.RemoveListener(OnClicked);
         }
+        if (moveLeftButton)
+        {
+            moveLeftButton.onClick.RemoveListener(OnMoveLeftClicked);
+        }
+        if (moveRightButton)
+        {
+            moveRightButton.onClick.RemoveListener(OnMoveRightClicked);
+        }
     }
 
-    public void Bind(PuzzleInventory _wagon, int _index, bool _selected, bool _hovered)
+    void OnMoveLeftClicked()
+    {
+        if (BoundWagonIndex > 0)
+        {
+            MoveRequested?.Invoke(BoundWagonIndex, BoundWagonIndex - 1);
+        }
+    }
+
+    void OnMoveRightClicked()
+    {
+        if (BoundWagonIndex >= 0)
+        {
+            MoveRequested?.Invoke(BoundWagonIndex, BoundWagonIndex + 1);
+        }
+    }
+
+    public void SetFitHighlight(bool _fits)
+    {
+        if (fitTagBadge)
+        {
+            fitTagBadge.SetActive(_fits);
+        }
+        if (_fits)
+        {
+            var pal = palette ? palette : (palette = Resources.Load<UIPalette>("UI/UIPalette"));
+            SetBorderEdges(true, true, pal);
+        }
+    }
+
+    public void Bind(PuzzleInventory _wagon, int _index, bool _selected, bool _hovered, int _totalWagons = 0, bool _fitHighlight = false)
     {
         bool indexChanged = BoundWagonIndex != _index;
         BoundWagonIndex = _index;
@@ -81,30 +149,109 @@ public sealed class RailWagonCarView : MonoBehaviour, IBeginDragHandler, IDragHa
 
         var pal = palette ? palette : (palette = Resources.Load<UIPalette>("UI/UIPalette"));
 
-        if (label && _wagon != null)
+        if (_wagon != null)
         {
             decimal rawVal = _wagon.Placements.Sum(_p => _p.FreshnessAdjustedValue);
             long value = Decimal.ToInt64(Decimal.Round(rawVal, 0, MidpointRounding.AwayFromZero));
-            // 기존 문자열은 '번호 · 적재' 줄과 '가치' 줄로 나뉘므로, 목업처럼 한 줄(· 구분)로 이어 붙인다.
-            label.text = Presentation.RailWagonLabel(_wagon.WagonNumber, _wagon.OccupiedCells, _wagon.UsableCellCount, value)
-                .Replace("\n", " · ");
+            int occ = _wagon.OccupiedCells;
+            int cap = Math.Max(1, _wagon.UsableCellCount);
+            float ratio = Mathf.Clamp01((float)occ / cap);
+            int pct = Mathf.RoundToInt(ratio * 100f);
+            int loadBonus = _wagon.LoadBonusPercent;
+            string multLabel = loadBonus >= 200 ? "만재 ×2.0"
+                : loadBonus >= 150 ? "75% ×1.5"
+                : loadBonus >= 125 ? "50% ×1.25"
+                : "×1.0";
+            long gain = Decimal.ToInt64(Decimal.Round(_wagon.SettlementGain, 0, MidpointRounding.AwayFromZero));
+            string wagonName = _wagon.WagonProduct?.displayName ?? _wagon.DisplayName ?? "기본 화차";
+
+            if (label)
+            {
+                label.text = Presentation.RailWagonLabel(_wagon.WagonNumber, occ, _wagon.UsableCellCount, value)
+                    .Replace("\n", " · ");
+            }
+            if (headerTitleText)
+            {
+                headerTitleText.text = $"{_index + 1:00} · {wagonName}";
+            }
+            if (loadMultiplierText)
+            {
+                loadMultiplierText.text = multLabel;
+            }
+            if (cargoSummaryText)
+            {
+                if (_wagon.Placements.Count == 0)
+                {
+                    cargoSummaryText.text = "비어 있음";
+                }
+                else
+                {
+                    var grouped = _wagon.Placements
+                        .GroupBy(_p => _p.Definition.DisplayName)
+                        .OrderByDescending(_g => _g.Count())
+                        .Take(3)
+                        .Select(_g => _g.Count() > 1 ? $"{_g.Key}×{_g.Count()}" : _g.Key);
+                    cargoSummaryText.text = string.Join(" · ", grouped);
+                }
+            }
+            if (turnYieldText)
+            {
+                turnYieldText.text = gain > 0 ? $"정산 +{gain:N0}$/턴" : "정산 +0$/턴";
+            }
+            if (loadStatsText)
+            {
+                loadStatsText.text = $"{occ}/{cap}칸 ({pct}%)";
+            }
+            if (totalValueText)
+            {
+                totalValueText.text = $"{value:N0}$";
+            }
+            if (loadBarFill)
+            {
+                loadBarFill.anchorMin = Vector2.zero;
+                loadBarFill.anchorMax = new Vector2(ratio, 1f);
+                loadBarFill.offsetMin = Vector2.zero;
+                loadBarFill.offsetMax = Vector2.zero;
+            }
+            if (loadBarFillImage)
+            {
+                loadBarFillImage.color = loadBonus >= 200
+                    ? new Color(0.42f, 0.91f, 0.64f, 1f)
+                    : loadBonus >= 150
+                        ? new Color(0.95f, 0.79f, 0.40f, 1f)
+                        : new Color(0.79f, 0.59f, 0.25f, 1f);
+            }
+            if (moveLeftButton)
+            {
+                moveLeftButton.interactable = _index > 0;
+            }
+            if (moveRightButton)
+            {
+                moveRightButton.interactable = _totalWagons <= 0 || _index < _totalWagons - 1;
+            }
+            if (fitTagBadge)
+            {
+                fitTagBadge.SetActive(_fitHighlight);
+            }
         }
 
+        bool showHighlight = _selected || _hovered || _fitHighlight;
         if (highlightBorder)
         {
-            highlightBorder.enabled = _selected || _hovered;
+            highlightBorder.enabled = showHighlight;
             if (pal)
             {
-                // 칸 전체 틴트(채움)는 반투명, 테두리는 아래 borderEdges가 불투명 색으로 그린다.
-                var c = _selected ? pal.GoldAccent : pal.BorderBright;
+                var c = (_selected || _fitHighlight) ? pal.GoldAccent : pal.BorderBright;
                 c.a = 0.16f;
                 highlightBorder.color = c;
             }
         }
-        SetBorderEdges(_selected || _hovered, _selected, pal);
+        SetBorderEdges(showHighlight, _selected || _fitHighlight, pal);
         if (background && pal)
         {
-            background.color = _selected ? pal.Panel2 : pal.Panel;
+            background.color = _selected
+                ? new Color(0.36f, 0.23f, 0.16f, 1f)
+                : new Color(0.28f, 0.18f, 0.13f, 1f);
         }
 
         RenderMiniGrid(_wagon, pal);
@@ -218,7 +365,8 @@ public sealed class RailWagonCarView : MonoBehaviour, IBeginDragHandler, IDragHa
                     else
                     {
                         int tone = placementToneById.TryGetValue(placement.InstanceId, out int t) ? t : 0;
-                        img.color = tone == 0 ? _pal.MiniGridCargoA : _pal.MiniGridCargoB;
+                        int paletteIndex = Mathf.Abs(placement.InstanceId + tone) % CargoPieceTones.Length;
+                        img.color = headerTitleText ? CargoPieceTones[paletteIndex] : (tone == 0 ? _pal.MiniGridCargoA : _pal.MiniGridCargoB);
                     }
                 }
             }

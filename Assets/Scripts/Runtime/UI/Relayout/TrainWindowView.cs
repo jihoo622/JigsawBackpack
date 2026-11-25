@@ -20,9 +20,14 @@ public sealed class TrainWindowView : MonoBehaviour
     [SerializeField] PuzzleInventoryView inventoryView;
     [SerializeField] Button lensButton;
     [SerializeField] TextMeshProUGUI lensLabel;
+    // v5.3 벨 에포크 우중단 화차 인벤토리: 깔끔한 세로 딥틸 화차 콘솔 + 2량 동시 보기 토글
+    [SerializeField] WagonConsolePanelView wagonConsole;
+    [SerializeField] Button dualWagonButton;
+    [SerializeField] TextMeshProUGUI fitTagsHeaderText;
 
     public FloatingWindow FloatingWindow => floatingWindow;
     public PuzzleInventoryView InventoryView => inventoryView;
+    public WagonConsolePanelView WagonConsole => wagonConsole;
     public PuzzleInventory BoundWagon { get; set; }
     public int BoundWagonIndex { get; set; } = -1;
 
@@ -52,12 +57,18 @@ public sealed class TrainWindowView : MonoBehaviour
         }
         if (controlsHintText)
         {
-            // 기존 이동 안내 한 줄(4칸 공백 구분)을 조작 안내 박스에 맞게 줄바꿈한다.
-            controlsHintText.text = Presentation.PuzzleMoveGuide.Replace("    ", "\n");
+            // v5.3 세로 화차 콘솔 레이아웃에서는 하단 1줄 안내 띠에 맞춰 줄바꿈 대신 가운뎃점으로 이어 쓴다.
+            controlsHintText.text = wagonConsole
+                ? Presentation.PuzzleMoveGuide.Replace("    ", " · ")
+                : Presentation.PuzzleMoveGuide.Replace("    ", "\n");
         }
         if (lensButton)
         {
             lensButton.onClick.AddListener(OnLensClicked);
+        }
+        if (dualWagonButton)
+        {
+            dualWagonButton.onClick.AddListener(OnDualWagonClicked);
         }
     }
 
@@ -67,9 +78,27 @@ public sealed class TrainWindowView : MonoBehaviour
         {
             lensButton.onClick.RemoveListener(OnLensClicked);
         }
+        if (dualWagonButton)
+        {
+            dualWagonButton.onClick.RemoveListener(OnDualWagonClicked);
+        }
         // 창이 닫히면 강조가 남아도 의미 없다. 다시 열 때 드래그가 있으면 다시 켜진다.
         fitHighlight = false;
         SetFitBorder(false);
+    }
+
+    void OnDualWagonClicked()
+    {
+        var workspace = SceneServices.Find<BelleWorkspaceController>(gameObject.scene);
+        workspace?.ToggleDualWagonView();
+    }
+
+    public void SetPreviewCargo(PuzzleItemDefinition _candidate)
+    {
+        if (wagonConsole)
+        {
+            wagonConsole.SetPreviewCargo(_candidate);
+        }
     }
 
     // 드래그 중인 화물을 받는 화차인지 창 전체 테두리(금색)와 제목 색으로 나타낸다.
@@ -168,6 +197,20 @@ public sealed class TrainWindowView : MonoBehaviour
             synergyNumberText.text = _wagon != null
                 ? string.Format(CultureInfo.InvariantCulture, "{0:+#,0.##;-#,0.##;0}$", _wagon.SettlementGain)
                 : string.Empty;
+        }
+        if (fitTagsHeaderText && _wagon != null)
+        {
+            var fit = _wagon.Fit;
+            if (fit != null && fit.allCargo)
+                fitTagsHeaderText.text = $"모든 화물 적합 (+{fit.valuePercentPerTurn}%)";
+            else if (fit != null && fit.tags != null && fit.tags.Length > 0)
+                fitTagsHeaderText.text = $"{string.Join("·", System.Linq.Enumerable.Select(fit.tags, Presentation.PuzzleTagLabel))} 적합 (+{fit.valuePercentPerTurn}%)";
+            else
+                fitTagsHeaderText.text = string.Empty;
+        }
+        if (wagonConsole && _wagon != null)
+        {
+            wagonConsole.Refresh(_wagon, SceneServices.For<PuzzleInventoryService>(gameObject.scene));
         }
     }
 

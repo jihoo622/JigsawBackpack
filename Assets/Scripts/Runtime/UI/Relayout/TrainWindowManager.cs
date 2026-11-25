@@ -15,9 +15,9 @@ public sealed class TrainWindowManager : MonoBehaviour
     // 1920 폭에는 510px 창이 2열까지만 들어가므로 마을 상단 슬롯은 2개만 둔다.
     static readonly Vector2[] FirstOpenSlots =
     {
-        new Vector2(26f, 516f),
-        new Vector2(653f, 134f),
-        new Vector2(1173f, 134f),
+        new Vector2(948f, 118f),
+        new Vector2(148f, 118f),
+        new Vector2(548f, 142f),
     };
 
     [SerializeField] TrainWindowView[] windows;
@@ -353,6 +353,19 @@ public sealed class TrainWindowManager : MonoBehaviour
     public void SavePersistence(PuzzleInventoryService _session)
     {
         SaveOpenWagons(_session);
+    }
+
+    public void SetPreviewCargo(PuzzleItemDefinition _candidate)
+    {
+        if (windows == null) return;
+        for (int i = 0; i < windows.Length; i++)
+        {
+            var win = windows[i];
+            if (win && win.FloatingWindow && win.FloatingWindow.IsOpen)
+            {
+                win.SetPreviewCargo(_candidate);
+            }
+        }
     }
 
     void CloseWindowSilently(TrainWindowView _win)

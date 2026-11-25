@@ -59,7 +59,7 @@ public static class PuzzleRunGenerator
             .OrderBy(_id => _id, StringComparer.Ordinal)
             .ToList();
 
-        int stationCount = rng.Next(mapGen.minCities, mapGen.maxCities + 1);
+        int stationCount = Math.Min(rng.Next(mapGen.minCities, mapGen.maxCities + 1), pool.Count + 1);
         var cells = HexCells(mapGen.radius);
         var chosenCells = DrawConnectedCells(rng, cells, stationCount);
         // 첫 칸은 항상 중앙 (0,0)이고 시작 역이 앉는다. 나머지 역은 추첨 순서대로 남은 칸에 앉는다.

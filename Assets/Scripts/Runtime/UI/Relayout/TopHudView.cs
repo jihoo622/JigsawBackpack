@@ -23,6 +23,17 @@ public sealed class TopHudView : MonoBehaviour
     [SerializeField] TextMeshProUGUI pauseLabel;
     [SerializeField] PuzzleInventoryPresenter inventoryPresenter;
     [SerializeField] PauseMenu pauseMenu;
+    // v5.3 벨 에포크 다이제틱 상단 HUD 추가 요소 (프리팹에 있으면 자동 바인딩)
+    [SerializeField] TextMeshProUGUI stationMetaText;
+    [SerializeField] Button rumorTicketButton;
+    [SerializeField] TextMeshProUGUI rumorTicketText;
+    [SerializeField] Button pocketWatchWaitButton;
+    [SerializeField] TextMeshProUGUI pocketWatchSubText;
+    [SerializeField] Image[] debtWaxPips;
+    [SerializeField] Image debtTagBackground;
+    [SerializeField] TextMeshProUGUI debtPrincipalText;
+    [SerializeField] Button reputationNotebookButton;
+    [SerializeField] TextMeshProUGUI reputationSummaryText;
 
     long? displayedFunds;
     long targetFunds;
@@ -38,10 +49,28 @@ public sealed class TopHudView : MonoBehaviour
         {
             pauseButton.onClick.AddListener(OnPauseClicked);
         }
+        if (rumorTicketButton)
+        {
+            rumorTicketButton.onClick.AddListener(OnNotebookRequested);
+        }
+        if (reputationNotebookButton)
+        {
+            reputationNotebookButton.onClick.AddListener(OnNotebookRequested);
+        }
+        if (pocketWatchWaitButton)
+        {
+            pocketWatchWaitButton.onClick.AddListener(OnWaitOneTurnClicked);
+        }
         if (pauseLabel)
         {
             pauseLabel.text = Presentation.TopHudPause;
         }
+        GameEvents.CityArrived += OnHudSessionChanged;
+        GameEvents.TavernRumorRecorded += OnHudRumorChanged;
+        GameEvents.TimeAdvanced += OnHudTimeChanged;
+        GameEvents.ProficiencyChanged += OnHudProficiencyChanged;
+        GameEvents.PuzzleActionCommitted += OnHudActionChanged;
+        RefreshBelleEpoqueExtras();
     }
 
     void OnDisable()
@@ -55,13 +84,149 @@ public sealed class TopHudView : MonoBehaviour
         {
             pauseButton.onClick.RemoveListener(OnPauseClicked);
         }
+        if (rumorTicketButton)
+        {
+            rumorTicketButton.onClick.RemoveListener(OnNotebookRequested);
+        }
+        if (reputationNotebookButton)
+        {
+            reputationNotebookButton.onClick.RemoveListener(OnNotebookRequested);
+        }
+        if (pocketWatchWaitButton)
+        {
+            pocketWatchWaitButton.onClick.RemoveListener(OnWaitOneTurnClicked);
+        }
+        GameEvents.CityArrived -= OnHudSessionChanged;
+        GameEvents.TavernRumorRecorded -= OnHudRumorChanged;
+        GameEvents.TimeAdvanced -= OnHudTimeChanged;
+        GameEvents.ProficiencyChanged -= OnHudProficiencyChanged;
+        GameEvents.PuzzleActionCommitted -= OnHudActionChanged;
+    }
+
+    void OnHudSessionChanged(GameEvents.CityArrivalInfo _info) => RefreshBelleEpoqueExtras();
+    void OnHudRumorChanged(GameEvents.TavernRumorInfo _info) => RefreshBelleEpoqueExtras();
+    void OnHudTimeChanged(GameEvents.TimeAdvanceInfo _info) => RefreshBelleEpoqueExtras();
+    void OnHudProficiencyChanged(GameEvents.ProficiencyInfo _info) => RefreshBelleEpoqueExtras();
+    void OnHudActionChanged(GameEvents.PuzzleActionInfo _info) => RefreshBelleEpoqueExtras();
+
+    public void RefreshBelleEpoqueExtras()
+    {
+        var session = SceneServices.For<PuzzleInventoryService>(gameObject.scene);
+        if (session == null)
+        {
+            return;
+        }
+        if (stationMetaText && session.CityData != null)
+        {
+            string region = session.RegionData != null ? session.RegionData.displayName : string.Empty;
+            bool hasShop = session.WagonProductsHere != null && session.WagonProductsHere.Count > 0;
+            bool hasWs = session.HasButchery() || session.HasModification() || session.HasRefining();
+            string fac = hasShop && hasWs ? "화차고 · 작업장"
+                : hasShop ? "화차고 이용 가능"
+                : hasWs ? "작업장 이용 가능"
+                : "교역 거점";
+            stationMetaText.text = string.IsNullOrEmpty(region) ? fac : $"{region} · {fac}";
+        }
+        if (rumorTicketText)
+        {
+            string rumor = session.CurrentTavernRumor;
+            if (string.IsNullOrEmpty(rumor) && session.TavernRumors != null && session.TavernRumors.Count > 0)
+            {
+                rumor = session.TavernRumors[session.TavernRumors.Count - 1].Message;
+            }
+            rumorTicketText.text = string.IsNullOrEmpty(rumor)
+                ? "역에 도착하면 역무원의 귀띔이 자동으로 기록됩니다. (클릭: 수첩 N)"
+                : rumor;
+        }
+        if (pocketWatchWaitButton)
+        {
+            pocketWatchWaitButton.interactable = session.CanWait && !PuzzleMapPresenter.IsAnyTravelAnimating;
+        }
+        if (pocketWatchSubText && session.Time != null)
+        {
+            pocketWatchSubText.text = session.IsBillDue
+                ? "청구 미납 · 대기 불가"
+                : $"시계 클릭 · 1턴 대기 ({session.Time.ElapsedTurns}턴)";
+        }
+        if (reputationSummaryText)
+        {
+            reputationSummaryText.text = $"평판 {session.Reputation} · 편성 {session.WagonCount}/{session.MaxWagonCount}량 (수첩 N)";
+        }
+        UpdateDebtVisuals(session);
+    }
+
+    void UpdateDebtVisuals(PuzzleInventoryService _session)
+    {
+        if (_session == null)
+        {
+            return;
+        }
+        if (debtPrincipalText)
+        {
+            debtPrincipalText.text = _session.IsBillDue
+                ? $"미납 {_session.CurrentDueTotal:N0}$ · 출발 차단"
+                : $"남은 원금 {_session.RemainingPrincipal:N0}$ · {Math.Max(0, _session.TurnsUntilNextBill)}턴 후";
+        }
+        if (debtTagBackground)
+        {
+            debtTagBackground.color = _session.IsBillDue
+                ? new Color(0.95f, 0.77f, 0.73f, 1f)
+                : new Color(0.95f, 0.87f, 0.71f, 1f);
+        }
+        if (debtWaxPips != null && debtWaxPips.Length > 0)
+        {
+            int filled = _session.IsBillDue
+                ? debtWaxPips.Length
+                : Mathf.Clamp(debtWaxPips.Length - (int)Math.Max(0, _session.TurnsUntilNextBill), 0, debtWaxPips.Length);
+            Color onCol = new Color(0.66f, 0.25f, 0.21f, 1f);
+            Color offCol = new Color(0.75f, 0.63f, 0.45f, 0.55f);
+            for (int i = 0; i < debtWaxPips.Length; i++)
+            {
+                if (debtWaxPips[i])
+                {
+                    debtWaxPips[i].color = i < filled ? onCol : offCol;
+                }
+            }
+        }
+    }
+
+    void OnNotebookRequested()
+    {
+        var workspace = SceneServices.Find<BelleWorkspaceController>(gameObject.scene);
+        if (workspace)
+        {
+            workspace.ToggleNotebook();
+            return;
+        }
+        GameEvents.RaiseNotebookOpenRequested(PuzzleNotebookTab.Rumors);
+    }
+
+    void OnWaitOneTurnClicked()
+    {
+        var session = SceneServices.For<PuzzleInventoryService>(gameObject.scene);
+        if (session == null || PuzzleMapPresenter.IsAnyTravelAnimating)
+        {
+            return;
+        }
+        if (session.IsBillDue)
+        {
+            OnClearClicked();
+            return;
+        }
+        if (!session.Wait())
+        {
+            var banner = SceneServices.Find<StatusBannerView>(gameObject.scene);
+            banner?.ShowStatus("지금은 1턴 대기할 수 없습니다.");
+            return;
+        }
+        RefreshBelleEpoqueExtras();
     }
 
     public void Initialize(long _clearCost)
     {
         if (clearLabel)
         {
-            clearLabel.text = Presentation.PuzzleClearButton(_clearCost);
+            clearLabel.text = debtTagBackground ? "RMC" : Presentation.PuzzleClearButton(_clearCost);
         }
         if (pauseLabel)
         {
@@ -98,20 +263,28 @@ public sealed class TopHudView : MonoBehaviour
         {
             return;
         }
+        bool isBelleTag = debtTagBackground != null;
+        Color inkTitle = new Color(0.48f, 0.12f, 0.10f, 1f);
+        Color inkValue = new Color(0.28f, 0.08f, 0.06f, 1f);
+        Color inkDue = new Color(0.66f, 0.08f, 0.06f, 1f);
+
         if (_session.IsBillDue)
         {
             if (deadlineTitle)
             {
                 deadlineTitle.gameObject.SetActive(true);
-                deadlineTitle.text = Presentation.DebtHudDueTitle;
-                deadlineTitle.color = Presentation.PuzzleHeading;
+                deadlineTitle.text = isBelleTag ? "빚 청구 미납!" : Presentation.DebtHudDueTitle;
+                deadlineTitle.color = isBelleTag ? inkDue : Presentation.PuzzleHeading;
             }
             if (deadlineLabel)
             {
                 deadlineLabel.gameObject.SetActive(true);
-                deadlineLabel.text = Presentation.DebtHudBillDue(_session.CurrentDueTotal);
-                deadlineLabel.color = Presentation.PuzzleTooltipRed;
+                deadlineLabel.text = isBelleTag
+                    ? $"미납 {_session.CurrentDueTotal:N0}$"
+                    : Presentation.DebtHudBillDue(_session.CurrentDueTotal);
+                deadlineLabel.color = isBelleTag ? inkDue : Presentation.PuzzleTooltipRed;
             }
+            UpdateDebtVisuals(_session);
             return;
         }
         if (!_session.HasDebtBillsRemaining)
@@ -124,20 +297,24 @@ public sealed class TopHudView : MonoBehaviour
             {
                 deadlineLabel.gameObject.SetActive(false);
             }
+            UpdateDebtVisuals(_session);
             return;
         }
         if (deadlineTitle)
         {
             deadlineTitle.gameObject.SetActive(true);
-            deadlineTitle.text = Presentation.DebtHudTitle;
-            deadlineTitle.color = Presentation.PuzzleHeading;
+            deadlineTitle.text = isBelleTag ? "다음 빚 청구" : Presentation.DebtHudTitle;
+            deadlineTitle.color = isBelleTag ? inkTitle : Presentation.PuzzleHeading;
         }
         if (deadlineLabel)
         {
             deadlineLabel.gameObject.SetActive(true);
-            deadlineLabel.text = Presentation.DebtHudNextBill(_session.TurnsUntilNextBill, _session.NextBillEstimate);
-            deadlineLabel.color = Presentation.PuzzleHeading;
+            deadlineLabel.text = isBelleTag
+                ? $"{_session.NextBillEstimate:N0}$"
+                : Presentation.DebtHudNextBill(_session.TurnsUntilNextBill, _session.NextBillEstimate);
+            deadlineLabel.color = isBelleTag ? inkValue : Presentation.PuzzleHeading;
         }
+        UpdateDebtVisuals(_session);
     }
 
     public void ShowDayNight(PuzzleTimeManager _time)

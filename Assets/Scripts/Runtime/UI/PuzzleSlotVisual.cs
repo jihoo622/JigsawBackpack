@@ -135,8 +135,8 @@ public sealed class PuzzleSlotVisual : MonoBehaviour
         }
         freshnessLabel.font = _font;
         freshnessLabel.fontSharedMaterial = _material;
-        freshnessLabel.fontSize = cellWidth * freshnessFontScale;
-        freshnessLabel.rectTransform.sizeDelta = new Vector2(cellWidth * freshnessWidthScale,
+        freshnessLabel.fontSize = cellWidth * Mathf.Min(freshnessFontScale, 0.34f);
+        freshnessLabel.rectTransform.sizeDelta = new Vector2(cellWidth * Mathf.Max(freshnessWidthScale, 0.20f),
             cellWidth * freshnessHeightScale);
 
         int percent = Mathf.Clamp(_freshness.Value, 0, 100);

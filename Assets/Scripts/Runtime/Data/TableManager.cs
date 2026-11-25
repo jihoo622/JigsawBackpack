@@ -12,11 +12,25 @@ using UnityEngine;
 public sealed class TableManager
 {
     static TableManager instance;
+    static TableManager baseInstance;
     public static TableManager Instance
     {
         get
         {
-            return instance ??= new TableManager();
+            if (instance == null)
+            {
+                baseInstance ??= new TableManager();
+                instance = baseInstance;
+            }
+            return instance;
+        }
+    }
+    // 런 생성기 전용 원본 테이블(Resources/Tables). 이전 런의 축소된 도시 풀(18~22역)로 재생성해 크래시나는 것을 막는다.
+    public static TableManager BaseInstance
+    {
+        get
+        {
+            return baseInstance ??= new TableManager();
         }
     }
     const string RESOURCE_FOLDER = "Tables/";
@@ -851,6 +865,7 @@ public sealed class TableManager
     public static void Reload()
     {
         instance = null;
+        baseInstance = null;
     }
 
 #if UNITY_EDITOR
@@ -906,5 +921,6 @@ public sealed class TableManager
     static void ResetStaticState()
     {
         instance = null;
+        baseInstance = null;
     }
 }

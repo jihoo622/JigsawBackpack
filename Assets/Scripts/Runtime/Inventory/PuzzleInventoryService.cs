@@ -667,7 +667,7 @@ public sealed partial class PuzzleInventoryService : MonoBehaviour
             return;
         }
 
-        var baseTables = TableManager.Instance.RequireValid();
+        var baseTables = TableManager.BaseInstance.RequireValid();
         // 시드: 지정값 → 분석용 지정값 → 무작위. 모든 런 생성과 이후 재입고 추첨이 이 시드를 따른다(5장).
         int seed = _requestedSeed ?? requestedStockSeed ?? UnityEngine.Random.Range(int.MinValue, int.MaxValue);
         var generation = PuzzleRunGenerator.Generate(baseTables, seed);

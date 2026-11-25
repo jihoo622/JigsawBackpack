@@ -143,8 +143,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -719,8 +719,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -854,48 +854,56 @@ MonoBehaviour:
     wagonImage: {fileID: 9099900127438849476}
     highlightBorder: {fileID: 7431462875066831981}
     numberText: {fileID: 8616376436241947111}
+    synergyNotice: {fileID: 0}
   - root: {fileID: 4406806066783002393}
     rectTransform: {fileID: 4661840039071473098}
     button: {fileID: 2671077850052281279}
     wagonImage: {fileID: 6861862493295617700}
     highlightBorder: {fileID: 5067307674130773773}
     numberText: {fileID: 6260260564775156359}
+    synergyNotice: {fileID: 0}
   - root: {fileID: 6895285129948120553}
     rectTransform: {fileID: 2462001555897321274}
     button: {fileID: 5154779518052047183}
     wagonImage: {fileID: 4441354191016983636}
     highlightBorder: {fileID: 2651026942456278525}
     numberText: {fileID: 3780787687221059703}
+    synergyNotice: {fileID: 0}
   - root: {fileID: 3130111331633405941}
     rectTransform: {fileID: 6262910281974832422}
     button: {fileID: 3695746996096451411}
     wagonImage: {fileID: 5287866960828835400}
     highlightBorder: {fileID: 5767646657694988257}
     numberText: {fileID: 4663640933429099115}
+    synergyNotice: {fileID: 0}
   - root: {fileID: 3048305042818768260}
     rectTransform: {fileID: 6329793183967469399}
     button: {fileID: 3635615095500456226}
     wagonImage: {fileID: 5215137690263725113}
     highlightBorder: {fileID: 5852268245992699280}
     numberText: {fileID: 4721239559245051930}
+    synergyNotice: {fileID: 0}
   - root: {fileID: 4324508277717347843}
     rectTransform: {fileID: 4726964632294223056}
     button: {fileID: 2610452527269868197}
     wagonImage: {fileID: 6778366099248453566}
     highlightBorder: {fileID: 5150168412510209559}
     numberText: {fileID: 6326231781279796125}
+    synergyNotice: {fileID: 0}
   - root: {fileID: 7798704138375807290}
     rectTransform: {fileID: 1270191068862546921}
     button: {fileID: 8359558300880510364}
     wagonImage: {fileID: 1020264637290477703}
     highlightBorder: {fileID: 1675409050370418990}
     numberText: {fileID: 572633405815940260}
+    synergyNotice: {fileID: 0}
   - root: {fileID: 8925863426477823420}
     rectTransform: {fileID: 451830468622669679}
     button: {fileID: 7198586865043654938}
     wagonImage: {fileID: 1859190800576523265}
     highlightBorder: {fileID: 46626720632241576}
     numberText: {fileID: 1159675162450243618}
+    synergyNotice: {fileID: 0}
   fitRotatedWagonArtwork: 1
   wagonDragPreview: {fileID: 4449596381695363578}
   wagonDragPreviewOffset: {x: 0, y: 13}
@@ -1010,8 +1018,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 1
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1172,10 +1180,26 @@ PrefabInstance:
       propertyPath: m_text
       value: 3
       objectReference: {fileID: 0}
+    - target: {fileID: 3689725367813619258, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 3689725367813619258, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     - target: {fileID: 6412139298395200420, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
       propertyPath: m_Name
       value: WagonSlot_2
       objectReference: {fileID: 0}
+    - target: {fileID: 9100000000000000004, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 9100000000000000004, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1327,10 +1351,26 @@ PrefabInstance:
       propertyPath: m_text
       value: 8
       objectReference: {fileID: 0}
+    - target: {fileID: 3689725367813619258, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 3689725367813619258, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     - target: {fileID: 6412139298395200420, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
       propertyPath: m_Name
       value: WagonSlot_7
       objectReference: {fileID: 0}
+    - target: {fileID: 9100000000000000004, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 9100000000000000004, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1482,10 +1522,26 @@ PrefabInstance:
       propertyPath: m_text
       value: 7
       objectReference: {fileID: 0}
+    - target: {fileID: 3689725367813619258, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 3689725367813619258, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     - target: {fileID: 6412139298395200420, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
       propertyPath: m_Name
       value: WagonSlot_6
       objectReference: {fileID: 0}
+    - target: {fileID: 9100000000000000004, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 9100000000000000004, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1633,10 +1689,26 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3689725367813619258, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 3689725367813619258, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     - target: {fileID: 6412139298395200420, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
       propertyPath: m_Name
       value: WagonSlot_0
       objectReference: {fileID: 0}
+    - target: {fileID: 9100000000000000004, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 9100000000000000004, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1785,6 +1857,10 @@ PrefabInstance:
       value: 24
       objectReference: {fileID: 0}
     - target: {fileID: 7814188185341919358, guid: f346633b6ea54564ba5a19c4b93eb47d, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 7814188185341919358, guid: f346633b6ea54564ba5a19c4b93eb47d, type: 3}
       propertyPath: m_fontStyle
       value: 0
       objectReference: {fileID: 0}
@@ -1816,6 +1892,10 @@ PrefabInstance:
       propertyPath: m_overflowMode
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7814188185341919358, guid: f346633b6ea54564ba5a19c4b93eb47d, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     - target: {fileID: 7814188185341919358, guid: f346633b6ea54564ba5a19c4b93eb47d, type: 3}
       propertyPath: m_enableAutoSizing
       value: 0
@@ -2005,10 +2085,26 @@ PrefabInstance:
       propertyPath: m_text
       value: 6
       objectReference: {fileID: 0}
+    - target: {fileID: 3689725367813619258, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 3689725367813619258, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     - target: {fileID: 6412139298395200420, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
       propertyPath: m_Name
       value: WagonSlot_5
       objectReference: {fileID: 0}
+    - target: {fileID: 9100000000000000004, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 9100000000000000004, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2160,10 +2256,26 @@ PrefabInstance:
       propertyPath: m_text
       value: 2
       objectReference: {fileID: 0}
+    - target: {fileID: 3689725367813619258, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 3689725367813619258, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     - target: {fileID: 6412139298395200420, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
       propertyPath: m_Name
       value: WagonSlot_1
       objectReference: {fileID: 0}
+    - target: {fileID: 9100000000000000004, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 9100000000000000004, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2315,10 +2427,26 @@ PrefabInstance:
       propertyPath: m_text
       value: 5
       objectReference: {fileID: 0}
+    - target: {fileID: 3689725367813619258, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 3689725367813619258, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     - target: {fileID: 6412139298395200420, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
       propertyPath: m_Name
       value: WagonSlot_4
       objectReference: {fileID: 0}
+    - target: {fileID: 9100000000000000004, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 9100000000000000004, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2470,10 +2598,26 @@ PrefabInstance:
       propertyPath: m_text
       value: 4
       objectReference: {fileID: 0}
+    - target: {fileID: 3689725367813619258, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 3689725367813619258, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     - target: {fileID: 6412139298395200420, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
       propertyPath: m_Name
       value: WagonSlot_3
       objectReference: {fileID: 0}
+    - target: {fileID: 9100000000000000004, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+    - target: {fileID: 9100000000000000004, guid: bea659264d55d9441a98312c2f9996a7, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

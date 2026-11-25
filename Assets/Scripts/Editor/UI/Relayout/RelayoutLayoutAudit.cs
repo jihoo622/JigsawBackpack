@@ -220,7 +220,7 @@ public static class RelayoutLayoutAudit
 
             if (tmp.isTextOverflowing)
                 Add(list, RULE_TEXT, path, "isTextOverflowing = true (상자 " + Px(boxW) + "x" + Px(boxH) + "px)");
-            if (!tmp.enableWordWrapping && tmp.preferredWidth > boxW + TEXT_TOL)
+            if (tmp.textWrappingMode == TextWrappingModes.NoWrap && tmp.preferredWidth > boxW + TEXT_TOL)
                 Add(list, RULE_TEXT, path, "줄바꿈 꺼짐: 필요 가로 " + Px(tmp.preferredWidth) + "px > 상자 " + Px(boxW) + "px");
             // 자동 크기 글자는 선호 높이를 최대 글자 크기로 계산한다. 실제로 줄여 맞췄는지는 isTextOverflowing으로만 본다.
             if (!tmp.enableAutoSizing && tmp.preferredHeight > boxH + TEXT_TOL)
@@ -338,7 +338,11 @@ public static class RelayoutLayoutAudit
     // 일부러 겹치거나 부모 밖으로 나가게 만든 장식 요소. 겹침·부모 밖·여백 검사에서 뺀다(글자 넘침은 그대로 검사).
     // - 보드 칸 내부(PlacedSlot_/GhostSlot_의 바탕 채움·테두리·그림·가격 칩): 칸 경계를 넘어 이웃 칸과 이어 그린다.
     // - 선로 침목·레일·연결기, 마을 도로·광장, 시각 막대 표시: 배경 장식으로 위아래에 겹쳐 그린다.
-    static readonly string[] DECOR_PREFIXES = { "Sleeper_", "RailLine", "Coupler", "Road", "Plaza", "Tick_", "Marker", "ProgressA", "ProgressB" };
+    static readonly string[] DECOR_PREFIXES =
+    {
+        "Sleeper_", "RailLine", "Coupler", "Road", "Plaza", "Tick_", "Marker", "ProgressA", "ProgressB",
+        "BelleAwning", "WoodPost", "PlatformEdgeBand", "UnderPlatformShade", "Decor_", "FocusBorder"
+    };
 
     static bool IsDecor(Transform t)
     {

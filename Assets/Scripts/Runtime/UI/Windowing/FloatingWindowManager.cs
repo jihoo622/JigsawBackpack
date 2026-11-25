@@ -156,8 +156,8 @@ public sealed class FloatingWindowManager : MonoBehaviour
     //    개인 창은 왼쪽 영역에 자리가 없으면 마을 영역도 찾는다(화차 창이 여러 개일 때, R29).
     // 3) 그래도 없으면 기본 위치에서 24px씩 계단으로 비켜(마을은 왼쪽 아래, 개인은 오른쪽 아래) 다른 창과 왼쪽 위 모서리가 겹치지 않는 자리.
     // 사용자가 끌어 옮긴 창(FloatingWindow.UserPlaced)은 이 규칙을 쓰지 않고 그 자리를 지킨다.
-    static readonly Rect PersonalArea = new Rect(16f, 128f, 524f, 936f);
-    static readonly Rect TownArea = new Rect(653f, 134f, 1247f, 925f);
+    static readonly Rect PersonalArea = new Rect(948f, 118f, 958f, 668f);
+    static readonly Rect TownArea = new Rect(148f, 118f, 786f, 668f);
     const float PLACEMENT_STEP = 24f;
 
     static bool IsTownWindow(FloatingWindow _window)

@@ -25,12 +25,12 @@ public sealed class CityHallWindowView : MonoBehaviour
     Button bankruptcyButton;
     readonly Button[] repayButtons = new Button[3];
 
-    // SettlementText(상단 318, 높이 60) 아래 두 줄 버튼. 창 크기의 단일 원본은 FloatingWindow다.
-    const float DebtPanelTopY = 386f;
-    const float DebtRowHeight = 32f;
-    const float DebtRowGap = 6f;
-    const float DebtWindowHeight = 440f;
-    const float DebtPanelMarginX = 16f;
+    // SettlementText 아래 두 줄 버튼 (벨 에포크 660×520 채무 통지서 여유 배치).
+    const float DebtPanelTopY = 382f;
+    const float DebtRowHeight = 38f;
+    const float DebtRowGap = 10f;
+    const float DebtWindowHeight = 490f;
+    const float DebtPanelMarginX = 24f;
 
     public FloatingWindow FloatingWindow => floatingWindow;
     public bool IsOpen => floatingWindow && floatingWindow.IsOpen;
@@ -76,6 +76,7 @@ public sealed class CityHallWindowView : MonoBehaviour
         }
         if (_open)
         {
+            if (floatingWindow) floatingWindow.BringToFront();
             Refresh();
         }
     }
@@ -226,16 +227,23 @@ public sealed class CityHallWindowView : MonoBehaviour
         }
 
         var palette = Resources.Load<UIPalette>("UI/UIPalette");
+        float availW = Mathf.Max(500f, parent.rect.width - DebtPanelMarginX * 2f);
+        float gap = 10f;
         float firstRowY = DebtPanelTopY;
-        payButton = CreateDebtButton(parent, "DebtPayButton", DebtPanelMarginX, firstRowY, 200f, palette, OnPayClicked);
-        bankruptcyButton = CreateDebtButton(parent, "DebtBankruptcyButton", DebtPanelMarginX + 208f, firstRowY, 140f,
+        float payW = Mathf.Round((availW - gap) * 0.62f);
+        float bankruptW = availW - gap - payW;
+        payButton = CreateDebtButton(parent, "DebtPayButton", DebtPanelMarginX, firstRowY, payW, palette, OnPayClicked);
+        bankruptcyButton = CreateDebtButton(parent, "DebtBankruptcyButton", DebtPanelMarginX + payW + gap, firstRowY, bankruptW,
             palette, OnBankruptcyClicked);
         float secondRowY = firstRowY + DebtRowHeight + DebtRowGap;
-        repayButtons[0] = CreateDebtButton(parent, "DebtRepay100Button", DebtPanelMarginX, secondRowY, 120f,
+        float r1W = Mathf.Round((availW - gap * 2f) * 0.27f);
+        float r2W = r1W;
+        float r3W = availW - gap * 2f - r1W - r2W;
+        repayButtons[0] = CreateDebtButton(parent, "DebtRepay100Button", DebtPanelMarginX, secondRowY, r1W,
             palette, OnRepay100Clicked);
-        repayButtons[1] = CreateDebtButton(parent, "DebtRepay500Button", DebtPanelMarginX + 128f, secondRowY, 120f,
+        repayButtons[1] = CreateDebtButton(parent, "DebtRepay500Button", DebtPanelMarginX + r1W + gap, secondRowY, r2W,
             palette, OnRepay500Clicked);
-        repayButtons[2] = CreateDebtButton(parent, "DebtRepayAllButton", DebtPanelMarginX + 256f, secondRowY, 232f,
+        repayButtons[2] = CreateDebtButton(parent, "DebtRepayAllButton", DebtPanelMarginX + r1W + r2W + gap * 2f, secondRowY, r3W,
             palette, OnRepayAllClicked);
     }
 
@@ -253,10 +261,16 @@ public sealed class CityHallWindowView : MonoBehaviour
         rect.anchoredPosition = new Vector2(_x, -_topY);
         rect.sizeDelta = new Vector2(_width, DebtRowHeight);
         var image = go.GetComponent<Image>();
-        if (_palette)
-        {
-            image.color = _palette.Panel2;
-        }
+        bool isEarlyCoin = _name.Contains("Repay");
+        bool isBankrupt = _name.Contains("Bankruptcy");
+        image.color = isEarlyCoin
+            ? new Color(0.94f, 0.79f, 0.39f, 1f)
+            : isBankrupt
+                ? new Color(0.95f, 0.83f, 0.80f, 1f)
+                : new Color(0.19f, 0.37f, 0.35f, 1f);
+        var outline = go.AddComponent<Outline>();
+        outline.effectColor = isBankrupt ? new Color(0.63f, 0.24f, 0.21f, 1f) : new Color(0.55f, 0.38f, 0.16f, 1f);
+        outline.effectDistance = new Vector2(2f, -2f);
         var button = go.GetComponent<Button>();
         var label = Instantiate(settlementText, rect);
         label.name = "Label";
@@ -271,8 +285,13 @@ public sealed class CityHallWindowView : MonoBehaviour
         label.rectTransform.offsetMax = Vector2.zero;
         label.text = string.Empty;
         label.fontSize = 13;
+        label.fontStyle = FontStyles.Bold;
         label.alignment = TextAlignmentOptions.Center;
-        label.color = _palette ? _palette.Text : Color.white;
+        label.color = isEarlyCoin
+            ? new Color(0.29f, 0.18f, 0.08f, 1f)
+            : isBankrupt
+                ? new Color(0.55f, 0.16f, 0.13f, 1f)
+                : new Color(0.98f, 0.94f, 0.83f, 1f);
         button.onClick.AddListener(_onClick);
         return button;
     }

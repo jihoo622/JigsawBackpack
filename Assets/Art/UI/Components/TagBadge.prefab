@@ -133,7 +133,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TagBadgeView
   plate: {fileID: 100000000000000004}
   label: {fileID: 100000000000000013}
-  defaultBlend: 0.25
+  layoutGroup: {fileID: 0}
   fontSizeOverride: 0
 --- !u!1 &100000000000000010
 GameObject:
@@ -202,8 +202,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Tag
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
-  m_sharedMaterial: {fileID: -3217437318264749832, guid: b2eeb73aa1ee10b48a7fe11797ba93c5, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
+  m_sharedMaterial: {fileID: -1912050284457578956, guid: 8fbb7d993ef15254a92ac0c71528fa25, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

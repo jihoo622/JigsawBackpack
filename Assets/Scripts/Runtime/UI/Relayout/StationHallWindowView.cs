@@ -29,6 +29,7 @@ public sealed class StationHallWindowView : MonoBehaviour
     IReadOnlyList<PuzzleWagonProductData> currentProducts = Array.Empty<PuzzleWagonProductData>();
     readonly List<PuzzleWagonProductRow> spawnedRows = new();
     PuzzleWagonProductRow rowTemplate;
+    TextMeshProUGUI emptyShopHint;
     bool layoutInitialized;
     bool rowEventsBound;
 
@@ -155,6 +156,7 @@ public sealed class StationHallWindowView : MonoBehaviour
         {
             LayoutRebuilder.ForceRebuildLayoutImmediate(productListContent);
         }
+        UpdateEmptyShopHint(currentProducts.Count == 0);
         if (pageLabel)
         {
             pageLabel.gameObject.SetActive(false);
@@ -162,6 +164,34 @@ public sealed class StationHallWindowView : MonoBehaviour
         if (nextPageButton)
         {
             nextPageButton.gameObject.SetActive(false);
+        }
+    }
+
+    void UpdateEmptyShopHint(bool _empty)
+    {
+        if (!productScrollRect) return;
+        if (!emptyShopHint && _empty)
+        {
+            var go = new GameObject("EmptyShopHint", typeof(RectTransform), typeof(TextMeshProUGUI));
+            go.layer = gameObject.layer;
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(productScrollRect.transform, false);
+            rt.anchorMin = new Vector2(0.08f, 0.25f);
+            rt.anchorMax = new Vector2(0.92f, 0.75f);
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+            emptyShopHint = go.GetComponent<TextMeshProUGUI>();
+            if (sellZoneLabel && sellZoneLabel.font) emptyShopHint.font = sellZoneLabel.font;
+            emptyShopHint.fontSize = 15f;
+            emptyShopHint.fontStyle = FontStyles.Bold;
+            emptyShopHint.alignment = TextAlignmentOptions.Center;
+            emptyShopHint.color = new Color(0.95f, 0.87f, 0.70f, 0.90f);
+            emptyShopHint.textWrappingMode = TextWrappingModes.Normal;
+            emptyShopHint.raycastTarget = false;
+            emptyShopHint.text = "이 역에서는 현재 판매 중인 화차가 없습니다.\n\n노선도(M)에서 화차고가 있는 역을 방문해\n새로운 유물 화차를 편성해 보세요.";
+        }
+        if (emptyShopHint)
+        {
+            emptyShopHint.gameObject.SetActive(_empty);
         }
     }
 
@@ -209,23 +239,25 @@ public sealed class StationHallWindowView : MonoBehaviour
             return;
         }
 
-        var windowSize = new Vector2(572f, 576f);
-        if (floatingWindow)
+        bool lockedDocked = floatingWindow && floatingWindow.LockedToDefaultRect;
+        var windowSize = lockedDocked ? floatingWindow.DefaultSize : new Vector2(572f, 576f);
+        if (floatingWindow && !lockedDocked)
         {
             floatingWindow.SetDefaultSize(windowSize);
         }
-        else
+        else if (!floatingWindow)
         {
             rootRect.sizeDelta = windowSize;
         }
 
+        float rowWidth = Mathf.Max(528f, windowSize.x - 48f);
         if (sellDropZone)
         {
             sellDropZone.anchorMin = Vector2.zero;
             sellDropZone.anchorMax = Vector2.zero;
             sellDropZone.pivot = Vector2.zero;
             sellDropZone.anchoredPosition = new Vector2(16f, 16f);
-            sellDropZone.sizeDelta = new Vector2(372f, 72f);
+            sellDropZone.sizeDelta = new Vector2(Mathf.Max(372f, windowSize.x - 200f), 72f);
         }
         if (departButton && departButton.transform is RectTransform departRt)
         {
@@ -233,7 +265,7 @@ public sealed class StationHallWindowView : MonoBehaviour
             departRt.anchorMax = new Vector2(1f, 0f);
             departRt.pivot = new Vector2(1f, 0f);
             departRt.anchoredPosition = new Vector2(-16f, 16f);
-            departRt.sizeDelta = new Vector2(152f, 72f);
+            departRt.sizeDelta = new Vector2(156f, 72f);
         }
 
         var scrollGo = new GameObject("ProductListScroll", typeof(RectTransform));
@@ -333,7 +365,7 @@ public sealed class StationHallWindowView : MonoBehaviour
                 rowRt.anchorMin = new Vector2(0f, 1f);
                 rowRt.anchorMax = new Vector2(0f, 1f);
                 rowRt.pivot = new Vector2(0f, 1f);
-                rowRt.sizeDelta = new Vector2(528f, 120f);
+                rowRt.sizeDelta = new Vector2(rowWidth, 120f);
             }
         }
 
@@ -344,11 +376,33 @@ public sealed class StationHallWindowView : MonoBehaviour
         }
     }
 
+    float ComputeRowWidth()
+    {
+        if (productScrollRect && productScrollRect.viewport)
+        {
+            float vpW = productScrollRect.viewport.rect.width;
+            if (vpW > 200f) return Mathf.Max(528f, vpW - 6f);
+        }
+        if (floatingWindow && floatingWindow.DefaultSize.x > 600f)
+        {
+            return floatingWindow.DefaultSize.x - 48f;
+        }
+        return 528f;
+    }
+
     void EnsureRowCount(int _count)
     {
         if (!rowTemplate || !productListContent)
         {
             return;
+        }
+        float rowW = ComputeRowWidth();
+        for (int i = 0; i < spawnedRows.Count; i++)
+        {
+            if (spawnedRows[i] && spawnedRows[i].transform is RectTransform existingRt)
+            {
+                existingRt.sizeDelta = new Vector2(rowW, 120f);
+            }
         }
         while (spawnedRows.Count < _count)
         {
@@ -359,7 +413,7 @@ public sealed class StationHallWindowView : MonoBehaviour
                 rt.anchorMin = new Vector2(0f, 1f);
                 rt.anchorMax = new Vector2(0f, 1f);
                 rt.pivot = new Vector2(0f, 1f);
-                rt.sizeDelta = new Vector2(528f, 120f);
+                rt.sizeDelta = new Vector2(rowW, 120f);
             }
             spawnedRows.Add(cloned);
             if (rowEventsBound)
